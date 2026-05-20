@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Redirecting…</title>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search || '');
+      var id = params.get('id');
+      var slug = params.get('slug');
+      var dest = '/products';
+      if (slug) dest = '/product/' + encodeURIComponent(slug);
+      else if (id) dest = '/product/' + encodeURIComponent(id);
+      window.location.replace(dest);
+    })();
+  </script>
+  <meta http-equiv="refresh" content="0;url=/products" />
+</head>
+<body>
+  <p><a href="/products">Continue to shop</a></p>
+</body>
+</html>

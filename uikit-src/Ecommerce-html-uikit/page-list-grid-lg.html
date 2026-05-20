@@ -1,0 +1,533 @@
+<!DOCTYPE HTML>
+<html lang="en">
+
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+	<meta name="description" content="Type some info">
+	<meta name="author" content="Type name">
+
+	<title>Website layout sample </title>
+
+	<!-- FinalCSS -->
+	<link href="css/final.css" rel="stylesheet" type="text/css" />
+ 
+</head>
+<body class="bg-secondary">
+
+<header class="border-bottom bg-base">
+    <div class="container max-sm:px-2">
+        <div class="d-flex max-sm:flex-wrap py-3  gap-2 align-items-center justify-content-between">
+            <div class="d-flex align-items-center mr-6">
+                <button class="btn btn-default btn-icon mr-2 sm:d-none">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" color="currentColor" fill="none">
+                            <path d="M4 5L20 5" stroke="currentColor" stroke-width="2"/>
+                            <path d="M4 12L20 12" stroke="currentColor" stroke-width="2"/>
+                            <path d="M4 19L20 19" stroke="currentColor" stroke-width="2"/>
+                    </svg>
+                </button>
+    
+                <a href="https://ecommerce-ui.com" class="d-block flex-shrink-0 hover:opacity-80 d-flex text-decoration-none align-items-center m-0">
+                    <img src="images/logo-shape.svg" height="40">
+                    <div style="font-size:24px;" class="max-lg:hidden text-neutral-1000 text-xl font-semibold ml-1">Brand<span class="text-primary">name</span> </div>
+                </a>
+            </div>
+            
+            <nav class="nav mx-auto max-md:d-none">
+                <a href="" class="nav-link">Classified</a>
+                <a href="" class="nav-link">Electronics</a>
+                <a href="" class="nav-link">Automobiles</a>
+                <a href="" class="nav-link">Our stores</a>
+                <a href="" class="nav-link">All categories</a>
+            </nav>
+
+            <!-- header buttons -->
+            <div class="d-flex gap-2">	
+                
+                <button class="btn btn-neutral">  Button </button>
+                <button class="btn btn-primary"> Sign in </button>  
+
+            </div>
+            <!-- header buttons end.//-->
+        </div>
+    </div> <!-- container end.// -->
+</header> <!-- section-header end.// -->
+
+
+<!-- ============== SECTION CONTENT  ============== -->
+<section class="py-4">
+<div class="container">
+
+
+<header class="py-4 mb-4">
+    <h2> Inventory name </h2>
+</header>
+
+<div class="card p-5 mb-5">
+    <form class="row gap-3" action="">
+        <div class="sm:col-6 md:col-4 lg:col">
+            <select name="" class="form-select">
+                <option value="">All category</option>
+                <option value="">Electronics</option>
+                <option value="">Home inventory</option>
+                <option value="">Food and drinks</option>
+            </select>
+        </div>
+        <div class="sm:col-6 md:col-4 lg:col">
+            <select name="" class="form-select">
+                <option value="">Model: any</option>
+                <option value="">Model A</option>
+                <option value="">Model B</option>
+                <option value="">Model C</option>
+            </select>
+        </div>
+        <div class="sm:col-6 md:col-4 lg:col">
+            <select name="" class="form-select">
+                <option value="">Color: any</option>
+                <option value="">Green</option>
+                <option value="">Blue</option>
+                <option value="">Black</option>
+            </select>
+        </div>
+        <div class="sm:col-6 lg:col">
+            <select name="" class="form-select">
+                <option value="">Condition: any</option>
+                <option value="">Brand new</option>
+                <option value="">Well used</option>
+                <option value="">Refurbished</option>
+            </select>
+        </div>
+        <div class="sm:col-6 lg:col">
+            <select name="" class="form-select">
+                <option value="">Price: any</option>
+                <option value="">0 - 100$</option>
+                <option value="">100 - 500$</option>
+                <option value="">500$ + </option>
+            </select>
+        </div>
+        <div class="lg:col-auto">
+            <button class="btn btn-neutral"> Clear filter </button>
+        </div>
+    </form>
+</div>
+
+<header class="d-flex max-sm:flex-col align-items-center border-bottom gap-2 mb-5 pb-5">
+    <div>
+        <nav class="tabs-boxed bg-neutral-200">
+            <a href="#" class="tab-link active">  Recommend </a>
+            <a href="#" class="tab-link">  Latest </a>
+            <a href="#" class="tab-link">  Cheapest </a>
+            <a href="#" class="tab-link">  Top rated </a>
+        </nav>
+    </div>
+    <div class="md:ml-auto">
+        <nav class="tabs-boxed bg-neutral-200">
+            <label title="Grid" tabindex="0" class="tab-link active">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M20.1088 3.89124C21.5 5.28249 21.5 7.52166 21.5 12C21.5 16.4783 21.5 18.7175 20.1088 20.1088C18.7175 21.5 16.4783 21.5 12 21.5C7.52166 21.5 5.28249 21.5 3.89124 20.1088C2.5 18.7175 2.5 16.4783 2.5 12C2.5 7.52166 2.5 5.28249 3.89124 3.89124C5.28249 2.5 7.52166 2.5 12 2.5C16.4783 2.5 18.7175 2.5 20.1088 3.89124Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M21.5 12L2.5 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    <path d="M12 2.5L12 21.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+            </label>
+            <label title="List" tabindex="0" class="tab-link">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M20.1088 20.1088C18.7175 21.5 16.4783 21.5 12 21.5C7.52166 21.5 5.28248 21.5 3.89124 20.1088C2.5 18.7175 2.5 16.4783 2.5 12C2.5 7.52166 2.5 5.28248 3.89124 3.89124C5.28249 2.5 7.52166 2.5 12 2.5C16.4783 2.5 18.7175 2.5 20.1088 3.89124C21.5 5.28249 21.5 7.52166 21.5 12C21.5 16.4783 21.5 18.7175 20.1088 20.1088Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M21.5 8.5L2.5 8.5" stroke="currentColor" stroke-width="1.5"/>
+                    <path d="M21.5 15.5L2.5 15.5" stroke="currentColor" stroke-width="1.5"/>
+                </svg>
+            </label>
+        </nav>
+    </div>
+</header>
+
+<!-- ========= content items ========= -->
+<div class="row gap-rows-5 sm:row-cols-2 md:row-cols-3 lg:row-cols-3">
+    <div>
+        <figure class="card overflow-hidden rounded relative">
+            <div class="p-2 absolute top-0 left-0">
+                <span class="rounded p-1 px-2 d-inline-flex text-sm bg-orange text-white"> New </span>
+            </div>
+            <a href="#" class="d-block bg-neutral-300 h-70"> 
+                <img src="images/product-basic/1.png" height="280" class="w-full h-full"> 
+            </a>
+            <figcaption class="p-4 d-grid gap-1">
+                <p class="text-orange">Category</p>
+                <h5 class="text-lg">Great Product Name</h5>
+                <div class="d-flex gap-2 text-secondary my-2">
+                    <span class="d-flex gap-1"> <img src="images/icons-product/star.svg"height="20"> Feature </span> •  
+                    <span class="d-flex gap-1"> <img src="images/icons-product/thumbs-up.svg" height="20"> Feature  </span> •  
+                    <span class="d-flex gap-1"> <img src="images/icons-product/time.svg" height="20"> Feature </span>
+                 </div>
+                <hr class="my-2">
+                <div class="d-flex justify-content-between gap-2">
+                    <div>
+                        <small class="text-secondary">From</small> <br>
+                        <strong class="text-lg">$32,000</strong>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-primary"> View details </button> 
+                        <button class="btn btn-primary-subtle btn-icon"> 
+                            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M3.66699 16.4825V8.89861C3.66699 5.56802 3.66699 3.90273 4.74093 2.86805C5.81488 1.83337 7.54336 1.83337 11.0003 1.83337C14.4573 1.83337 16.1858 1.83337 17.2597 2.86805C18.3337 3.90273 18.3337 5.56802 18.3337 8.89861V16.4825C18.3337 18.5962 18.3337 19.653 17.6252 20.0313C16.2533 20.7639 13.6799 18.3198 12.4578 17.5839C11.7491 17.1571 11.3947 16.9437 11.0003 16.9437C10.606 16.9437 10.2516 17.1571 9.54283 17.5839C8.32072 18.3198 5.74734 20.7639 4.37544 20.0313C3.66699 19.653 3.66699 18.5962 3.66699 16.4825Z" stroke="#3348FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button> 
+                    </div>                    
+                </div>
+            </figcaption>
+        </figure>   
+    </div>
+    <!-- col // -->
+
+    <div>
+        <figure class="card overflow-hidden rounded relative">
+            <div class="p-2 absolute top-0 left-0">
+                <span class="rounded p-1 px-2 d-inline-flex text-sm bg-orange text-white"> New </span>
+            </div>
+            <a href="#" class="d-block bg-neutral-300 h-70"> 
+                <img src="images/product-basic/2.png" height="280" class="w-full h-full"> 
+            </a>
+            <figcaption class="p-4 d-grid gap-1">
+                <p class="text-orange">Category</p>
+                <h5 class="text-lg">Great Product Name</h5>
+                <div class="d-flex gap-2 text-secondary my-2">
+                    <span class="d-flex gap-1"> <img src="images/icons-product/star.svg"height="20"> Feature </span> •  
+                    <span class="d-flex gap-1"> <img src="images/icons-product/thumbs-up.svg" height="20"> Feature  </span> •  
+                    <span class="d-flex gap-1"> <img src="images/icons-product/time.svg" height="20"> Feature </span>
+                 </div>
+                <hr class="my-2">
+                <div class="d-flex justify-content-between gap-2">
+                    <div>
+                        <small class="text-secondary">From</small> <br>
+                        <strong class="text-lg">$32,000</strong>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-primary"> View details </button> 
+                        <button class="btn btn-primary-subtle btn-icon"> 
+                            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M3.66699 16.4825V8.89861C3.66699 5.56802 3.66699 3.90273 4.74093 2.86805C5.81488 1.83337 7.54336 1.83337 11.0003 1.83337C14.4573 1.83337 16.1858 1.83337 17.2597 2.86805C18.3337 3.90273 18.3337 5.56802 18.3337 8.89861V16.4825C18.3337 18.5962 18.3337 19.653 17.6252 20.0313C16.2533 20.7639 13.6799 18.3198 12.4578 17.5839C11.7491 17.1571 11.3947 16.9437 11.0003 16.9437C10.606 16.9437 10.2516 17.1571 9.54283 17.5839C8.32072 18.3198 5.74734 20.7639 4.37544 20.0313C3.66699 19.653 3.66699 18.5962 3.66699 16.4825Z" stroke="#3348FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button> 
+                    </div>                    
+                </div>
+            </figcaption>
+        </figure>   
+    </div>
+    <!-- col // -->
+        
+    <div>
+        <figure class="card overflow-hidden rounded relative">
+            <a href="#" class="d-block bg-neutral-300 h-70"> 
+                <img src="images/product-basic/3.png" height="280" class="w-full h-full"> 
+            </a>
+            <figcaption class="p-4 d-grid gap-1">
+                <p class="text-orange">Category</p>
+                <h5 class="text-lg">Great Product Name</h5>
+                <div class="d-flex gap-2 text-secondary my-2">
+                    <span class="d-flex gap-1"> <img src="images/icons-product/star.svg"height="20"> Feature </span> •  
+                    <span class="d-flex gap-1"> <img src="images/icons-product/thumbs-up.svg" height="20"> Feature  </span> •  
+                    <span class="d-flex gap-1"> <img src="images/icons-product/time.svg" height="20"> Feature </span>
+                 </div>
+                <hr class="my-2">
+                <div class="d-flex justify-content-between gap-2">
+                    <div>
+                        <small class="text-secondary">From</small> <br>
+                        <strong class="text-lg">$3,500</strong>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-primary"> View details </button> 
+                        <button class="btn btn-primary-subtle btn-icon"> 
+                            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M3.66699 16.4825V8.89861C3.66699 5.56802 3.66699 3.90273 4.74093 2.86805C5.81488 1.83337 7.54336 1.83337 11.0003 1.83337C14.4573 1.83337 16.1858 1.83337 17.2597 2.86805C18.3337 3.90273 18.3337 5.56802 18.3337 8.89861V16.4825C18.3337 18.5962 18.3337 19.653 17.6252 20.0313C16.2533 20.7639 13.6799 18.3198 12.4578 17.5839C11.7491 17.1571 11.3947 16.9437 11.0003 16.9437C10.606 16.9437 10.2516 17.1571 9.54283 17.5839C8.32072 18.3198 5.74734 20.7639 4.37544 20.0313C3.66699 19.653 3.66699 18.5962 3.66699 16.4825Z" stroke="#3348FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button> 
+                    </div>                    
+                </div>
+            </figcaption>
+        </figure>   
+    </div>
+    <!-- col // -->
+
+    <div>
+        <figure class="card overflow-hidden rounded relative">
+            <a href="#" class="d-block bg-neutral-300 h-70"> 
+                <img src="images/product-basic/4.png" height="280" class="w-full h-full"> 
+            </a>
+            <figcaption class="p-4 d-grid gap-1">
+                <p class="text-orange">Food</p>
+                <h5 class="text-lg">Great Product Name</h5>
+                <div class="d-flex gap-2 text-secondary my-2">
+                    <span class="d-flex gap-1"> <img src="images/icons-product/star.svg"height="20"> Feature </span> •  
+                    <span class="d-flex gap-1"> <img src="images/icons-product/thumbs-up.svg" height="20"> Feature  </span> •  
+                    <span class="d-flex gap-1"> <img src="images/icons-product/time.svg" height="20"> Feature </span>
+                 </div>
+                <hr class="my-2">
+                <div class="d-flex justify-content-between gap-2">
+                    <div>
+                        <small class="text-secondary">From</small> <br>
+                        <strong class="text-lg">$32,000</strong>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-primary"> View details </button> 
+                        <button class="btn btn-primary-subtle btn-icon"> 
+                            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M3.66699 16.4825V8.89861C3.66699 5.56802 3.66699 3.90273 4.74093 2.86805C5.81488 1.83337 7.54336 1.83337 11.0003 1.83337C14.4573 1.83337 16.1858 1.83337 17.2597 2.86805C18.3337 3.90273 18.3337 5.56802 18.3337 8.89861V16.4825C18.3337 18.5962 18.3337 19.653 17.6252 20.0313C16.2533 20.7639 13.6799 18.3198 12.4578 17.5839C11.7491 17.1571 11.3947 16.9437 11.0003 16.9437C10.606 16.9437 10.2516 17.1571 9.54283 17.5839C8.32072 18.3198 5.74734 20.7639 4.37544 20.0313C3.66699 19.653 3.66699 18.5962 3.66699 16.4825Z" stroke="#3348FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button> 
+                    </div>                    
+                </div>
+            </figcaption>
+        </figure>   
+    </div>
+    <!-- col // -->
+
+    <div>
+        <figure class="card overflow-hidden rounded relative">
+            <a href="#" class="d-block bg-neutral-300 h-70"> 
+                <img src="images/product-basic/5.png" height="280" class="w-full h-full"> 
+            </a>
+            <figcaption class="p-4 d-grid gap-1">
+                <p class="text-orange">Electronics</p>
+                <h5 class="text-lg">Great Product Name</h5>
+                <div class="d-flex gap-2 text-secondary my-2">
+                    <span class="d-flex gap-1"> <img src="images/icons-product/star.svg"height="20"> Feature </span> •  
+                    <span class="d-flex gap-1"> <img src="images/icons-product/thumbs-up.svg" height="20"> Feature  </span> •  
+                    <span class="d-flex gap-1"> <img src="images/icons-product/time.svg" height="20"> Feature </span>
+                 </div>
+                <hr class="my-2">
+                <div class="d-flex justify-content-between gap-2">
+                    <div>
+                        <small class="text-secondary">From</small> <br>
+                        <strong class="text-lg">$138,000</strong>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-primary"> View details </button> 
+                        <button class="btn btn-primary-subtle btn-icon"> 
+                            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M3.66699 16.4825V8.89861C3.66699 5.56802 3.66699 3.90273 4.74093 2.86805C5.81488 1.83337 7.54336 1.83337 11.0003 1.83337C14.4573 1.83337 16.1858 1.83337 17.2597 2.86805C18.3337 3.90273 18.3337 5.56802 18.3337 8.89861V16.4825C18.3337 18.5962 18.3337 19.653 17.6252 20.0313C16.2533 20.7639 13.6799 18.3198 12.4578 17.5839C11.7491 17.1571 11.3947 16.9437 11.0003 16.9437C10.606 16.9437 10.2516 17.1571 9.54283 17.5839C8.32072 18.3198 5.74734 20.7639 4.37544 20.0313C3.66699 19.653 3.66699 18.5962 3.66699 16.4825Z" stroke="#3348FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button> 
+                    </div>                    
+                </div>
+            </figcaption>
+        </figure>   
+    </div>
+    <!-- col // -->
+
+    <div>
+        <figure class="card overflow-hidden rounded relative">
+            <a href="#" class="d-block bg-neutral-300 h-70"> 
+                <img src="images/product-tech/6.png" height="280" class="w-full h-full"> 
+            </a>
+            <figcaption class="p-4 d-grid gap-1">
+                <p class="text-orange">Gadgets</p>
+                <h5 class="text-lg">Name of the Product</h5>
+                <div class="d-flex gap-2 text-secondary my-2">
+                    <span class="d-flex gap-1"> <img src="images/icons-product/star.svg"height="20"> Feature </span> •  
+                    <span class="d-flex gap-1"> <img src="images/icons-product/thumbs-up.svg" height="20"> Feature  </span> •  
+                    <span class="d-flex gap-1"> <img src="images/icons-product/time.svg" height="20"> Feature </span>
+                 </div>
+                <hr class="my-2">
+                <div class="d-flex justify-content-between gap-2">
+                    <div>
+                        <small class="text-secondary">From</small> <br>
+                        <strong class="text-lg">$19,870</strong>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-primary"> View details </button> 
+                        <button class="btn btn-primary-subtle btn-icon"> 
+                            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M3.66699 16.4825V8.89861C3.66699 5.56802 3.66699 3.90273 4.74093 2.86805C5.81488 1.83337 7.54336 1.83337 11.0003 1.83337C14.4573 1.83337 16.1858 1.83337 17.2597 2.86805C18.3337 3.90273 18.3337 5.56802 18.3337 8.89861V16.4825C18.3337 18.5962 18.3337 19.653 17.6252 20.0313C16.2533 20.7639 13.6799 18.3198 12.4578 17.5839C11.7491 17.1571 11.3947 16.9437 11.0003 16.9437C10.606 16.9437 10.2516 17.1571 9.54283 17.5839C8.32072 18.3198 5.74734 20.7639 4.37544 20.0313C3.66699 19.653 3.66699 18.5962 3.66699 16.4825Z" stroke="#3348FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button> 
+                    </div>                    
+                </div>
+            </figcaption>
+        </figure>   
+    </div>
+    <!-- col // -->
+
+    <div>
+        <figure class="card overflow-hidden rounded relative">
+            <a href="#" class="d-block bg-neutral-300 h-70"> 
+                <img src="images/product-basic/7.png" height="280" class="w-full h-full"> 
+            </a>
+            <figcaption class="p-4 d-grid gap-1">
+                <p class="text-orange">Category</p>
+                <h5 class="text-lg">Another Product Name</h5>
+                <div class="d-flex gap-2 text-secondary my-2">
+                    <span class="d-flex gap-1"> <img src="images/icons-product/star.svg"height="20"> Feature </span> •  
+                    <span class="d-flex gap-1"> <img src="images/icons-product/thumbs-up.svg" height="20"> Feature  </span> •  
+                    <span class="d-flex gap-1"> <img src="images/icons-product/time.svg" height="20"> Feature </span>
+                 </div>
+                <hr class="my-2">
+                <div class="d-flex justify-content-between gap-2">
+                    <div>
+                        <small class="text-secondary">From</small> <br>
+                        <strong class="text-lg">$32,000</strong>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-primary"> View details </button> 
+                        <button class="btn btn-primary-subtle btn-icon"> 
+                            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M3.66699 16.4825V8.89861C3.66699 5.56802 3.66699 3.90273 4.74093 2.86805C5.81488 1.83337 7.54336 1.83337 11.0003 1.83337C14.4573 1.83337 16.1858 1.83337 17.2597 2.86805C18.3337 3.90273 18.3337 5.56802 18.3337 8.89861V16.4825C18.3337 18.5962 18.3337 19.653 17.6252 20.0313C16.2533 20.7639 13.6799 18.3198 12.4578 17.5839C11.7491 17.1571 11.3947 16.9437 11.0003 16.9437C10.606 16.9437 10.2516 17.1571 9.54283 17.5839C8.32072 18.3198 5.74734 20.7639 4.37544 20.0313C3.66699 19.653 3.66699 18.5962 3.66699 16.4825Z" stroke="#3348FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button> 
+                    </div>                    
+                </div>
+            </figcaption>
+        </figure>   
+    </div>
+    <!-- col // -->
+
+    <div>
+        <figure class="card overflow-hidden rounded relative">
+            <a href="#" class="d-block bg-neutral-300 h-70"> 
+                <img src="images/product-basic/8.png" height="280" class="w-full h-full"> 
+            </a>
+            <figcaption class="p-4 d-grid gap-1">
+                <p class="text-orange">Category</p>
+                <h5 class="text-lg">Great Product Name</h5>
+                <div class="d-flex gap-2 text-secondary my-2">
+                    <span class="d-flex gap-1"> <img src="images/icons-product/star.svg"height="20"> Feature </span> •  
+                    <span class="d-flex gap-1"> <img src="images/icons-product/thumbs-up.svg" height="20"> Feature  </span> •  
+                    <span class="d-flex gap-1"> <img src="images/icons-product/time.svg" height="20"> Feature </span>
+                 </div>
+                <hr class="my-2">
+                <div class="d-flex justify-content-between gap-2">
+                    <div>
+                        <small class="text-secondary">From</small> <br>
+                        <strong class="text-lg">$32,000</strong>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-primary"> View details </button> 
+                        <button class="btn btn-primary-subtle btn-icon"> 
+                            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M3.66699 16.4825V8.89861C3.66699 5.56802 3.66699 3.90273 4.74093 2.86805C5.81488 1.83337 7.54336 1.83337 11.0003 1.83337C14.4573 1.83337 16.1858 1.83337 17.2597 2.86805C18.3337 3.90273 18.3337 5.56802 18.3337 8.89861V16.4825C18.3337 18.5962 18.3337 19.653 17.6252 20.0313C16.2533 20.7639 13.6799 18.3198 12.4578 17.5839C11.7491 17.1571 11.3947 16.9437 11.0003 16.9437C10.606 16.9437 10.2516 17.1571 9.54283 17.5839C8.32072 18.3198 5.74734 20.7639 4.37544 20.0313C3.66699 19.653 3.66699 18.5962 3.66699 16.4825Z" stroke="#3348FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button> 
+                    </div>                    
+                </div>
+            </figcaption>
+        </figure>   
+    </div>
+    <!-- col // -->
+
+    <div>
+        <figure class="card overflow-hidden rounded relative">
+            <a href="#" class="d-block bg-neutral-300 h-70"> 
+                <img src="images/product-basic/2.png" height="280" class="w-full h-full"> 
+            </a>
+            <figcaption class="p-4 d-grid gap-1">
+                <p class="text-orange">Category</p>
+                <h5 class="text-lg">Great Product Name</h5>
+                <div class="d-flex gap-2 text-secondary my-2">
+                    <span class="d-flex gap-1"> <img src="images/icons-product/star.svg"height="20"> Feature </span> •  
+                    <span class="d-flex gap-1"> <img src="images/icons-product/thumbs-up.svg" height="20"> Feature  </span> •  
+                    <span class="d-flex gap-1"> <img src="images/icons-product/time.svg" height="20"> Feature </span>
+                 </div>
+                <hr class="my-2">
+                <div class="d-flex justify-content-between gap-2">
+                    <div>
+                        <small class="text-secondary">From</small> <br>
+                        <strong class="text-lg">$99,000</strong>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-primary"> View details </button> 
+                        <button class="btn btn-primary-subtle btn-icon"> 
+                            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M3.66699 16.4825V8.89861C3.66699 5.56802 3.66699 3.90273 4.74093 2.86805C5.81488 1.83337 7.54336 1.83337 11.0003 1.83337C14.4573 1.83337 16.1858 1.83337 17.2597 2.86805C18.3337 3.90273 18.3337 5.56802 18.3337 8.89861V16.4825C18.3337 18.5962 18.3337 19.653 17.6252 20.0313C16.2533 20.7639 13.6799 18.3198 12.4578 17.5839C11.7491 17.1571 11.3947 16.9437 11.0003 16.9437C10.606 16.9437 10.2516 17.1571 9.54283 17.5839C8.32072 18.3198 5.74734 20.7639 4.37544 20.0313C3.66699 19.653 3.66699 18.5962 3.66699 16.4825Z" stroke="#3348FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button> 
+                    </div>                    
+                </div>
+            </figcaption>
+        </figure>   
+    </div>
+    <!-- col // -->
+
+</div> <!-- row // -->
+<!-- ========= content items .//end ========= -->
+
+
+
+<!-- pagination -->
+<div class="d-flex my-8 border-top pt-8">
+    <nav class="mx-auto">
+        <a class="btn min-w-10 btn-default" disabled href="#">Prev</a>
+        <a class="btn min-w-10 btn-default bg-neutral-300" href="#">1</a>
+        <a class="btn min-w-10 btn-default" href="#">2</a>
+        <a class="btn min-w-10 btn-default" href="#">3</a>
+        <a class="btn min-w-10 btn-default" href="#">Next</a>
+    </nav>
+</div>
+<!-- pagination .//end -->
+
+</div> <!-- container .//  -->
+</section>
+<!-- ============== SECTION CONTENT END// ============== -->
+
+
+
+
+<footer class="bg-neutral-100 border-top">
+	<section class="py-12 links-secondary container d-grid gap-5 grid-cols-2 md:grid-cols-4 lg:grid-cols-5">
+		<div>
+			<h6 class="mb-3">Company</h6>
+			<ul class="nav nav-col gap-2">
+				<li><a href="#">About Us</a></li>
+				<li><a href="#">Investors</a></li>
+				<li><a href="#">Careers</a></li>
+				<li><a href="#">Blogs and news</a></li>
+				<li><a href="#">Example</a></li>
+			</ul>
+		</div>
+		<div>
+			<h6 class="mb-3">Buyers</h6>
+			<ul class="nav nav-col gap-2">
+				<li><a href="#">Find store</a></li>
+				<li><a href="#">Registration</a></li>
+				<li><a href="#">Partnerships</a></li>
+				<li><a href="#">Gift vouchers</a></li>
+				<li><a href="#">Example</a></li>
+			</ul>
+		</div>
+		<div>
+			<h6 class="mb-3">Help</h6>
+			<ul class="nav nav-col gap-2">
+				<li><a href="#">Contact us</a></li>
+				<li><a href="#">Live chat</a></li>
+				<li><a href="#">Documentation</a></li>
+				<li><a href="#">Download</a></li>
+				<li><a href="#">Versions</a></li>
+			</ul>
+		</div>
+		<div>
+			<h6 class="mb-3">Service</h6>
+			<ul class="nav nav-col gap-2">
+				<li><a href="#">Safe purchase</a></li>
+				<li><a href="#">Logistics service</a></li>
+				<li><a href="#">Refund</a></li>
+				<li><a href="#">Example link</a></li>
+				<li><a href="#">Something</a></li>
+			</ul>
+		</div>
+		<div>
+			<h6 class="mb-3">Language</h6>
+			<ul class="nav nav-col gap-2">
+				<li><a href="#">Español</a></li>
+				<li><a href="#">Português</a></li>
+				<li><a href="#">Deutsch</a></li>
+				<li><a href="#">日本語</a></li>
+			</ul>
+		</div>
+		
+	</section>
+	<hr class="my-0">
+	<section class="text-center py-6">
+		<p class="fs-sm text-secondary">Copyright © 1995-2025 Ecommerce-ui Inc. All Rights Reserved </p>
+	</section>
+</footer>
+
+
+</body>
+</html>

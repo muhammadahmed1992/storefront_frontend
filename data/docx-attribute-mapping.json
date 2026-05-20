@@ -1,0 +1,162 @@
+{
+  "generatedFromProductsFile": "docx-products-extracted.json",
+  "attributeMapping": {
+    "globalAttributes": [
+      {
+        "attributeType": "brand",
+        "values": [
+          "Lirene",
+          "Pharmaceris"
+        ]
+      },
+      {
+        "attributeType": "category",
+        "values": [
+          "Pharmaceris E",
+          "Pharmaceris H",
+          "Pharmaceris N",
+          "Pharmaceris Other",
+          "Pharmaceris T",
+          "Pharmaceris W"
+        ]
+      }
+    ],
+    "commonReusableAttributes": [
+      {
+        "attributeType": "size_label",
+        "values": [
+          "10ML",
+          "125ML",
+          "130ML",
+          "150ML",
+          "15ML",
+          "190ML",
+          "200ML",
+          "250ML",
+          "30ML",
+          "40ML",
+          "400ML",
+          "500MG",
+          "50ML",
+          "60ML",
+          "75ML"
+        ],
+        "applicableCategories": [
+          "Pharmaceris E",
+          "Pharmaceris H",
+          "Pharmaceris N",
+          "Pharmaceris Other",
+          "Pharmaceris T",
+          "Pharmaceris W"
+        ]
+      },
+      {
+        "attributeType": "size_unit",
+        "values": [
+          "MG",
+          "ML"
+        ],
+        "applicableCategories": [
+          "Pharmaceris E",
+          "Pharmaceris H",
+          "Pharmaceris N",
+          "Pharmaceris Other",
+          "Pharmaceris T",
+          "Pharmaceris W"
+        ]
+      },
+      {
+        "attributeType": "spf",
+        "values": [
+          "20",
+          "30",
+          "50",
+          "100"
+        ],
+        "applicableCategories": [
+          "Pharmaceris E",
+          "Pharmaceris N",
+          "Pharmaceris Other"
+        ]
+      },
+      {
+        "attributeType": "strength_percent",
+        "values": [
+          "1",
+          "2",
+          "3",
+          "5",
+          "10",
+          "15",
+          "83",
+          "84",
+          "94",
+          "95",
+          "97"
+        ],
+        "applicableCategories": [
+          "Pharmaceris N",
+          "Pharmaceris Other",
+          "Pharmaceris T",
+          "Pharmaceris W"
+        ]
+      }
+    ],
+    "categoryAttributes": {
+      "Pharmaceris E": [
+        {
+          "attributeType": "line_code",
+          "values": [
+            "E"
+          ]
+        }
+      ],
+      "Pharmaceris H": [
+        {
+          "attributeType": "line_code",
+          "values": [
+            "H"
+          ]
+        }
+      ],
+      "Pharmaceris N": [
+        {
+          "attributeType": "line_code",
+          "values": [
+            "N"
+          ]
+        }
+      ],
+      "Pharmaceris Other": [
+        {
+          "attributeType": "line_code",
+          "values": [
+            "A",
+            "R"
+          ]
+        }
+      ],
+      "Pharmaceris T": [
+        {
+          "attributeType": "line_code",
+          "values": [
+            "T"
+          ]
+        }
+      ],
+      "Pharmaceris W": [
+        {
+          "attributeType": "line_code",
+          "values": [
+            "W"
+          ]
+        }
+      ]
+    },
+    "notes": [
+      "Mapping is inferred from product names in DOCX table rows.",
+      "Use admin 'Attribute Types' + 'Manage Values' to formalize these attributes.",
+      "Shared attribute types/values were centralized in commonReusableAttributes to avoid duplication across categories."
+    ]
+  }
+}

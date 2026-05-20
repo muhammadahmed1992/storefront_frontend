@@ -1,0 +1,185 @@
+{
+  "seedName": "pharmaceris-sample-products-v3",
+  "generatedFrom": [
+    "Price list 2026 UPDATED-3.docx",
+    "Pharmaceris H-Hair And Scalp Care.docx",
+    "Pharmaceris T-Acne Prone Skin.docx",
+    "Pharmaceris W-Skin With Discolouration.docx"
+  ],
+  "notes": [
+    "Docx price-list extract has no image URLs; `images` below uses stable Unsplash cosmetics photos as stand-ins until real packshots are uploaded.",
+    "JSON uses camelCase for API parity (ASP.NET default System.Text.Json).",
+    "Product `name` stays generic; `displayName` for variants is computed server-side from name + attribute values.",
+    "`price` = customer selling (DB `mrp`); `tradePrice` = distributor (DB `tp`). SKUs are generated from slug + attribute IDs.",
+    "Replace `attributeTypeId` / `attributeValueId` with IDs from your DB. Map `category` / `brand` to `categoryId` / `brandId` before POST."
+  ],
+  "imagePackshotStyle": "unsplash-placeholders",
+  "products": [
+    {
+      "name": "Pharmaceris H Stimupurin Shampoo",
+      "slug": "pharmaceris-h-stimupurin-shampoo",
+      "description": "Strengthening hair and scalp shampoo for thinning and weakened hair. Supports scalp comfort and helps improve hair vitality with regular use.",
+      "category": "Pharmaceris H",
+      "brand": "Pharmaceris",
+      "showMrp": true,
+      "discountEnabled": true,
+      "images": [
+        {
+          "imageUrl": "https://images.unsplash.com/photo-1556228578-0d85b1a4d571?auto=format&fit=crop&w=900&q=80",
+          "altText": "Pharmaceris H Stimupurin Shampoo — hair care bottle",
+          "isPrimary": true,
+          "displayOrder": 1
+        },
+        {
+          "imageUrl": "https://images.unsplash.com/photo-1522338242992-e1a54906a8da?auto=format&fit=crop&w=900&q=80",
+          "altText": "Hair care product texture",
+          "isPrimary": false,
+          "displayOrder": 2
+        }
+      ],
+      "variants": [
+        {
+          "price": 7500,
+          "tradePrice": 6000,
+          "stockQuantity": 28,
+          "isActive": true,
+          "attributes": [{ "attributeTypeId": 1, "attributeValueId": 101 }]
+        },
+        {
+          "price": 3900,
+          "tradePrice": 3120,
+          "stockQuantity": 16,
+          "isActive": true,
+          "attributes": [{ "attributeTypeId": 1, "attributeValueId": 102 }]
+        }
+      ]
+    },
+    {
+      "name": "Pharmaceris T Sebo-Almond Day Cream",
+      "slug": "pharmaceris-t-sebo-almond-day-cream",
+      "description": "Daily balancing moisturizer for acne-prone skin. Helps control excess sebum while keeping skin hydrated and comfortable.",
+      "category": "Pharmaceris T",
+      "brand": "Pharmaceris",
+      "showMrp": false,
+      "discountEnabled": false,
+      "images": [
+        {
+          "imageUrl": "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=900&q=80",
+          "altText": "Pharmaceris T day cream — jar",
+          "isPrimary": true,
+          "displayOrder": 1
+        }
+      ],
+      "variants": [
+        {
+          "price": 4500,
+          "tradePrice": 3600,
+          "stockQuantity": 34,
+          "isActive": true,
+          "attributes": [
+            { "attributeTypeId": 1, "attributeValueId": 103 },
+            { "attributeTypeId": 2, "attributeValueId": 201 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Pharmaceris W Mela Protect Brightening Day Cream",
+      "slug": "pharmaceris-w-mela-protect-brightening-day-cream",
+      "description": "Day cream for uneven tone and discoloration-prone skin. Brightening support and daily protective care.",
+      "category": "Pharmaceris W",
+      "brand": "Pharmaceris",
+      "showMrp": true,
+      "discountEnabled": true,
+      "images": [
+        {
+          "imageUrl": "https://images.unsplash.com/photo-1570194065650-d99fb4b38b15?auto=format&fit=crop&w=900&q=80",
+          "altText": "Pharmaceris W brightening day cream",
+          "isPrimary": true,
+          "displayOrder": 1
+        },
+        {
+          "imageUrl": "https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=900&q=80",
+          "altText": "Skincare routine flat lay",
+          "isPrimary": false,
+          "displayOrder": 2
+        }
+      ],
+      "variants": [
+        {
+          "price": 8200,
+          "tradePrice": 6560,
+          "stockQuantity": 18,
+          "isActive": true,
+          "attributes": [{ "attributeTypeId": 1, "attributeValueId": 103 }]
+        },
+        {
+          "price": 4300,
+          "tradePrice": 3440,
+          "stockQuantity": 10,
+          "isActive": true,
+          "attributes": [{ "attributeTypeId": 1, "attributeValueId": 104 }]
+        }
+      ]
+    },
+    {
+      "name": "Pharmaceris E Special Lipid Cream",
+      "slug": "pharmaceris-e-special-lipid-cream",
+      "description": "Rich emollient cream for very dry and sensitive skin. Helps restore barrier comfort and reduce dryness-related irritation.",
+      "category": "Pharmaceris E",
+      "brand": "Pharmaceris",
+      "showMrp": true,
+      "discountEnabled": false,
+      "images": [
+        {
+          "imageUrl": "https://images.unsplash.com/photo-1556229010-6c3f2c9ca5f8?auto=format&fit=crop&w=900&q=80",
+          "altText": "Pharmaceris E lipid-rich cream",
+          "isPrimary": true,
+          "displayOrder": 1
+        }
+      ],
+      "variants": [
+        {
+          "price": 4400,
+          "tradePrice": 3520,
+          "stockQuantity": 22,
+          "isActive": true,
+          "attributes": [{ "attributeTypeId": 1, "attributeValueId": 105 }]
+        }
+      ]
+    },
+    {
+      "name": "Pharmaceris N Pure Capiliqmusse Face Foam",
+      "slug": "pharmaceris-n-pure-capiliqmusse-face-foam",
+      "description": "Gentle cleansing foam for sensitive and redness-prone skin. Removes impurities while supporting comfort and hydration balance.",
+      "category": "Pharmaceris N",
+      "brand": "Pharmaceris",
+      "showMrp": false,
+      "discountEnabled": true,
+      "images": [
+        {
+          "imageUrl": "https://images.unsplash.com/photo-1617897903246-719242758050?auto=format&fit=crop&w=900&q=80",
+          "altText": "Pharmaceris N face cleansing foam",
+          "isPrimary": true,
+          "displayOrder": 1
+        }
+      ],
+      "variants": [
+        {
+          "price": 3900,
+          "tradePrice": 3120,
+          "stockQuantity": 27,
+          "isActive": true,
+          "attributes": [{ "attributeTypeId": 1, "attributeValueId": 106 }]
+        },
+        {
+          "price": 2100,
+          "tradePrice": 1680,
+          "stockQuantity": 14,
+          "isActive": true,
+          "attributes": [{ "attributeTypeId": 1, "attributeValueId": 107 }]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+
+.static { position: static;}
+.relative { position: relative;}
+.absolute {position: absolute;}
+.fixed {position: fixed;  z-index: 100;}
+.sticky {position: sticky; z-index: 100;}
+
+.fixed-top {position: fixed;  top:0; left:0; right:0;  z-index: 1020;}
+.sticky-top {position: sticky;  top:0; z-index: 1000;}
+
+.fixed-bottom {position: fixed;  bottom:0; left:0; right:0;  z-index: 1020;}
+.sticky-bottom {position: sticky;  bottom:0; z-index: 1000;}
+
+// Generate responsive utility classes
+// breakpoints can be changed from base-settings.scss
+@each $breakpoint, $screen_size in $breakpoints {
+  
+  @media ($screen_size){
+    // breakpoinst styles
+    .#{$breakpoint}\:static { position: static;}
+    .#{$breakpoint}\:relative { position: relative;}
+    .#{$breakpoint}\:absolute {position: absolute;}
+    .#{$breakpoint}\:fixed {position: fixed;}
+    .#{$breakpoint}\:sticky {position: sticky;}
+    // end breakpoint
+  }
+}
+
+
+$position_map:(
+  "auto": auto,
+  "initial": initial,
+  "unset": unset,
+  "0": 0,
+  "1": 4px,
+  "2": 8px,
+  "3": 12px,
+  "4": 16px,
+  "5": 20px,
+  "6": 24px,
+  "7": 28px,
+  "8": 32px,
+  "9": 36px,
+  "10": 40px
+);
+
+$position_map_percent:(
+  "5": 5%,
+  "10": 10%,
+  "15": 15%,
+  "20": 20%,
+  "25": 25%,
+  "30": 30%,
+  "35": 35%,
+  "40": 40%,
+  "45": 45%,
+  "50": 50%,
+  "55": 55%,
+  "60": 60%,
+  "65": 65%,
+  "70": 70%,
+  "75": 75%,
+  "80": 80%,
+  "85": 85%,
+  "90": 90%,
+  "95": 95%,
+  "100": 100%
+);
+
+
+/// Helper classes
+.center-y{  top:50%; transform: translateY(-50%);}
+.center-x{ left:50%; transform: translateX(-50%);}
+.center-xy{ top:50%; left:50%; transform: translateY(-50%); transform: translateX(-50%);}
+
+
+// * Generates sizes in px, Ex: .top-1{top:4px} 
+@each $name, $value in $position_map {
+  .top-#{$name} { top: #{$value}; }
+  .bottom-#{$name} { bottom: #{$value}; }
+  .right-#{$name} { right: #{$value}; }
+  .left-#{$name} { left: #{$value}; }
+}
+// * Generates sizes in percents, Ex .top-50%{top:50%} 
+@each $name, $value in $position_map_percent {
+  .top-#{$name}\% { top: #{$value}; }
+  .bottom-#{$name}\% { bottom: #{$value}; }
+  .right-#{$name}\% { right: #{$value}; }
+  .left-#{$name}\% { left: #{$value}; }
+}
+
+// Generate responsive utility classes
+// breakpoints can be changed from base-settings.scss
+@each $breakpoint, $screen_size in $breakpoints {
+  
+  @media ($screen_size){
+    // breakpoinst styles
+
+    /// Helper classes
+    .#{$breakpoint}\:center-y{  top:50%; transform: translateY(-50%);}
+    .#{$breakpoint}\:center-x{ left:50%; transform: translateX(-50%);}
+    .#{$breakpoint}\:center-xy{ top:50%; left:50%; transform: translateY(-50%); transform: translateX(-50%);}
+
+
+    // * Generates sizes in px, Ex: .top-1{top:4px} 
+    @each $name, $value in $position_map {
+      .#{$breakpoint}\:top-#{$name} { top: #{$value}!important; }
+      .#{$breakpoint}\:bottom-#{$name} { bottom: #{$value}!important; }
+      .#{$breakpoint}\:right-#{$name} { right: #{$value}!important; }
+      .#{$breakpoint}\:left-#{$name} { left: #{$value}!important; }
+    }
+    // * Generates sizes in percents, Ex .top-50%{top:50%} 
+    @each $name, $value in $position_map_percent {
+      .#{$breakpoint}\:top-#{$name}\% { top: #{$value}!important; }
+      .#{$breakpoint}\:bottom-#{$name}\% { bottom: #{$value}!important; }
+      .#{$breakpoint}\:right-#{$name}\% { right: #{$value}!important; }
+      .#{$breakpoint}\:left-#{$name}\% { left: #{$value}!important; }
+    }
+
+    // end breakpoint
+  }
+}
+
+

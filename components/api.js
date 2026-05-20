@@ -1,0 +1,187 @@
+/**
+ * components/api.js
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Backward-compatible re-export layer.
+ *
+ * All existing views import from this file — they continue to work unchanged.
+ * Internally everything now delegates to the Axios-based service layer in
+ * /services/*.service.js.
+ *
+ * New code should import directly from '/services/index.js' instead.
+ */
+
+import ProductsService       from '../services/products.service.js';
+import CategoriesService     from '../services/categories.service.js';
+import BrandsService         from '../services/brands.service.js';
+import OrdersService         from '../services/orders.service.js';
+import UsersService          from '../services/users.service.js';
+import IngredientsService    from '../services/ingredients.service.js';
+import AttributeTypesService from '../services/attribute-types.service.js';
+import AdminService          from '../services/admin.service.js';
+import UploadsService        from '../services/uploads.service.js';
+import { BASE_URL }          from '../services/http.js';
+
+/* ── Legacy-shaped objects so old call-sites keep working ─────────────────── */
+
+const products = {
+  list:          (f)           => ProductsService.list(f),
+  get:           (id)          => ProductsService.get(id),
+  create:        (d)           => ProductsService.create(d),
+  bulkCreate:    (items)       => ProductsService.bulkCreate(items),
+  update:        (id, d)       => ProductsService.update(id, d),
+  delete:        (id)          => ProductsService.delete(id),
+  getVariants:   (pid)         => ProductsService.getVariants(pid),
+  addVariant:    (pid, d)      => ProductsService.createVariant(pid, d),
+  updateVariant: (pid, vid, d) => ProductsService.updateVariant(pid, vid, d),
+  deleteVariant: (pid, vid)    => ProductsService.deleteVariant(pid, vid),
+};
+
+const categories = {
+  list:   (p)     => CategoriesService.list(p),
+  get:    (id)    => CategoriesService.get(id),
+  create: (d)     => CategoriesService.create(d),
+  update: (id, d) => CategoriesService.update(id, d),
+  delete: (id)    => CategoriesService.delete(id),
+};
+
+const brands = {
+  list:   ()      => BrandsService.list(),
+  get:    (id)    => BrandsService.get(id),
+  create: (d)     => BrandsService.create(d),
+  update: (id, d) => BrandsService.update(id, d),
+  delete: (id)    => BrandsService.delete(id),
+};
+
+const orders = {
+  create:       (d)          => OrdersService.create(d),
+  get:          (id)         => OrdersService.get(id),
+  list:         (p)          => OrdersService.list(p),
+  byUser:       (uid)        => OrdersService.byUser(uid),
+  updateStatus: (id, sid)    => OrdersService.updateStatus(id, sid),
+  delete:       (id)         => OrdersService.delete(id),
+};
+
+const users = {
+  register: (d)     => UsersService.register(d),
+  get:      (id)    => UsersService.get(id),
+  byEmail:  (email) => UsersService.byEmail(email),
+  update:   (id, d) => UsersService.update(id, d),
+  list:     (p)     => UsersService.list(p),
+  delete:   (id)    => UsersService.delete(id),
+};
+
+const ingredients = {
+  list:   ()      => IngredientsService.list(),
+  get:    (id)    => IngredientsService.get(id),
+  create: (d)     => IngredientsService.create(d),
+  update: (id, d) => IngredientsService.update(id, d),
+  delete: (id)    => IngredientsService.delete(id),
+};
+
+const attributeTypes = {
+  list:        ()              => AttributeTypesService.list(),
+  get:         (id)            => AttributeTypesService.get(id),
+  create:      (d)             => AttributeTypesService.create(d),
+  update:      (id, d)         => AttributeTypesService.update(id, d),
+  delete:      (id)            => AttributeTypesService.delete(id),
+  valuesByType:(atid)          => AttributeTypesService.listValues(atid),
+  saveValues:  (atid, values)  => AttributeTypesService.saveValues(atid, values),
+};
+
+const admin = {
+  getNavigation: () => AdminService.getNavigation(),
+  saveNavigation: (items) => AdminService.saveNavigation(items),
+};
+
+const uploads = {
+  uploadImage: (file, opts) => UploadsService.uploadImage(file, opts),
+  deleteImage: (relativePath) => UploadsService.deleteImage(relativePath),
+};
+
+export const api = {
+  products, categories, brands, orders, users, ingredients, attributeTypes, admin, uploads,
+  BASE_URL,
+};
+
+/* ─── Cart store (localStorage-based) ─────────────────────────────────────── */
+const CART_KEY = 'pharma_cart';
+function loadCart() {
+  try { return JSON.parse(localStorage.getItem(CART_KEY)) || []; }
+  catch { return []; }
+}
+function saveCart(items) {
+  localStorage.setItem(CART_KEY, JSON.stringify(items));
+  window.dispatchEvent(new CustomEvent('cart:updated', { detail: { items } }));
+}
+
+export const cartStore = {
+  items: loadCart(),
+
+  add(product, quantity = 1, variant = null) {
+    const itemId   = variant ? `${product.id}-v${variant.id}` : String(product.id);
+    const existing = this.items.find(i => i.itemId === itemId);
+
+    const sellingPrice = Number(
+      variant?.price
+      ?? variant?.mrp
+      ?? product?.price
+      ?? product?.salePrice
+      ?? product?.mrp
+      ?? product?.basePrice
+      ?? 0
+    );
+
+    const stock = variant?.stockQuantity ?? variant?.stock_quantity ?? product.stockQuantity ?? 99;
+
+    if (existing) {
+      existing.quantity = Math.min(existing.quantity + quantity, stock);
+    } else {
+      this.items.push({
+        itemId,
+        id:            product.id,
+        variantId:     variant?.id ?? null,
+        variantSku:    variant?.sku ?? null,
+        name:          product.name,
+        sku:           variant?.sku ?? product.sku,
+        price:         sellingPrice,
+        mrp:           variant?.mrp ?? variant?.price ?? product.mrp ?? sellingPrice,
+        currency:      product.currency || 'PKR',
+        image:         product.primaryImageUrl || product.images?.[0]?.imageUrl || null,
+        stockQuantity: stock,
+        quantity,
+      });
+    }
+    saveCart(this.items);
+  },
+
+  remove(itemId) {
+    this.items = this.items.filter(i => i.itemId !== String(itemId) && i.id !== itemId);
+    saveCart(this.items);
+  },
+
+  updateQty(itemId, quantity) {
+    const item = this.items.find(i => i.itemId === String(itemId) || i.id === itemId);
+    if (!item) return;
+    if (quantity <= 0) { this.remove(itemId); return; }
+    item.quantity = quantity;
+    saveCart(this.items);
+  },
+
+  clear()   { this.items = []; saveCart(this.items); },
+  get count()  { return this.items.reduce((s, i) => s + i.quantity, 0); },
+  get total()  { return this.items.reduce((s, i) => s + i.price * i.quantity, 0); },
+  get isEmpty(){ return this.items.length === 0; },
+};
+
+/* ─── Wishlist store (localStorage-based) ─────────────────────────────────── */
+export const wishStore = {
+  ids: new Set(JSON.parse(localStorage.getItem('pharma_wish')) || []),
+
+  toggle(id) {
+    this.ids.has(id) ? this.ids.delete(id) : this.ids.add(id);
+    localStorage.setItem('pharma_wish', JSON.stringify([...this.ids]));
+    window.dispatchEvent(new CustomEvent('wish:updated', { detail: { ids: [...this.ids] } }));
+  },
+
+  has(id) { return this.ids.has(id); },
+};

@@ -1,0 +1,334 @@
+<!DOCTYPE HTML>
+<html lang="en">
+
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+	<meta name="description" content="Type some info">
+	<meta name="author" content="Ecommerce-ui by Vosidiy M">
+
+	<title>Website layout sample </title>
+
+	<!-- FinalCSS -->
+	<link href="css/final.css" rel="stylesheet" type="text/css" />
+
+
+</head>
+<body>
+
+<header class="border-bottom bg-base">
+    <div class="container max-sm:px-2">
+        <div class="d-flex max-sm:flex-wrap py-4  gap-2 align-items-center justify-content-between">
+            <div class="d-flex align-items-center mr-10">
+                <button class="btn btn-default btn-icon mr-2 sm:d-none">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" color="currentColor" fill="none">
+                            <path d="M4 5L20 5" stroke="currentColor" stroke-width="2"/>
+                            <path d="M4 12L20 12" stroke="currentColor" stroke-width="2"/>
+                            <path d="M4 19L20 19" stroke="currentColor" stroke-width="2"/>
+                    </svg>
+                </button>
+    
+                <a href="https://ecommerce-ui.com" class="d-block flex-shrink-0 hover:opacity-80 d-flex text-decoration-none align-items-center m-0">
+                    <img src="images/logo-shape.svg" height="40">
+                    <div style="font-size:24px;" class="max-lg:hidden text-neutral-1000 text-xl font-semibold ml-1">Brand<span class="text-primary">name</span> </div>
+                </a>
+            </div>
+            
+            <!-- header search -->
+            <div class="flex-grow max-sm:order-2 max-sm:w-full lg:mr-5">
+                <form class="d-flex w-full mr-5 rounded">
+                    <div class="relative w-full">
+                        <input type="search" class="form-control bg-neutral-100 rounded-right-0" list="search_suggest" placeholder="Search anything">
+                    </div>
+                    <button class="rounded-left-0 btn btn-secondary" style="margin-left:-1px">
+                        Search
+                    </button>
+                </form>
+            </div>
+            <!-- header search end.// -->
+
+            <!-- header buttons -->
+            <div class="d-flex gap-2 ml-10">	
+                
+                <a href="http://ecommerce-ui.com" target="_blank" class="btn btn-secondary">  Get all templates 	</a>
+                <a href="#" onclick="open_dialog('cart_aside'); return false" target="_blank" class="btn btn-primary">  My cart (4) </a>
+                
+            </div>
+            <!-- header buttons end.//-->
+        </div>
+    </div> <!-- container end.// -->
+</header> <!-- section-header end.// -->
+	  
+<!-- ============== SECTION CONTENT  ============== -->
+<section class="py-10">
+    <div class="container min-h-80vh">
+
+        <h1 class="text-3xl mb-4">Cart as sidebar modal</h1>
+        
+        <p class="text-secondary lg:max-w-70%">
+            Demo text Lorem ipsum, dolor sit amet consectetur adipisicing elit. 
+            Quis ipsam soluta consequuntur dolor esse ducimus tenetur modi quos. 
+            Ut nulla praesentium quibusdam expedita, quis ipsum eaque alias dicta. Atque, fuga.
+        </p>
+
+        <hr>
+
+        <button  onclick="open_dialog('cart_aside')" class="btn btn-primary"> Show / hide cart </button>
+        <!-- NOTE: Button will trigger <dialog> element (below) with id=cart_aside -->
+
+        <script>
+            // Keep dialog cart open for demo purpose
+            window.onload = function() {
+                open_dialog("cart_aside")
+            };
+        </script>
+
+
+
+    </div> <!-- container .//  -->
+</section>
+<!-- ============== SECTION CONTENT end.//  ============== -->
+    
+
+<footer class="bg-neutral-100 border-top">
+	<section class="text-center py-6">
+		<p class="fs-sm text-secondary">Copyright © 1995-2025 Ecommerce-ui Inc. All Rights Reserved </p>
+	</section>
+</footer>
+
+
+
+
+<!-- DIALOG ASIDE RIGHT start -->
+<dialog id="cart_aside" class="dialog-aside-right">
+    <div class="d-flex flex-col h-100vh">
+        <header class="dialog-header"> 
+            <h5 class="text-lg">My cart (4)</h5>
+            <button class="btn btn-icon" onclick="close_dialog(this)">
+                <svg viewBox="0 0 24 24" width="24" height="24" color="currentColor" fill="none">
+                <path d="M19.0005 4.99988L5.00049 18.9999M5.00049 4.99988L19.0005 18.9999" stroke="currentColor" stroke-width="2"></path>
+                </svg> 
+            </button> 
+        </header>
+        <div class="dialog-body">
+        
+            <figure class="d-flex flex-row border-bottom pb-3 mb-3 ">
+                    
+                <div class="mr-4 flex-shrink-0 w-25 h-25 bg-neutral-200 rounded overflow-hidden">
+                    <img src="images/product-basic/1.png" width="100">
+                </div>
+
+                <figcaption class="flex-grow">
+                    
+                    <button class="btn btn-default btn-sm btn-sm btn-icon float-right " title="Remove">
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M16.25 4.5835L15.7336 12.9377C15.6016 15.0722 15.5356 16.1394 15.0006 16.9067C14.7361 17.2861 14.3955 17.6062 14.0006 17.8468C13.2018 18.3335 12.1325 18.3335 9.99395 18.3335C7.8526 18.3335 6.78192 18.3335 5.98254 17.8459C5.58733 17.6049 5.24666 17.2842 4.98224 16.9042C4.4474 16.1357 4.38288 15.0669 4.25384 12.9295L3.75 4.5835" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+                            <path d="M2.5 4.58317H17.5M13.3798 4.58317L12.8109 3.40961C12.433 2.63005 12.244 2.24027 11.9181 1.99718C11.8458 1.94325 11.7692 1.89529 11.6892 1.85375C11.3283 1.6665 10.8951 1.6665 10.0288 1.6665C9.14069 1.6665 8.69665 1.6665 8.32974 1.8616C8.24842 1.90484 8.17082 1.95475 8.09774 2.01081C7.76803 2.26375 7.58386 2.6678 7.2155 3.47589L6.71077 4.58317" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+                            <path d="M7.91675 13.75L7.91675 8.75" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+                            <path d="M12.0833 13.75L12.0833 8.75" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+                        </svg>      
+                    </button>
+                    
+                    <div>
+                        <p><a href="#" class="text-dark mb-2"> Cozy Cozy Sofa Bed | Washable Floor Cushion </a></p>
+                        <p class="text-secondary">Size: medium • Color: blue </p>
+                    </div>
+                    
+                    <!-- qty+price+total -->
+                    <div class="d-flex align-items-center mt-4">
+                        <!-- input-num -->
+                        <div class="d-inline-flex mr-4 rounded border-primary">
+                            <button class="btn btn-sm btn-icon btn-primary-subtle rounded-right-0" style="margin-right:-1px" type="button"> 
+                              <svg width="22" height="22" fill="#333" viewBox="0 0 24 24">
+                                <path d="M19 13H5v-2h14v2z"></path>
+                              </svg>
+                            </button>
+                            
+                            <input maxlength="2" readonly class="form-control h-8 rounded-0 text-center w-15 min-w-auto flex-shrink" placeholder="0" value="1">
+                            
+                            <button class="btn btn-sm btn-icon btn-primary-subtle rounded-left-0" style="margin-left:-1px" type="button"> 
+                              <svg width="22" height="22" fill="#333" viewBox="0 0 24 24">
+                                <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"></path>
+                              </svg>
+                            </button>
+                        </div>
+                        <!-- input-num .//end -->
+                        <p class="text-secondary">  $120 x 1   </p>
+                    </div> 
+                    <!-- qty+price+total end.// -->     
+
+                </figcaption>
+            </figure>
+
+            <figure class="d-flex flex-row border-bottom pb-3 mb-3 ">
+                    
+                <div class="mr-4 flex-shrink-0 w-25 h-25 bg-neutral-200 rounded overflow-hidden">
+                    <img src="images/product-basic/2.png" width="100">
+                </div>
+
+                <figcaption class="flex-grow">
+                    
+                    <button class="btn btn-default btn-sm btn-sm btn-icon float-right " title="Remove">
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M16.25 4.5835L15.7336 12.9377C15.6016 15.0722 15.5356 16.1394 15.0006 16.9067C14.7361 17.2861 14.3955 17.6062 14.0006 17.8468C13.2018 18.3335 12.1325 18.3335 9.99395 18.3335C7.8526 18.3335 6.78192 18.3335 5.98254 17.8459C5.58733 17.6049 5.24666 17.2842 4.98224 16.9042C4.4474 16.1357 4.38288 15.0669 4.25384 12.9295L3.75 4.5835" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+                            <path d="M2.5 4.58317H17.5M13.3798 4.58317L12.8109 3.40961C12.433 2.63005 12.244 2.24027 11.9181 1.99718C11.8458 1.94325 11.7692 1.89529 11.6892 1.85375C11.3283 1.6665 10.8951 1.6665 10.0288 1.6665C9.14069 1.6665 8.69665 1.6665 8.32974 1.8616C8.24842 1.90484 8.17082 1.95475 8.09774 2.01081C7.76803 2.26375 7.58386 2.6678 7.2155 3.47589L6.71077 4.58317" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+                            <path d="M7.91675 13.75L7.91675 8.75" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+                            <path d="M12.0833 13.75L12.0833 8.75" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+                        </svg>      
+                    </button>
+                    
+                    <div>
+                        <p><a href="#" class="text-dark mb-2"> Great Product Name </a></p>
+                        <p class="text-secondary">Size: small  </p>
+                    </div>
+                    
+                    <!-- qty+price+total -->
+                    <div class="d-flex align-items-center mt-4">
+                        <!-- input-num -->
+                        <div class="d-inline-flex mr-4 rounded border-primary">
+                            <button class="btn btn-sm btn-icon btn-primary-subtle rounded-right-0" style="margin-right:-1px" type="button"> 
+                              <svg width="22" height="22" fill="#333" viewBox="0 0 24 24">
+                                <path d="M19 13H5v-2h14v2z"></path>
+                              </svg>
+                            </button>
+                            
+                            <input maxlength="2" readonly class="form-control h-8 rounded-0 text-center w-15 min-w-auto flex-shrink" placeholder="0" value="2">
+                            
+                            <button class="btn btn-sm btn-icon btn-primary-subtle rounded-left-0" style="margin-left:-1px" type="button"> 
+                              <svg width="22" height="22" fill="#333" viewBox="0 0 24 24">
+                                <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"></path>
+                              </svg>
+                            </button>
+                        </div>
+                        <!-- input-num .//end -->
+                        <p class="text-secondary">  $90 x 2   </p>
+                    </div> 
+                    <!-- qty+price+total end.// -->     
+
+                </figcaption>
+            </figure>
+
+            <figure class="d-flex flex-row border-bottom pb-3 mb-3 ">
+                    
+                <div class="mr-4 flex-shrink-0 w-25 h-25 bg-neutral-200 rounded overflow-hidden">
+                    <img src="images/product-basic/3.png" width="100">
+                </div>
+
+                <figcaption class="flex-grow">
+                    
+                    <button class="btn btn-default btn-sm btn-sm btn-icon float-right " title="Remove">
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M16.25 4.5835L15.7336 12.9377C15.6016 15.0722 15.5356 16.1394 15.0006 16.9067C14.7361 17.2861 14.3955 17.6062 14.0006 17.8468C13.2018 18.3335 12.1325 18.3335 9.99395 18.3335C7.8526 18.3335 6.78192 18.3335 5.98254 17.8459C5.58733 17.6049 5.24666 17.2842 4.98224 16.9042C4.4474 16.1357 4.38288 15.0669 4.25384 12.9295L3.75 4.5835" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+                            <path d="M2.5 4.58317H17.5M13.3798 4.58317L12.8109 3.40961C12.433 2.63005 12.244 2.24027 11.9181 1.99718C11.8458 1.94325 11.7692 1.89529 11.6892 1.85375C11.3283 1.6665 10.8951 1.6665 10.0288 1.6665C9.14069 1.6665 8.69665 1.6665 8.32974 1.8616C8.24842 1.90484 8.17082 1.95475 8.09774 2.01081C7.76803 2.26375 7.58386 2.6678 7.2155 3.47589L6.71077 4.58317" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+                            <path d="M7.91675 13.75L7.91675 8.75" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+                            <path d="M12.0833 13.75L12.0833 8.75" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+                        </svg>      
+                    </button>
+                    
+                    <div>
+                        <p><a href="#" class="text-dark mb-2"> product name goes here </a></p>
+                        <p class="text-secondary"> Color: blue </p>
+                    </div>
+                    
+                    <!-- qty+price+total -->
+                    <div class="d-flex align-items-center mt-4">
+                        <!-- input-num -->
+                        <div class="d-inline-flex mr-4 rounded border-primary">
+                            <button class="btn btn-sm btn-icon btn-primary-subtle rounded-right-0" style="margin-right:-1px" type="button"> 
+                              <svg width="22" height="22" fill="#333" viewBox="0 0 24 24">
+                                <path d="M19 13H5v-2h14v2z"></path>
+                              </svg>
+                            </button>
+                            
+                            <input maxlength="2" readonly class="form-control h-8 rounded-0 text-center w-15 min-w-auto flex-shrink" placeholder="0" value="3">
+                            
+                            <button class="btn btn-sm btn-icon btn-primary-subtle rounded-left-0" style="margin-left:-1px" type="button"> 
+                              <svg width="22" height="22" fill="#333" viewBox="0 0 24 24">
+                                <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"></path>
+                              </svg>
+                            </button>
+                        </div>
+                        <!-- input-num .//end -->
+                        <p class="text-secondary">  $150 x 3   </p>
+                    </div> 
+                    <!-- qty+price+total end.// -->     
+
+                </figcaption>
+            </figure>
+
+            <figure class="d-flex flex-row border-bottom pb-3 mb-3 ">
+                    
+                <div class="mr-4 flex-shrink-0 w-25 h-25 bg-neutral-200 rounded overflow-hidden">
+                    <img src="images/product-basic/4.png" width="100">
+                </div>
+
+                <figcaption class="flex-grow">
+                    
+                    <button class="btn btn-default btn-sm btn-sm btn-icon float-right " title="Remove">
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M16.25 4.5835L15.7336 12.9377C15.6016 15.0722 15.5356 16.1394 15.0006 16.9067C14.7361 17.2861 14.3955 17.6062 14.0006 17.8468C13.2018 18.3335 12.1325 18.3335 9.99395 18.3335C7.8526 18.3335 6.78192 18.3335 5.98254 17.8459C5.58733 17.6049 5.24666 17.2842 4.98224 16.9042C4.4474 16.1357 4.38288 15.0669 4.25384 12.9295L3.75 4.5835" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+                            <path d="M2.5 4.58317H17.5M13.3798 4.58317L12.8109 3.40961C12.433 2.63005 12.244 2.24027 11.9181 1.99718C11.8458 1.94325 11.7692 1.89529 11.6892 1.85375C11.3283 1.6665 10.8951 1.6665 10.0288 1.6665C9.14069 1.6665 8.69665 1.6665 8.32974 1.8616C8.24842 1.90484 8.17082 1.95475 8.09774 2.01081C7.76803 2.26375 7.58386 2.6678 7.2155 3.47589L6.71077 4.58317" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+                            <path d="M7.91675 13.75L7.91675 8.75" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+                            <path d="M12.0833 13.75L12.0833 8.75" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+                        </svg>      
+                    </button>
+                    
+                    <div>
+                        <p><a href="#" class="text-dark mb-2"> Washable Floor Cushion with Material </a></p>
+                        <p class="text-secondary">Size: XL • Color: blue </p>
+                    </div>
+                    
+                    <!-- qty+price+total -->
+                    <div class="d-flex align-items-center mt-4">
+                        <!-- input-num -->
+                        <div class="d-inline-flex mr-4 rounded border-primary">
+                            <button class="btn btn-sm btn-icon btn-primary-subtle rounded-right-0" style="margin-right:-1px" type="button"> 
+                              <svg width="22" height="22" fill="#333" viewBox="0 0 24 24">
+                                <path d="M19 13H5v-2h14v2z"></path>
+                              </svg>
+                            </button>
+                            
+                            <input maxlength="2" readonly class="form-control h-8 rounded-0 text-center w-15 min-w-auto flex-shrink" placeholder="0" value="1">
+                            
+                            <button class="btn btn-sm btn-icon btn-primary-subtle rounded-left-0" style="margin-left:-1px" type="button"> 
+                              <svg width="22" height="22" fill="#333" viewBox="0 0 24 24">
+                                <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"></path>
+                              </svg>
+                            </button>
+                        </div>
+                        <!-- input-num .//end -->
+                        <p class="text-secondary">  $120 x 1   </p>
+                    </div> 
+                    <!-- qty+price+total end.// -->     
+
+                </figcaption>
+            </figure>
+
+        </div>
+        <footer class="dialog-bottom gap-2">
+            <button class="btn btn-primary btn-lg w-full flex-auto"> Go to checkout </button>
+            <button class="btn btn-primary-subtle btn-lg w-full flex-auto" onclick="close_dialog(this)"> View cart </button>
+        </footer>
+    </div>
+</dialog>
+<!-- DIALOG ASIDE RIGHT end.// -->
+
+
+<script>
+
+function open_dialog(dialog_id){
+    document.body.classList.add('overflow-hidden', 'dialog-open');
+    document.getElementById(dialog_id).showModal();
+}
+
+function close_dialog(btn_close){
+    document.body.classList.remove('overflow-hidden', 'dialog-open');
+    let this_dialog = btn_close.closest('dialog')
+    this_dialog.close();
+}
+
+</script>
+
+
+</body>
+</html>

@@ -1,0 +1,56 @@
+
+// *********************************** //
+// *********************************** //
+////////// DEFAULT OR LIGHT THEME START ///
+
+:root{
+
+  // Generates a list of css variables for default-light mode
+  // For ex --neutral-0:#fff; --neutral-200:#e2e8f0;
+  @each $color, $shades in $colors_list {
+    @each $shade, $value in $shades {
+      --#{$color}-#{$shade}: #{$value};
+    }
+  }
+
+  // SEMANIC (ALIAS) COLOR VARIABLES
+  --alpha-1: rgba(0,20,60,.06);
+  --alpha-2: rgba(0,20,60,.10);
+  --alpha-3: rgba(0,20,60,.15);
+  --alpha-4: rgba(0,20,60,.2);
+  --alpha-5: rgba(0,20,60,.3);
+  --alpha-6: rgba(0,20,60,.4);
+  --alpha-7: rgba(0,20,60,.5);
+  --alpha-8: rgba(0,20,60,.6);
+  --alpha-9: rgba(0,20,60,.7);
+
+  --bg-color-base: #fff;
+  --bg-color-secondary: var(--neutral-50);
+
+  --border-color-default: var(--neutral-200);
+
+  --text-link-color: var(--primary-500);
+
+  --text-color-base: #000;
+  --text-color-secondary: var(--neutral-500);
+  --text-color-muted: var(--neutral-400);
+
+  // Border-radius css variables 
+  // set base border radius for button, input, select, card, alert, nav,
+  --border-radius-base:  8px;
+  --border-radius-sm:  4px;
+  --border-radius-lg:  12px;
+  --border-radius-xl:  16px;
+
+  // Typography
+  // applied to _reset.scss
+  --font-family-base: system-ui, -apple-system, "Helvetica Neue", "Segoe UI", Roboto,  "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+
+  --font-size-default:  15px;
+  --font-size-sm:       0.9rem;
+
+  --line-height-base:  1.4;
+  --line-height-sm:    1.25;
+  --line-height-lg:    1.8;
+
+}

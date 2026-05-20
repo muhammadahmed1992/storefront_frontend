@@ -1,0 +1,559 @@
+<!DOCTYPE HTML>
+<html lang="en">
+
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+	<meta name="description" content="Type some info">
+	<meta name="author" content="Type name">
+
+	<title>Website layout sample </title>
+
+	<!-- FinalCSS -->
+	<link href="css/final.css" rel="stylesheet" type="text/css" />
+
+</head>
+<body>
+
+<header class="border-bottom bg-base">
+	<!-- header-main-part -->
+		<div class="container max-sm:px-2">
+			<div class="d-flex max-sm:flex-wrap py-4  gap-2 align-items-center justify-content-between">
+				<div class="d-flex align-items-center mr-10">
+					<button class="btn btn-default btn-icon mr-2 sm:d-none">
+						<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" color="currentColor" fill="none">
+								<path d="M4 5L20 5" stroke="currentColor" stroke-width="2"/>
+								<path d="M4 12L20 12" stroke="currentColor" stroke-width="2"/>
+								<path d="M4 19L20 19" stroke="currentColor" stroke-width="2"/>
+						</svg>
+					</button>
+		
+					<a href="https://ecommerce-ui.com" class="d-block flex-shrink-0 hover:opacity-80 d-flex text-decoration-none align-items-center m-0">
+						<img src="images/logo-shape.svg" height="40">
+						<div style="font-size:24px;" class="max-lg:hidden text-neutral-1000 text-xl font-semibold ml-1">Brand<span class="text-primary">name</span> </div>
+					</a>
+				</div>
+				
+				<!-- header search -->
+				<div class="flex-grow max-sm:order-2 max-sm:w-full lg:mr-5">
+					<form class="d-flex w-full mr-5 rounded">
+						<div class="relative w-full">
+							<input type="search" class="form-control bg-neutral-100 rounded-right-0" list="search_suggest" placeholder="Search anything">
+						</div>
+						<button class="rounded-left-0 btn btn-secondary" style="margin-left:-1px">
+							Search
+						</button>
+					</form>
+				</div>
+				<!-- header search end.// -->
+	
+				<!-- header buttons -->
+				<div class="d-flex gap-2 ml-10">	
+					
+					<a href="http://ecommerce-ui.com" target="_blank" class="btn btn-secondary">  Get all templates 	</a>
+					<a href="#" target="_blank" class="btn btn-primary">  My cart	</a>
+					
+				</div>
+				<!-- header buttons end.//-->
+			</div>
+		</div> <!-- container end.// -->
+	</header> <!-- section-header end.// -->
+	  
+
+<!-- ============== SECTION CONTENT ============== -->
+<section class="py-8 bg-secondary">
+	<div class="container">
+
+        <header class="mb-8">
+            <h2 class="text-3xl">Your basket: <span class="text-muted">4 items</span></h2>
+        </header>
+
+		<div class="row gap-8">
+			<main class="md:col-8">
+
+                <!--  ==== item cart ====  -->
+                <article class="card p-1 d-flex flex-row  mb-3">
+                    
+                    <div class="mr-1 flex-shrink-0 w-30 h-30 max-sm:w-25 bg-neutral-200 rounded overflow-hidden">
+                        <img src="images/product-basic/1.png" class="ratio-1x1 h-full rounded">
+                    </div>
+
+                    <div class="flex-grow p-3">
+						<button class="btn btn-default btn-sm btn-icon float-right " title="Remove">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M19.0005 4.99989L5.00049 18.9999M5.00049 4.99989L19.0005 18.9999" stroke="#14181F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>                                        
+                        </button>
+                        <div>
+                            <h5 class="mb-1 font-medium  text-lg">
+                                <a href="#" class="text-dark">
+                                    Cozy Cozy Sofa Bed | Washable Floor Cushion
+                                </a>
+                            </h5>
+                            <p class="text-secondary mb-3">Size: medium • Color: blue </p>
+                        </div>
+                        <!-- qty+price+total -->
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <select name="" class="form-select" style="max-width: 200px;">
+                                    <option value="">Qty: 1</option>
+                                    <option value="">Qty: 2</option>
+                                    <option value="">Qty: 3</option>
+                                    <option value="">Qty: other</option>
+                                </select>
+                            </div>
+                            <div>
+                                <span>$120 x 1 </span> <strong>= $120</strong>
+                            </div>
+                        </div> 
+                        <!-- qty+price+total end.// -->     
+                    </div>
+                </article> 
+                <!-- ==== item cart ==== .//end -->
+
+                <!--  ==== item cart ====  -->
+                <article class="card p-1 d-flex flex-row  mb-3">
+                    
+                    <div class="mr-1 flex-shrink-0 w-30 h-30 max-sm:w-25 bg-neutral-200 rounded overflow-hidden">
+                        <img src="images/product-basic/2.png" class="ratio-1x1 h-full rounded">
+                    </div>
+
+                    <div class="flex-grow p-3">
+						<button class="btn btn-default btn-sm btn-icon float-right " title="Remove">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M19.0005 4.99989L5.00049 18.9999M5.00049 4.99989L19.0005 18.9999" stroke="#14181F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>                                        
+                        </button>
+                        <div>
+                            <h5 class="mb-1 font-medium  text-lg">
+                                <a href="#" class="text-dark">
+                                   Product Name Goes Here
+                                </a>
+                            </h5>
+                            <p class="text-secondary mb-3">Material: metallic  </p>
+                        </div>
+                        <!-- qty+price+total -->
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <select name="" class="form-select" style="max-width: 200px;">
+                                    <option value="">Qty: 1</option>
+                                    <option value="">Qty: 2</option>
+                                    <option value="">Qty: 3</option>
+                                    <option value="">Qty: other</option>
+                                </select>
+                            </div>
+                            <div>
+                                <span>$1,230 x 1 </span> <strong>= $1,230</strong>
+                            </div>
+                        </div> 
+                        <!-- qty+price+total end.// -->     
+                    </div>
+                </article> 
+                <!-- ==== item cart ==== .//end -->
+
+                <!--  ==== item cart ====  -->
+                <article class="card p-1 d-flex flex-row  mb-3">
+                    
+                    <div class="mr-1 flex-shrink-0 w-30 h-30 max-sm:w-25 bg-neutral-200 rounded overflow-hidden">
+                        <img src="images/product-basic/3.png" class="ratio-1x1 h-full rounded">
+                    </div>
+
+                    <div class="flex-grow p-3">
+						<button class="btn btn-default btn-sm btn-icon float-right " title="Remove">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M19.0005 4.99989L5.00049 18.9999M5.00049 4.99989L19.0005 18.9999" stroke="#14181F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>                                        
+                        </button>
+                        <div>
+                            <h5 class="mb-1 font-medium  text-lg">
+                                <a href="#" class="text-dark">
+                                    Cozy Cozy Sofa Bed | Washable Floor Cushion
+                                </a>
+                            </h5>
+                            <p class="text-secondary mb-3">Size: medium • Color: blue </p>
+                        </div>
+                        <!-- qty+price+total -->
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <select name="" class="form-select" style="max-width: 200px;">
+                                    <option value="">Qty: 1</option>
+                                    <option value="">Qty: 2</option>
+                                    <option value="">Qty: 3</option>
+                                    <option value="">Qty: other</option>
+                                </select>
+                            </div>
+                            <div>
+                                <span>$120 x 1 </span> <strong>= $120</strong>
+                            </div>
+                        </div> 
+                        <!-- qty+price+total end.// -->     
+                    </div>
+                </article> 
+                <!-- ==== item cart ==== .//end -->
+
+                <!--  ==== item cart ====  -->
+                <article class="card p-1 d-flex flex-row  mb-3">
+                    
+                    <div class="mr-1 flex-shrink-0 w-30 h-30 max-sm:w-25 bg-neutral-200 rounded overflow-hidden">
+                        <img src="images/product-basic/4.png" class="ratio-1x1 h-full rounded">
+                    </div>
+
+                    <div class="flex-grow p-3">
+						<button class="btn btn-default btn-sm btn-icon float-right " title="Remove">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M19.0005 4.99989L5.00049 18.9999M5.00049 4.99989L19.0005 18.9999" stroke="#14181F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>                                        
+                        </button>
+                        <div>
+                            <h5 class="mb-1 font-medium  text-lg">
+                                <a href="#" class="text-dark">
+                                    Great Product Name
+                                </a>
+                            </h5>
+                            <p class="text-secondary mb-3">Size: XL • Color: red </p>
+                        </div>
+                        <!-- qty+price+total -->
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <select name="" class="form-select" style="max-width: 200px;">
+                                    <option value="">Qty: 1</option>
+                                    <option value="">Qty: 2</option>
+                                    <option value="" selected>Qty: 3</option>
+                                    <option value="">Qty: other</option>
+                                </select>
+                            </div>
+                            <div>
+                                <span>$25 x 3 </span> <strong>= $75</strong>
+                            </div>
+                        </div> 
+                        <!-- qty+price+total end.// -->     
+                    </div>
+                </article> 
+                <!-- ==== item cart ==== .//end -->
+
+                <!--  ==== item cart ====  -->
+                <article class="card p-1 d-flex flex-row  mb-3">
+                    
+                    <div class="mr-1 flex-shrink-0 w-30 h-30 max-sm:w-25 bg-neutral-200 rounded overflow-hidden">
+                        <img src="images/product-tech/1.png" class="ratio-1x1 h-full rounded">
+                    </div>
+
+                    <div class="flex-grow p-3">
+						<button class="btn btn-default btn-sm btn-icon float-right " title="Remove">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M19.0005 4.99989L5.00049 18.9999M5.00049 4.99989L19.0005 18.9999" stroke="#14181F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>                                        
+                        </button>
+                        <div>
+                            <h5 class="mb-1 font-medium  text-lg">
+                                <a href="#" class="text-dark">
+                                    Xiaomi Smartwatch Pro Max 256GB memory
+                                </a>
+                            </h5>
+                            <p class="text-secondary mb-3">Size: medium • Color: blue </p>
+                        </div>
+                        <!-- qty+price+total -->
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <select name="" class="form-select" style="max-width: 200px;">
+                                    <option value="">Qty: 1</option>
+                                    <option value="">Qty: 2</option>
+                                    <option value="">Qty: 3</option>
+                                    <option value="">Qty: other</option>
+                                </select>
+                            </div>
+                            <div>
+                                <span>$120 x 1 </span> <strong>= $120</strong>
+                            </div>
+                        </div> 
+                        <!-- qty+price+total end.// -->     
+                    </div>
+                </article> 
+                <!-- ==== item cart ==== .//end -->
+
+                <br>
+						
+
+			</main> <!-- col.// -->
+			<aside class="md:col-4">
+                <!-- summary -->
+				<div class="card card-body">
+
+						<ul>
+							<li class="d-flex justify-content-between mb-2">
+								<label>5 items:</label> <var>$2,103.97</var>
+							</li>
+							<li class="d-flex justify-content-between mb-2">
+								<label>Discount</label> <var class="text-green">- $5.40</var>
+							</li>
+							<li class="d-flex justify-content-between mb-2">
+								<label>Delivery cost:</label> <var> $9.00</var>
+							</li>
+							<li class="d-flex justify-content-between mb-2">
+								<label>Tax:</label> <var>$3.90</var>
+							</li>
+						</ul>
+						<hr>
+						<dl class="d-flex justify-content-between">
+							<dt class="">Total:</dt>
+							<dd class="font-semibold text-lg"> $2,157.00 </dd>
+						</dl>
+
+                        <form action="" class="d-flex gap-1 p-2 bg-neutral-200 rounded my-2">
+                            <input type="text" class="form-control bg-white" placeholder="Enter Promocode">
+                            <button class="btn btn-default">Apply</button>
+                        </form>
+
+						<div class="mt-2">
+							<a href="#" class="btn btn-lg btn-green w-full"> Go to Checkout </a>
+						</div>
+
+				</div> 
+                <!-- summary end .// -->
+
+			</aside> <!-- col.// -->
+		</div> <!-- row.// -->
+	
+
+	</div><!-- container // -->
+</section>
+<!-- =============== SECTION CONTENT END// ============== -->
+
+<!-- =============== SECTION RECOMMEND ============== -->
+<section class="pb-10">
+	<div class="container">
+
+		<header class="py-8">
+			<h4 class="text-3xl"> Customer also bought these  </h4>
+		</header> 
+
+		<div class="row row-cols-2  md:row-cols-3 lg:row-cols-5 gap-rows-8 max-sm:gap-1">
+			<div>
+				<figure class="relative">
+					<a href="#" class="d-block overflow-hidden rounded bg-neutral-200 h-60 max-sm:h-50"> 
+						<img src="images/product-tech/1.png" height="320" class="w-full h-full"> 
+					</a>
+					<figcaption class="py-3 d-grid gap-1">
+						<p class="mb-1 h-10 overflow-hidden"> 
+							<a href="#" class="text-initial hover:text-primary text-decoration-none">
+							Smart watch with the sleek and stylish your perfect assistant. 
+							</a> 
+						</p>
+						<div class="d-flex align-items-center gap-2 mb-1">
+							<span class="text-orange"> ⭐⭐⭐⭐⭐  4.5  </span>
+							<span class="text-secondary">(12 orders)</span>
+						</div> <!-- rating .// -->
+						<p class="mb-2">
+							<strong class="text-lg text-primary"> $376.00 </strong> 
+						</p>
+						<button class="btn btn-neutral lg:w-full"> 
+							<svg width="22" height="22" viewBox="0 0 21 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+								<path d="M18.3769 9.58333L18.6089 8.19985C18.7605 7.29524 18.8363 6.84293 18.5935 6.54647C18.3507 6.25 17.9044 6.25 17.0119 6.25L4.65466 6.25C3.76214 6.25 3.31588 6.25 3.07307 6.54647C2.83026 6.84293 2.90609 7.29524 3.05773 8.19985L4.0607 14.1829C4.39314 16.1659 4.55935 17.1574 5.238 17.7454C5.91665 18.3333 6.89492 18.3333 8.85147 18.3333H10.8333" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+								<path d="M12.4999 14.9998L19.1666 14.9998M15.8333 18.3332L15.8333 11.6665" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+								<path d="M15.4166 6.24984C15.4166 3.71853 13.3646 1.6665 10.8333 1.6665C8.30197 1.6665 6.24994 3.71853 6.24994 6.24984" stroke="#14181F" stroke-width="1.5"/>
+							</svg>
+							Add to cart
+						</button>
+	
+					</figcaption>
+				</figure>  
+			</div>
+			<!-- col // -->
+	
+			<div>
+				<figure class="relative">
+					<a href="#" class="d-block overflow-hidden rounded bg-neutral-200 h-60 max-sm:h-50"> 
+						<img src="images/product-tech/2.png" height="320" class="w-full h-full"> 
+					</a>
+					<figcaption class="py-3 d-grid gap-1">
+						<p class="mb-1 h-10 overflow-hidden"> 
+							<a href="#" class="text-initial hover:text-primary text-decoration-none">
+								Xiaomi Smartphone Pro Max 256GB memory and Ultra display
+							</a> 
+						</p>
+						<div class="d-flex align-items-center gap-2 mb-1">
+							<span class="text-orange"> ⭐⭐⭐⭐⭐  4.0  </span>
+							<span class="text-secondary">(5 orders)</span>
+						</div> <!-- rating .// -->
+						<p class="mb-2">
+							<strong class="text-lg text-primary"> $99.50 </strong> 
+						</p>
+						<button class="btn btn-neutral lg:w-full"> 
+							<svg width="22" height="22" viewBox="0 0 21 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+								<path d="M18.3769 9.58333L18.6089 8.19985C18.7605 7.29524 18.8363 6.84293 18.5935 6.54647C18.3507 6.25 17.9044 6.25 17.0119 6.25L4.65466 6.25C3.76214 6.25 3.31588 6.25 3.07307 6.54647C2.83026 6.84293 2.90609 7.29524 3.05773 8.19985L4.0607 14.1829C4.39314 16.1659 4.55935 17.1574 5.238 17.7454C5.91665 18.3333 6.89492 18.3333 8.85147 18.3333H10.8333" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+								<path d="M12.4999 14.9998L19.1666 14.9998M15.8333 18.3332L15.8333 11.6665" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+								<path d="M15.4166 6.24984C15.4166 3.71853 13.3646 1.6665 10.8333 1.6665C8.30197 1.6665 6.24994 3.71853 6.24994 6.24984" stroke="#14181F" stroke-width="1.5"/>
+							</svg>
+							Add to cart
+						</button>
+	
+					</figcaption>
+				</figure>  
+			</div>
+			<!-- col // -->
+			 
+			<div>
+				<figure class="relative">
+					<a href="#" class="d-block overflow-hidden rounded bg-neutral-200 h-60 max-sm:h-50"> 
+						<img src="images/product-tech/3.png" height="320" class="w-full h-full"> 
+					</a>
+					<figcaption class="py-3 d-grid gap-1">
+						<p class="mb-1 h-10 overflow-hidden"> 
+							<a href="#" class="text-initial hover:text-primary text-decoration-none">
+							Smart watch with the sleek and stylish your perfect assistant. 
+							</a> 
+						</p>
+						<div class="d-flex align-items-center gap-2 mb-1">
+							<span class="text-orange"> ⭐⭐⭐⭐⭐  4.5  </span>
+							<span class="text-secondary">(12 orders)</span>
+						</div> <!-- rating .// -->
+						<p class="mb-2">
+							<strong class="text-lg text-primary"> $376.00 </strong> 
+						</p>
+						<button class="btn btn-neutral lg:w-full"> 
+							<svg width="22" height="22" viewBox="0 0 21 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+								<path d="M18.3769 9.58333L18.6089 8.19985C18.7605 7.29524 18.8363 6.84293 18.5935 6.54647C18.3507 6.25 17.9044 6.25 17.0119 6.25L4.65466 6.25C3.76214 6.25 3.31588 6.25 3.07307 6.54647C2.83026 6.84293 2.90609 7.29524 3.05773 8.19985L4.0607 14.1829C4.39314 16.1659 4.55935 17.1574 5.238 17.7454C5.91665 18.3333 6.89492 18.3333 8.85147 18.3333H10.8333" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+								<path d="M12.4999 14.9998L19.1666 14.9998M15.8333 18.3332L15.8333 11.6665" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+								<path d="M15.4166 6.24984C15.4166 3.71853 13.3646 1.6665 10.8333 1.6665C8.30197 1.6665 6.24994 3.71853 6.24994 6.24984" stroke="#14181F" stroke-width="1.5"/>
+							</svg>
+							Add to cart
+						</button>
+	
+					</figcaption>
+				</figure>  
+			</div>
+			<!-- col // -->
+	
+			<div>
+				<figure class="relative">
+					<a href="#" class="d-block overflow-hidden rounded bg-neutral-200 h-60 max-sm:h-50"> 
+						<img src="images/product-tech/4.png" height="320" class="w-full h-full"> 
+					</a>
+					<figcaption class="py-3 d-grid gap-1">
+						<p class="mb-1 h-10 overflow-hidden">  
+							<a href="#" class="text-initial hover:text-primary text-decoration-none">
+								Galaxy Tab, designed for both work and play with its stunning display
+							</a> 
+						</p>
+						<div class="d-flex align-items-center gap-2 mb-1">
+							<span class="text-orange"> ⭐⭐⭐⭐⭐  4.5  </span>
+							<span class="text-secondary">(12 orders)</span>
+						</div> <!-- rating .// -->
+						<p class="mb-2">
+							<strong class="text-lg text-primary"> $56.00 </strong> 
+						</p>
+						<button class="btn btn-neutral lg:w-full"> 
+							<svg width="22" height="22" viewBox="0 0 21 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+								<path d="M18.3769 9.58333L18.6089 8.19985C18.7605 7.29524 18.8363 6.84293 18.5935 6.54647C18.3507 6.25 17.9044 6.25 17.0119 6.25L4.65466 6.25C3.76214 6.25 3.31588 6.25 3.07307 6.54647C2.83026 6.84293 2.90609 7.29524 3.05773 8.19985L4.0607 14.1829C4.39314 16.1659 4.55935 17.1574 5.238 17.7454C5.91665 18.3333 6.89492 18.3333 8.85147 18.3333H10.8333" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+								<path d="M12.4999 14.9998L19.1666 14.9998M15.8333 18.3332L15.8333 11.6665" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+								<path d="M15.4166 6.24984C15.4166 3.71853 13.3646 1.6665 10.8333 1.6665C8.30197 1.6665 6.24994 3.71853 6.24994 6.24984" stroke="#14181F" stroke-width="1.5"/>
+							</svg>
+							Add to cart
+						</button>
+					</figcaption>
+				</figure>  
+			</div>
+			<!-- col // -->
+
+            <div>
+				<figure class="relative">
+					<a href="#" class="d-block overflow-hidden rounded bg-neutral-200 h-60 max-sm:h-50"> 
+						<img src="images/product-tech/5.png" height="320" class="w-full h-full"> 
+					</a>
+					<figcaption class="py-3 d-grid gap-1">
+						<p class="mb-1 h-10 overflow-hidden">  
+							<a href="#" class="text-initial hover:text-primary text-decoration-none">
+								Great Product Name Here
+							</a> 
+						</p>
+						<div class="d-flex align-items-center gap-2 mb-1">
+							<span class="text-orange"> ⭐⭐⭐⭐⭐  4.5  </span>
+							<span class="text-secondary">(12 orders)</span>
+						</div> <!-- rating .// -->
+						<p class="mb-2">
+							<strong class="text-lg text-primary"> $56.00 </strong> 
+						</p>
+						<button class="btn btn-neutral lg:w-full"> 
+							<svg width="22" height="22" viewBox="0 0 21 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+								<path d="M18.3769 9.58333L18.6089 8.19985C18.7605 7.29524 18.8363 6.84293 18.5935 6.54647C18.3507 6.25 17.9044 6.25 17.0119 6.25L4.65466 6.25C3.76214 6.25 3.31588 6.25 3.07307 6.54647C2.83026 6.84293 2.90609 7.29524 3.05773 8.19985L4.0607 14.1829C4.39314 16.1659 4.55935 17.1574 5.238 17.7454C5.91665 18.3333 6.89492 18.3333 8.85147 18.3333H10.8333" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+								<path d="M12.4999 14.9998L19.1666 14.9998M15.8333 18.3332L15.8333 11.6665" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+								<path d="M15.4166 6.24984C15.4166 3.71853 13.3646 1.6665 10.8333 1.6665C8.30197 1.6665 6.24994 3.71853 6.24994 6.24984" stroke="#14181F" stroke-width="1.5"/>
+							</svg>
+							Add to cart
+						</button>
+					</figcaption>
+				</figure>  
+			</div>
+			<!-- col // -->
+
+		</div> <!-- row // -->
+	</div> <!-- container // -->
+
+	<br><br>
+
+</section>
+<!-- =============== SECTION RECOMMEND END// ============== -->
+
+
+<footer class="bg-neutral-100 border-top">
+	<section class="py-12 links-secondary container d-grid gap-5 grid-cols-2 md:grid-cols-4 lg:grid-cols-5">
+		<div>
+			<h6 class="mb-3">Company</h6>
+			<ul class="nav nav-col gap-2">
+				<li><a href="#">About Us</a></li>
+				<li><a href="#">Investors</a></li>
+				<li><a href="#">Careers</a></li>
+				<li><a href="#">Blogs and news</a></li>
+				<li><a href="#">Example</a></li>
+			</ul>
+		</div>
+		<div>
+			<h6 class="mb-3">Buyers</h6>
+			<ul class="nav nav-col gap-2">
+				<li><a href="#">Find store</a></li>
+				<li><a href="#">Registration</a></li>
+				<li><a href="#">Partnerships</a></li>
+				<li><a href="#">Gift vouchers</a></li>
+				<li><a href="#">Example</a></li>
+			</ul>
+		</div>
+		<div>
+			<h6 class="mb-3">Help</h6>
+			<ul class="nav nav-col gap-2">
+				<li><a href="#">Contact us</a></li>
+				<li><a href="#">Live chat</a></li>
+				<li><a href="#">Documentation</a></li>
+				<li><a href="#">Download</a></li>
+				<li><a href="#">Versions</a></li>
+			</ul>
+		</div>
+		<div>
+			<h6 class="mb-3">Service</h6>
+			<ul class="nav nav-col gap-2">
+				<li><a href="#">Safe purchase</a></li>
+				<li><a href="#">Logistics service</a></li>
+				<li><a href="#">Refund</a></li>
+				<li><a href="#">Example link</a></li>
+				<li><a href="#">Something</a></li>
+			</ul>
+		</div>
+		<div>
+			<h6 class="mb-3">Language</h6>
+			<ul class="nav nav-col gap-2">
+				<li><a href="#">Español</a></li>
+				<li><a href="#">Português</a></li>
+				<li><a href="#">Deutsch</a></li>
+				<li><a href="#">日本語</a></li>
+			</ul>
+		</div>
+		
+	</section>
+	<hr class="my-0">
+	<section class="text-center py-6">
+		<p class="fs-sm text-secondary">Copyright © 1995-2025 Ecommerce-ui Inc. All Rights Reserved </p>
+	</section>
+</footer>
+
+
+</body>
+</html>

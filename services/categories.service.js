@@ -1,0 +1,45 @@
+/**
+ * services/categories.service.js
+ * Full CRUD for /api/categories
+ */
+import http from './http.js';
+
+const CategoriesService = {
+
+  /**
+   * GET /api/categories
+   * @param {Object} params — { includeInactive?: boolean }
+   */
+  list(params = {}) {
+    return http.get('/api/categories', { params });
+  },
+
+  /** GET /api/categories/:id */
+  get(id) {
+    return http.get(`/api/categories/${id}`);
+  },
+
+  /**
+   * POST /api/categories
+   * @param {Object} payload — { name, slug?, description?, imageUrl?, parentId?, displayOrder?, isActive }
+   */
+  create(payload) {
+    return http.post('/api/categories', payload);
+  },
+
+  /**
+   * PUT /api/categories/:id
+   * @param {number} id
+   * @param {Object} payload
+   */
+  update(id, payload) {
+    return http.put(`/api/categories/${id}`, payload);
+  },
+
+  /** DELETE /api/categories/:id (soft-delete) */
+  delete(id) {
+    return http.delete(`/api/categories/${id}`);
+  },
+};
+
+export default CategoriesService;

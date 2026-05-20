@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Redirecting...</title>
+  <script>
+    (function redirectToSpaEntry() {
+      var path = window.location.pathname || '/';
+      var query = window.location.search ? window.location.search.slice(1) : '';
+      var hash = window.location.hash ? window.location.hash.slice(1) : '';
+      var target = '/index.html?__spa_path=' + encodeURIComponent(path);
+      if (query) target += '&__spa_query=' + encodeURIComponent(query);
+      if (hash) target += '&__spa_hash=' + encodeURIComponent(hash);
+      window.location.replace(target);
+    })();
+  </script>
+</head>
+<body></body>
+</html>

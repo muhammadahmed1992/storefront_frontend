@@ -1,0 +1,18 @@
+
+// Breakpoint sizes to generate utility classes
+// Let's keep simple
+$breakpoints: (
+  // *** Device only breakpoints *** //
+  'max-lg': 'max-width: 1200px', // Tablet and smaller
+  'max-md': 'max-width: 920px',  // Mobile only
+  'max-sm': 'max-width: 640px',  // Mobile only
+
+  // *** Classic breakpoints *** //
+  'sm': 'min-width: 641px',  // not mobile, - small tablet and up
+  'md': 'min-width: 921px', // medium and up - larger tablet and up
+  'lg': 'min-width: 1201px', // large and up - desktop and any widescreen
+);
+
+
+
+

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Shopora — Multi-category beauty & skincare store." />
+  <meta name="api-base-url" content="http://localhost:5113" />
+  <title>Shopora — Skincare &amp; Beauty</title>
+  <script>
+    (function restoreSpaPathAfterFallback() {
+      var url = new URL(window.location.href);
+      var spaPath = url.searchParams.get('__spa_path');
+      if (!spaPath) return;
+      var spaQuery = url.searchParams.get('__spa_query') || '';
+      var hash = url.searchParams.get('__spa_hash') || '';
+      var cleanPath = spaPath.startsWith('/') ? spaPath : '/' + spaPath;
+      var next = cleanPath + (spaQuery ? ('?' + spaQuery) : '') + (hash ? ('#' + hash) : '');
+      window.history.replaceState(window.history.state, '', next);
+    })();
+  </script>
+
+  <!-- Module resolution: maps bare 'axios' import to the ESM CDN build -->
+  <script type="importmap">
+  {
+    "imports": {
+      "axios": "https://cdn.jsdelivr.net/npm/axios@1.7.7/dist/esm/axios.min.js"
+    }
+  }
+  </script>
+
+  <!-- UI Kit CSS (final.css from Ecommerce-html-uikit) -->
+  <link rel="stylesheet" href="styles/uikit-final.css" />
+  <!-- SPA outlet min-height guard -->
+  <link rel="stylesheet" href="styles/spa-pages.css" />
+</head>
+<body class="bg-secondary">
+
+<div id="spa-header-slot"></div>
+<main id="spa-outlet" class="spa-outlet"></main>
+
+<footer class="bg-neutral-100 border-top" id="spa-footer">
+  <section class="py-12 links-secondary container d-grid gap-5 grid-cols-2 md:grid-cols-4 lg:grid-cols-5">
+    <div>
+      <h6 class="mb-3">Company</h6>
+      <ul class="nav nav-col gap-2">
+        <li><a href="#">About Us</a></li>
+        <li><a href="#">Investors</a></li>
+        <li><a href="#">Careers</a></li>
+        <li><a href="#">Blog &amp; News</a></li>
+      </ul>
+    </div>
+    <div>
+      <h6 class="mb-3">Buyers</h6>
+      <ul class="nav nav-col gap-2">
+        <li><a href="/products">Find products</a></li>
+        <li><a href="#">Registration</a></li>
+        <li><a href="#">Partnerships</a></li>
+        <li><a href="#">Gift vouchers</a></li>
+      </ul>
+    </div>
+    <div>
+      <h6 class="mb-3">Help</h6>
+      <ul class="nav nav-col gap-2">
+        <li><a href="#">Contact us</a></li>
+        <li><a href="#">Live chat</a></li>
+        <li><a href="#">Documentation</a></li>
+        <li><a href="#">Shipping info</a></li>
+      </ul>
+    </div>
+    <div>
+      <h6 class="mb-3">Service</h6>
+      <ul class="nav nav-col gap-2">
+        <li><a href="#">Safe purchase</a></li>
+        <li><a href="#">Logistics</a></li>
+        <li><a href="#">Refund policy</a></li>
+        <li><a href="#">Track order</a></li>
+      </ul>
+    </div>
+    <div>
+      <h6 class="mb-3">Region</h6>
+      <ul class="nav nav-col gap-2">
+        <li><a href="#">🇵🇰 Pakistan — PKR</a></li>
+        <li><a href="#">🇺🇸 USA — USD</a></li>
+        <li><a href="#">🇬🇧 UK — GBP</a></li>
+        <li><a href="#">🇸🇦 GCC — SAR</a></li>
+      </ul>
+    </div>
+  </section>
+  <hr class="my-0">
+  <section class="text-center py-6">
+    <p class="fs-sm text-secondary">Copyright © 2026 Shopora. All rights reserved.</p>
+  </section>
+</footer>
+
+<!-- Cart drawer web component — sits outside SPA outlet so it persists across route changes -->
+<cart-drawer></cart-drawer>
+
+<script src="config/app-config.js"></script>
+<script type="module" src="components/cart-drawer.js"></script>
+<script type="module" src="spa-app.js"></script>
+</body>
+</html>
