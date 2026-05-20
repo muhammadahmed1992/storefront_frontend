@@ -35,7 +35,7 @@ const AttributeTypesService = {
    * @param {Object} payload
    */
   update(id, payload) {
-    return http.put(`/api/attributeTypes/${id}`, payload);
+    return http.patch(`/api/attributeTypes/${id}`, payload);
   },
 
   /** DELETE /api/attributeTypes/:id */
@@ -60,7 +60,7 @@ const AttributeTypesService = {
    * @param {Array<{ value: string, displayName?: string, displayOrder?: number }>} values
    */
   saveValues(attributeTypeId, values) {
-    return http.put(`/api/attribute-values/by-attribute/${attributeTypeId}`, { values });
+    return http.patch(`/api/attribute-values/by-attribute/${attributeTypeId}`, { values });
   },
 
   /**

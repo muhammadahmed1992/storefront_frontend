@@ -22,7 +22,7 @@ import axios from 'axios';
 // ── base URL ──────────────────────────────────────────────────────────────────
 const appConfigBaseUrl = window?.__APP_CONFIG__?.apiBaseUrl;
 const metaTag = document.querySelector('meta[name="api-base-url"]');
-export const BASE_URL = (appConfigBaseUrl || metaTag?.content || 'http://localhost:5113').replace(/\/$/, '');
+export const BASE_URL = (appConfigBaseUrl || metaTag?.content || 'http://localhost:3000').replace(/\/$/, '');
 
 // ── custom error class ────────────────────────────────────────────────────────
 export class ApiError extends Error {

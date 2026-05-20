@@ -15,7 +15,7 @@ const AdminService = {
    * @param {Array<object>} items — full Menu Manager config (same shape as localStorage admin_nav_menu)
    */
   saveNavigation(items) {
-    return http.put('/api/admin/navigation', { items });
+    return http.patch('/api/admin/navigation', { items });
   },
 };
 

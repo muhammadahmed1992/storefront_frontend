@@ -63,14 +63,14 @@ export default defineConfig({
   
   // Development server configuration
   server: {
-    port: 3000,
+    port: 8080,
     open: true,
     cors: true,
     
     // Proxy API requests to backend
     proxy: {
       '/api': {
-        target: 'http://localhost:5113',
+        target: 'http://localhost:3000',
         changeOrigin: true,
         secure: false,
       },
@@ -79,7 +79,7 @@ export default defineConfig({
   
   // Preview server (for testing production build)
   preview: {
-    port: 4173,
+    port: 8081,
     open: true,
   },
   

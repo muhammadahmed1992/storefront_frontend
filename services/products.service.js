@@ -19,6 +19,13 @@ const ProductsService = {
     return http.get('/api/products', { params });
   },
 
+  /**
+   * GET /api/products (alias for list)
+   */
+  getAll(filter = {}) {
+    return this.list(filter);
+  },
+
   // ── single product ──────────────────────────────────────────────────────────
 
   /** GET /api/products/:id */
@@ -46,12 +53,12 @@ const ProductsService = {
   },
 
   /**
-   * PUT /api/products/:id
+   * PATCH /api/products/:id
    * @param {number} id
    * @param {Object} payload — UpdateProductDto shape
    */
   update(id, payload) {
-    return http.put(`/api/products/${id}`, payload);
+    return http.patch(`/api/products/${id}`, payload);
   },
 
   /** DELETE /api/products/:id (soft-delete) */
@@ -81,13 +88,13 @@ const ProductsService = {
   },
 
   /**
-   * PUT /api/products/:productId/variants/:variantId
+   * PATCH /api/products/:productId/variants/:variantId
    * @param {number} productId
    * @param {number} variantId
    * @param {Object} payload — UpdateVariantDto
    */
   updateVariant(productId, variantId, payload) {
-    return http.put(`/api/products/${productId}/variants/${variantId}`, payload);
+    return http.patch(`/api/products/${productId}/variants/${variantId}`, payload);
   },
 
   /** DELETE /api/products/:productId/variants/:variantId */

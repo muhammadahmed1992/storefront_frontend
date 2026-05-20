@@ -11,6 +11,11 @@ const BrandsService = {
     return http.get('/api/brands');
   },
 
+  /** GET /api/brands (alias for list) */
+  getAll() {
+    return this.list();
+  },
+
   /** GET /api/brands/:id */
   get(id) {
     return http.get(`/api/brands/${id}`);
@@ -34,7 +39,7 @@ const BrandsService = {
   update(id, payload, options = {}) {
     const headers = { ...(options.idempotencyKey ? { 'Idempotency-Key': options.idempotencyKey } : {}) };
     if (payload instanceof FormData) headers['Content-Type'] = 'multipart/form-data';
-    return http.put(`/api/brands/${id}`, payload, { headers });
+    return http.patch(`/api/brands/${id}`, payload, { headers });
   },
 
   /** DELETE /api/brands/:id (soft-delete) */

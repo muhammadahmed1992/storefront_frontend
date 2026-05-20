@@ -160,10 +160,21 @@ export async function mountAdmin(outlet) {
   document.title = "Admin — PharmaCeris";
 
   /* ─── Initialize Zustand stores ─── */
+  // useXStore = API wrapper (getState/subscribe). Do NOT assign useXStore.getState()
+  // to a variable and then call .getState() again — that snapshot has no .getState().
   const adminStore = useAdminStore.getState();
   const ordersStore = useOrdersStore.getState();
-  const productsStore = useProductsStore.getState();
-  const catalogStore = useCatalogStore.getState();
+  const productsStore = useProductsStore;
+  const catalogStore = useCatalogStore;
+
+  /** Fresh state snapshots for extracted tabs (Dashboard) that read .products / .categories */
+  function getTabStores() {
+    return {
+      ordersStore: useOrdersStore.getState(),
+      productsStore: useProductsStore.getState(),
+      catalogStore: useCatalogStore.getState(),
+    };
+  }
 
   /* ─── Legacy state (to be migrated) ─── */
   let attrTypesList = [];
@@ -544,38 +555,13 @@ export async function mountAdmin(outlet) {
 </div>
 `;
 
-  /* ─── fetch initial data ─── */
+  /* ─── fetch initial data into stores ─── */
   await Promise.allSettled([
-    api.orders
-      .list({ page: 1, pageSize: 100 })
-      .then((r) => {
-        orders = normalizeList(r);
-      })
-      .catch(() => {}),
-    api.products
-      .list({ pageSize: 100, isActive: undefined })
-      .then((r) => {
-        products = normalizeList(r);
-      })
-      .catch(() => {}),
-    api.categories
-      .list()
-      .then((r) => {
-        categories = normalizeList(r);
-      })
-      .catch(() => {}),
-    api.brands
-      .list()
-      .then((r) => {
-        brands = normalizeList(r);
-      })
-      .catch(() => {}),
-    api.ingredients
-      .list()
-      .then((r) => {
-        ingredients = normalizeList(r);
-      })
-      .catch(() => {}),
+    ordersStore.loadOrders().catch(() => {}),
+    productsStore.getState().loadProducts().catch(() => {}),
+    catalogStore.getState().loadCategories().catch(() => {}),
+    catalogStore.getState().loadBrands().catch(() => {}),
+    catalogStore.getState().loadIngredients().catch(() => {}),
     api.attributeTypes
       .list()
       .then((r) => {
@@ -662,7 +648,7 @@ export async function mountAdmin(outlet) {
     const content = outlet.querySelector("#adminTabContent");
     
     // Prepare stores object for tab components
-    const stores = { ordersStore, productsStore, catalogStore };
+    const stores = getTabStores();
     
     switch (key) {
       case "dashboard":
@@ -693,7 +679,7 @@ export async function mountAdmin(outlet) {
 
     function filtered() {
       // Get products from store
-      const products = productsStore.products;
+      const products = productsStore.getState().products;
       
       return products.filter((p) => {
         const q = search.toLowerCase();
@@ -708,6 +694,10 @@ export async function mountAdmin(outlet) {
 
     function draw() {
       const list = filtered();
+      const products = productsStore.getState().products;
+      const categories = catalogStore.getState().categories;
+      const brands = catalogStore.getState().brands;
+      
       el.innerHTML = `
 <div class="admin-card">
   <div class="admin-card-head">
@@ -782,6 +772,7 @@ export async function mountAdmin(outlet) {
 
       el.querySelectorAll(".edit-prod-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
+          const products = productsStore.getState().products;
           const p = products.find((x) => String(x.id) === btn.dataset.id);
           if (p) openProductDrawer(p);
         });
@@ -793,9 +784,7 @@ export async function mountAdmin(outlet) {
             if (!confirm(`Delete "${btn.dataset.name}"?`)) return;
             try {
               await api.products.delete(btn.dataset.id);
-              products = products.filter(
-                (p) => String(p.id) !== btn.dataset.id,
-              );
+              await productsStore.getState().loadProducts(true); // Force refresh
               showToast("Product deleted.", "success");
               draw();
             } catch {
@@ -1152,8 +1141,8 @@ export async function mountAdmin(outlet) {
       <span style="font-size:11px;color:#6b7280;margin-top:3px;display:block;">yourstore.com/<strong id="slugPreview">${esc(initSlug)}</strong></span>
     </div>
 
-    <div class="form-group"><label>Category *</label><select name="category_id" required><option value="">Select category</option>${categories.map((c) => `<option value="${c.id}" ${Number(c.id) === Number(state.basicDraft.category_id) ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div>
-    <div class="form-group"><label>Brand *</label><select name="brand_id" id="brandSelect" required><option value="">Select brand</option>${brands.map((b) => `<option value="${b.id}" ${Number(b.id) === Number(state.basicDraft.brand_id) ? "selected" : ""}>${esc(b.name)}</option>`).join("")}</select></div>
+    <div class="form-group"><label>Category *</label><select name="category_id" required><option value="">Select category</option>${catalogStore.getState().categories.map((c) => `<option value="${c.id}" ${Number(c.id) === Number(state.basicDraft.category_id) ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div>
+    <div class="form-group"><label>Brand *</label><select name="brand_id" id="brandSelect" required><option value="">Select brand</option>${catalogStore.getState().brands.map((b) => `<option value="${b.id}" ${Number(b.id) === Number(state.basicDraft.brand_id) ? "selected" : ""}>${esc(b.name)}</option>`).join("")}</select></div>
     <div class="form-group form-full"><label>Description</label><textarea name="description" rows="5" placeholder="Product details, usage instructions, key benefits…">${esc(state.basicDraft.description || "")}</textarea></div>
   </div>
 </form>`;
@@ -1697,25 +1686,12 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
           let saved;
           if (isEdit) {
             saved = await api.products.update(product.id, payload);
-            const idx = products.findIndex((p) => p.id === product.id);
-            if (idx !== -1) {
-              products[idx] = {
-                ...products[idx],
-                ...payload,
-                name: nameVal,
-                slug: slugVal,
-              };
-            }
+            await productsStore.getState().loadProducts(true); // Force refresh from API
           } else {
             saved = await api.products.create(payload);
             if (!saved?.id)
               throw new Error("Product created but id not returned.");
-            products.push({
-              ...payload,
-              id: saved.id,
-              name: nameVal,
-              slug: slugVal,
-            });
+            await productsStore.getState().loadProducts(true); // Force refresh from API
           }
 
           showToast(`Product ${isEdit ? "updated" : "created"}!`, "success");
@@ -1859,7 +1835,7 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
             <label>Category (Optional)</label>
             <select name="category_id">
               <option value="">Global (all categories)</option>
-              ${categories.map((c) => `<option value="${c.id}" ${Number(c.id) === Number(attrType?.category_id ?? attrType?.categoryId) ? "selected" : ""}>${esc(c.name)}</option>`).join("")}
+              ${catalogStore.getState().categories.map((c) => `<option value="${c.id}" ${Number(c.id) === Number(attrType?.category_id ?? attrType?.categoryId) ? "selected" : ""}>${esc(c.name)}</option>`).join("")}
             </select>
             <p class="field-help">Set only when this attribute type should be limited to a specific category.</p>
           </div>
@@ -2057,7 +2033,7 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
   function renderCatalog(el) {
     function drawCats() {
       // Get categories from store
-      const categories = catalogStore.categories;
+      const categories = catalogStore.getState().categories;
       
       return `
 <div class="admin-card" style="margin-bottom:16px;">
@@ -2096,7 +2072,7 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
 
     function drawBrands() {
       // Get brands from store
-      const brands = catalogStore.brands;
+      const brands = catalogStore.getState().brands;
       
       return `
 <div class="admin-card">
@@ -2166,6 +2142,7 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
       );
       el.querySelectorAll(".edit-brand-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
+          const brands = catalogStore.getState().brands;
           const b = brands.find((x) => String(x.id) === btn.dataset.id);
           if (b) openBrandDrawer(b);
         });
@@ -2175,7 +2152,7 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
           if (!confirm(`Delete brand "${btn.dataset.name}"?`)) return;
           try {
             await api.brands.delete(btn.dataset.id);
-            brands = brands.filter((b) => String(b.id) !== btn.dataset.id);
+            await catalogStore.getState().loadBrands(true); // Force refresh
             showToast("Brand deleted.", "success");
             draw();
           } catch {
@@ -2188,6 +2165,8 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
 
     function openCatDrawer(cat) {
       const isEdit = !!cat;
+      const categories = catalogStore.getState().categories;
+      const brands = catalogStore.getState().brands;
       const body = `
 <form id="catForm">
   <div class="form-grid">
@@ -2347,13 +2326,10 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
             saveBtn.disabled = true;
             if (isEdit) {
               await api.categories.update(cat.id, payload);
-              Object.assign(
-                categories.find((c) => c.id === cat.id),
-                payload,
-              );
+              await catalogStore.getState().loadCategories(true); // Force refresh
             } else {
               const saved = await api.categories.create(payload);
-              categories.push({ ...payload, id: saved?.id });
+              await catalogStore.getState().loadCategories(true); // Force refresh
             }
             showToast(`Category ${isEdit ? "updated" : "created"}!`, "success");
           } catch (err) {
@@ -2481,13 +2457,10 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
               const updated = await api.brands.update(brand.id, fd, {
                 idempotencyKey,
               });
-              Object.assign(
-                brands.find((b) => b.id === brand.id),
-                updated || {},
-              );
+              await catalogStore.getState().loadBrands(true); // Force refresh
             } else {
               const saved = await api.brands.create(fd, { idempotencyKey });
-              brands.push(saved);
+              await catalogStore.getState().loadBrands(true); // Force refresh
             }
             showToast(`Brand ${isEdit ? "updated" : "created"}!`, "success");
           } catch (err) {
@@ -2519,6 +2492,8 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
     // Build working config: merge saved config with DB brands
     function buildCfg() {
       const saved = JSON.parse(JSON.stringify(loadMenuConfig() || []));
+      const categories = catalogStore.getState().categories;
+      const brands = catalogStore.getState().brands;
       const catImageById = new Map(
         (categories || []).map((c) => [
           Number(c.id),
@@ -2571,6 +2546,8 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
       });
 
     function draw() {
+      const brands = catalogStore.getState().brands;
+      const categories = catalogStore.getState().categories;
       const inMenu = cfg
         .filter((c) => c.show_in_nav)
         .sort((a, b) => a.nav_order - b.nav_order);
@@ -2907,6 +2884,7 @@ ${
           if (existing > -1) {
             group.links.splice(existing, 1);
           } else {
+            const categories = catalogStore.getState().categories;
             const catName = chip.dataset.catname || "";
             const catSlug =
               slugifySegment(chip.dataset.catslug) || String(catId);
@@ -2961,6 +2939,7 @@ ${
           const entry = cfg.find((c) => c.brand_id === bid);
           const link = entry?.groups?.[gi]?.links?.[li];
           if (!link) return;
+          const categories = catalogStore.getState().categories;
           const catObj = categories.find(
             (c) => Number(c.id) === Number(link.category_id),
           );
@@ -3045,6 +3024,7 @@ ${
           const entry = cfg.find((c) => c.brand_id === bid);
           const link = entry?.groups?.[gi]?.links?.[li];
           if (!link) return;
+          const categories = catalogStore.getState().categories;
           const catObj = categories.find(
             (c) => Number(c.id) === Number(link.category_id),
           );
@@ -3139,13 +3119,13 @@ ${
           return;
         }
         const catImageById = new Map(
-          (categories || []).map((c) => [
+          catalogStore.getState().categories.map((c) => [
             Number(c.id),
             c?.thumbnailUrl || c?.imageUrl || c?.image_url || "",
           ]),
         );
         const catSlugById = new Map(
-          (categories || []).map((c) => [Number(c.id), getCategorySlug(c)]),
+          catalogStore.getState().categories.map((c) => [Number(c.id), getCategorySlug(c)]),
         );
         cfg.forEach((entry) => {
           (entry.groups || []).forEach((g) => {
@@ -3207,10 +3187,10 @@ ${
       // Load all data in parallel
       await Promise.all([
         ordersStore.loadOrders(),
-        productsStore.loadProducts(),
-        catalogStore.loadCategories(),
-        catalogStore.loadBrands(),
-        catalogStore.loadIngredients(),
+        productsStore.getState().loadProducts(),
+        catalogStore.getState().loadCategories(),
+        catalogStore.getState().loadBrands(),
+        catalogStore.getState().loadIngredients(),
       ]);
     } catch (error) {
       console.error('Failed to load initial data:', error);
@@ -3224,7 +3204,7 @@ ${
     const currentTab = useAdminStore.getState().activeTab;
     if (currentTab === 'dashboard' || currentTab === 'orders') {
       const content = outlet.querySelector("#adminTabContent");
-      const stores = { ordersStore, productsStore, catalogStore };
+      const stores = getTabStores();
       if (content && currentTab === 'dashboard') {
         renderDashboard(content, stores, setTab);
       } else if (content && currentTab === 'orders') {

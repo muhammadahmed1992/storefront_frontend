@@ -41,7 +41,7 @@ const OrdersService = {
    * @param {number} statusId — FK to order_status.id
    */
   updateStatus(id, statusId) {
-    return http.put(`/api/orders/${id}/status`, { statusId });
+    return http.patch(`/api/orders/${id}/status`, { statusId });
   },
 
   /** DELETE /api/orders/:id */

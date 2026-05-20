@@ -14,6 +14,13 @@ const CategoriesService = {
     return http.get('/api/categories', { params });
   },
 
+  /**
+   * GET /api/categories (alias for list)
+   */
+  getAll(params = {}) {
+    return this.list(params);
+  },
+
   /** GET /api/categories/:id */
   get(id) {
     return http.get(`/api/categories/${id}`);
@@ -33,7 +40,7 @@ const CategoriesService = {
    * @param {Object} payload
    */
   update(id, payload) {
-    return http.put(`/api/categories/${id}`, payload);
+    return http.patch(`/api/categories/${id}`, payload);
   },
 
   /** DELETE /api/categories/:id (soft-delete) */

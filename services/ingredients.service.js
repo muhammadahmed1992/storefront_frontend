@@ -11,6 +11,11 @@ const IngredientsService = {
     return http.get('/api/ingredients');
   },
 
+  /** GET /api/ingredients (alias for list) */
+  getAll() {
+    return this.list();
+  },
+
   /** GET /api/ingredients/:id */
   get(id) {
     return http.get(`/api/ingredients/${id}`);
@@ -30,7 +35,7 @@ const IngredientsService = {
    * @param {Object} payload
    */
   update(id, payload) {
-    return http.put(`/api/ingredients/${id}`, payload);
+    return http.patch(`/api/ingredients/${id}`, payload);
   },
 
   /** DELETE /api/ingredients/:id */

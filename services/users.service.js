@@ -33,7 +33,7 @@ const UsersService = {
    * @param {Object} payload
    */
   update(id, payload) {
-    return http.put(`/api/users/${id}`, payload);
+    return http.patch(`/api/users/${id}`, payload);
   },
 
   /**
