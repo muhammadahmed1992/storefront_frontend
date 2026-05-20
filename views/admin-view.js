@@ -4,216 +4,47 @@
  */
 import { api } from "../components/api.js";
 import { navigate } from "../components/spa-router.js";
-import {
-  refreshMegaCategoriesFromStorage,
-  ADMIN_NAV_STORAGE_KEY,
-  setAdminMenuConfig,
-} from "../components/nav-catalog.js";
+import { refreshMegaCategoriesFromStorage } from "../components/nav-catalog.js";
 import "../components/thumbnail.js";
 
-/* ─── helpers ─────────────────────────────────────────────────── */
-const esc = (s) =>
-  String(s ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-const fmt = (n) =>
-  Number(n || 0).toLocaleString("en-PK", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-const fmtDate = (s) =>
-  s
-    ? new Date(s).toLocaleDateString("en-PK", {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-      })
-    : "—";
-const fileAccept = "image/png,image/jpeg,image/webp,image/gif,image/svg+xml";
-const toPreviewUrl = (value) => {
-  const raw = String(value || "").trim();
-  if (!raw) return "";
-  if (/^https?:\/\//i.test(raw)) return raw;
-  if (raw.startsWith("data:") || raw.startsWith("blob:")) return raw;
-  const base = (api.BASE_URL || "").replace(/\/$/, "");
-  const path = raw.startsWith("/") ? raw : `/${raw}`;
-  return base ? `${base}${path}` : raw;
-};
-const isManagedUploadPath = (value) => {
-  const raw = String(value || "").trim();
-  if (!raw) return false;
-  if (raw.startsWith("/uploads/")) return true;
-  try {
-    const u = new URL(raw, api.BASE_URL || window.location.origin);
-    return u.pathname.startsWith("/uploads/");
-  } catch {
-    return false;
-  }
-};
-const slugifySegment = (value) =>
-  String(value || "")
-    .toLowerCase()
-    .trim()
-    .replace(/&/g, " and ")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-const getCategorySlug = (cat) => {
-  const fromSlug = slugifySegment(cat?.slug);
-  if (fromSlug) return fromSlug;
-  const fromName = slugifySegment(cat?.name);
-  if (fromName) return fromName;
-  return String(cat?.id || "").trim();
-};
+// Import extracted utilities
+import {
+  esc,
+  fmt,
+  fmtDate,
+  fileAccept,
+  toPreviewUrl,
+  isManagedUploadPath,
+  slugifySegment,
+  getCategorySlug,
+  attrTypeUsesPredefinedOptions,
+  apiDataTypeToFormSelectValue,
+  displayDataTypeLabel,
+  variantAttributeUiKind,
+  normalizeLoadedVariantAttrs,
+  validateVariantAttributesBeforeSave,
+  ORDER_STATUSES,
+  statusBadge,
+  normalizeList,
+} from "./admin/utils/helpers.js";
 
-/**
- * Types that support a predefined option list (Manage Values + variant dropdown).
- */
-function attrTypeUsesPredefinedOptions(dt) {
-  const d = String(dt ?? "").toLowerCase();
-  return d === "select" || d === "multiselect";
-}
+// Import icons and navigation
+import { ICON, NAV_ITEMS } from "./admin/config/icons.js";
 
-/** API returns `string` for free-form text; form uses value `text`. */
-function apiDataTypeToFormSelectValue(dt) {
-  const d = String(dt ?? "").toLowerCase();
-  if (d === "string") return "text";
-  return d || "text";
-}
+// Import menu configuration utilities
+import {
+  loadMenuConfig,
+  saveMenuConfig,
+  getDefaultMenuConfig,
+} from "./admin/config/menu.js";
 
-function displayDataTypeLabel(dt) {
-  const d = String(dt ?? "").toLowerCase();
-  if (d === "string") return "text";
-  return d || "—";
-}
+// Import toast component
+import { showToast } from "./admin/components/Toast.js";
 
-/**
- * Which control to show for a variant attribute row (driven by stored attribute_types.data_type).
- */
-function variantAttributeUiKind(typeObj) {
-  const raw = String(
-    typeObj?.data_type ?? typeObj?.dataType ?? "",
-  ).toLowerCase();
+// Alias toast to showToast for compatibility with existing code
+const toast = showToast;
 
-  if (raw === "select" || raw === "multiselect") return "select";
-  if (raw === "number" || raw === "decimal") return "number";
-  if (raw === "boolean") return "boolean";
-  if (raw === "date") return "date";
-  return "text";
-}
-
-/**
- * After loading attribute type metadata, align each variant row so select types use IDs
- * and text/number types use free_value (not stale predefined IDs).
- */
-function normalizeLoadedVariantAttrs(variantRows, attrTypes) {
-  const types = attrTypes?.types || [];
-  const valuesMap = attrTypes?.valuesMap || new Map();
-  for (const row of variantRows || []) {
-    for (const a of row.attrs || []) {
-      const tid = Number(a.attribute_type_id);
-      if (!tid) continue;
-      const t = types.find((x) => Number(x.id) === tid);
-      if (variantAttributeUiKind(t) === "select") {
-        if (Number(a.attribute_value_id) > 0) a.free_value = "";
-        continue;
-      }
-      if (
-        !String(a.free_value ?? "").trim() &&
-        Number(a.attribute_value_id) > 0
-      ) {
-        const vv = (valuesMap.get(tid) || []).find(
-          (x) => Number(x.id) === Number(a.attribute_value_id),
-        );
-        if (vv) a.free_value = String(vv.display_name || vv.value || "");
-      }
-      a.attribute_value_id = "";
-    }
-  }
-}
-
-function validateVariantAttributesBeforeSave(variantRows, attrTypes, toast) {
-  const types = attrTypes?.types || [];
-  const typeById = (tid) => types.find((x) => Number(x.id) === Number(tid));
-  for (let vi = 0; vi < (variantRows || []).length; vi++) {
-    const v = variantRows[vi];
-    for (const a of v.attrs || []) {
-      const tid = a.attribute_type_id;
-      if (!tid) continue;
-      const t = typeById(tid);
-      const kind = variantAttributeUiKind(t);
-      const label = t?.display_name || t?.displayName || t?.name || "attribute";
-      if (kind === "select") {
-        if (!a.attribute_value_id) {
-          toast(`Variant ${vi + 1}: choose a value for “${label}”.`, "error");
-          return false;
-        }
-        continue;
-      }
-      const raw = String(a.free_value ?? "").trim();
-      if (!raw) {
-        toast(`Variant ${vi + 1}: enter a value for “${label}”.`, "error");
-        return false;
-      }
-      if (kind === "number") {
-        if (!Number.isFinite(Number(raw))) {
-          toast(
-            `Variant ${vi + 1}: “${label}” must be a valid number.`,
-            "error",
-          );
-          return false;
-        }
-        continue;
-      }
-      if (kind === "boolean") {
-        const lv = raw.toLowerCase();
-        if (!["true", "false", "0", "1"].includes(lv)) {
-          toast(
-            `Variant ${vi + 1}: “${label}” must be true or false.`,
-            "error",
-          );
-          return false;
-        }
-        continue;
-      }
-      if (kind === "date") {
-        if (Number.isNaN(Date.parse(raw))) {
-          toast(`Variant ${vi + 1}: “${label}” needs a valid date.`, "error");
-          return false;
-        }
-        continue;
-      }
-      const minL = t?.min_length ?? t?.minLength;
-      const maxL = t?.max_length ?? t?.maxLength;
-      const minNum =
-        minL != null && minL !== "" && Number.isFinite(Number(minL))
-          ? Number(minL)
-          : null;
-      const maxNum =
-        maxL != null && maxL !== "" && Number.isFinite(Number(maxL))
-          ? Number(maxL)
-          : null;
-      const len = raw.length;
-      if (minNum != null && len < minNum) {
-        toast(
-          `Variant ${vi + 1}: “${label}” must be at least ${minNum} characters.`,
-          "error",
-        );
-        return false;
-      }
-      if (maxNum != null && len > maxNum) {
-        toast(
-          `Variant ${vi + 1}: “${label}” must be at most ${maxNum} characters.`,
-          "error",
-        );
-        return false;
-      }
-    }
-  }
-  return true;
-}
-
+/* ─── Additional helper functions (not yet extracted) ─────────── */
 function buildVariantAttributePayloads(attrs, attrTypes) {
   console.log(attrs);
   console.log(attrTypes);
@@ -311,59 +142,6 @@ function buildBrandIdempotencyKey({
     filePart,
   ].join("|");
 }
-
-const ORDER_STATUSES = [
-  { id: 1, label: "Pending", cls: "badge-orange" },
-  { id: 2, label: "Confirmed", cls: "badge-green" },
-  { id: 3, label: "Shipped", cls: "badge-blue" },
-  { id: 4, label: "Delivered", cls: "badge-green" },
-  { id: 5, label: "Rejected", cls: "badge-red" },
-  { id: 6, label: "Cancelled", cls: "badge-red" },
-];
-
-function statusBadge(statusId, statusLabel) {
-  const s = ORDER_STATUSES.find((x) => x.id === Number(statusId)) || {
-    label: statusLabel || "New",
-    cls: "badge-neutral",
-  };
-  return `<span class="badge ${s.cls}">${esc(s.label)}</span>`;
-}
-
-let inMemoryMenuConfig = null;
-function loadMenuConfig() {
-  return inMemoryMenuConfig;
-}
-function saveMenuConfig(cfg) {
-  inMemoryMenuConfig = cfg || null;
-  setAdminMenuConfig(inMemoryMenuConfig);
-}
-
-/* ─── icon library ────────────────────────────────────────────── */
-const ICON = {
-  dashboard: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>`,
-  orders: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>`,
-  products: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v6"/><path d="M16.76 3a2 2 0 0 1 1.8 1.1l2.23 4.479a2 2 0 0 1 .21.891V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9.47a2 2 0 0 1 .21-.894L5.44 4.1A2 2 0 0 1 7.24 3z"/><path d="M3 9h18"/></svg>`,
-  catalog: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,
-  menu: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>`,
-  users: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/></svg>`,
-  back: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
-  plus: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>`,
-  edit: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4z"/></svg>`,
-  trash: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6M9 6V4h6v2"/></svg>`,
-  eye: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`,
-  chevronD: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>`,
-  attrTypes: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>`,
-};
-
-/* ─── Sidebar nav items ───────────────────────────────────────── */
-const NAV_ITEMS = [
-  { key: "dashboard", label: "Dashboard", icon: ICON.dashboard },
-  { key: "orders", label: "Orders", icon: ICON.orders },
-  { key: "products", label: "Products", icon: ICON.products },
-  { key: "catalog", label: "Categories & Brands", icon: ICON.catalog },
-  { key: "attrTypes", label: "Attribute Types", icon: ICON.attrTypes },
-  { key: "menu", label: "Menu Manager", icon: ICON.menu },
-];
 
 /* ═══════════════════════════════════════════════════════════════
    MAIN MOUNT
@@ -3689,115 +3467,4 @@ ${
   /* ─── start on dashboard ─── */
   renderTab("dashboard");
 }
-
-/* ══════════════════════════════════════════════════════════════
-   HELPERS
-══════════════════════════════════════════════════════════════ */
-function normalizeList(res) {
-  if (!res) return [];
-  if (Array.isArray(res)) return res;
-  if (Array.isArray(res.data)) return res.data;
-  if (Array.isArray(res.items)) return res.items;
-  if (Array.isArray(res.results)) return res.results;
-  return [];
-}
-
-function showToast(msg, type = "info") {
-  const colors = { success: "#166534", error: "#991b1b", info: "#1e40af" };
-  const bg = { success: "#dcfce7", error: "#fee2e2", info: "#dbeafe" };
-  const t = document.createElement("div");
-  t.style.cssText = `position:fixed;bottom:20px;right:20px;z-index:9999;padding:12px 18px;border-radius:8px;font-size:13px;font-weight:600;background:${bg[type]};color:${colors[type]};box-shadow:0 4px 16px rgba(0,0,0,.1);max-width:320px;`;
-  t.textContent = msg;
-  document.body.appendChild(t);
-  setTimeout(() => t.remove(), 3500);
-}
-
-function getDefaultMenuConfig() {
-  return [
-    {
-      id: "pharmaceris",
-      label: "Pharmaceris",
-      tagline: "Dermatology & clinical care",
-      icon: "🧴",
-      groups: [
-        {
-          title: "Haircare",
-          links: [
-            {
-              label: "Hair & scalp (Line H)",
-              href: "/products?category=pharmaceris-h-hair-and-scalp-care",
-            },
-          ],
-        },
-        {
-          title: "Skincare",
-          links: [
-            {
-              label: "Acne & oily (Line T)",
-              href: "/products?category=pharmaceris-t-acne-prone-skin",
-            },
-            {
-              label: "Discolouration (Line W)",
-              href: "/products?category=pharmaceris-w-skin-with-discolouration",
-            },
-          ],
-        },
-      ],
-      featured: {
-        label: "Shop all Pharmaceris",
-        href: "/products?brand=pharmaceris",
-      },
-    },
-    {
-      id: "rivaj",
-      label: "Rivaj",
-      tagline: "Cosmetics & beauty",
-      icon: "💄",
-      groups: [
-        {
-          title: "Face",
-          links: [
-            {
-              label: "Foundation & base",
-              href: "/products?brand=rivaj&search=foundation",
-            },
-          ],
-        },
-        {
-          title: "Eyes & lips",
-          links: [
-            { label: "Lip colour", href: "/products?brand=rivaj&search=lip" },
-          ],
-        },
-      ],
-      featured: { label: "Rivaj bestsellers", href: "/products?brand=rivaj" },
-    },
-    {
-      id: "stationery",
-      label: "Stationery",
-      tagline: "Office & school supplies",
-      icon: "✏️",
-      groups: [
-        {
-          title: "Writing",
-          links: [
-            {
-              label: "Pens & refills",
-              href: "/products?category=stationery&search=pen",
-            },
-          ],
-        },
-        {
-          title: "Desk",
-          links: [
-            { label: "Organisers", href: "/products?category=stationery" },
-          ],
-        },
-      ],
-      featured: {
-        label: "New stationery",
-        href: "/products?category=stationery&sort=newest",
-      },
-    },
-  ];
-}
+
