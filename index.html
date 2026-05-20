@@ -19,14 +19,8 @@
     })();
   </script>
 
-  <!-- Module resolution: maps bare 'axios' import to the ESM CDN build -->
-  <script type="importmap">
-  {
-    "imports": {
-      "axios": "https://cdn.jsdelivr.net/npm/axios@1.7.7/dist/esm/axios.min.js"
-    }
-  }
-  </script>
+  <!-- Vite will handle module resolution, no need for importmap in dev -->
+  <!-- In production build, axios will be bundled -->
 
   <!-- UI Kit CSS (final.css from Ecommerce-html-uikit) -->
   <link rel="stylesheet" href="styles/uikit-final.css" />
@@ -95,7 +89,7 @@
 <!-- Cart drawer web component — sits outside SPA outlet so it persists across route changes -->
 <cart-drawer></cart-drawer>
 
-<script src="config/app-config.js"></script>
+<script type="module" src="config/app-config.js"></script>
 <script type="module" src="components/cart-drawer.js"></script>
 <script type="module" src="spa-app.js"></script>
 </body>
