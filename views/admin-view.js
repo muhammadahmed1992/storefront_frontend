@@ -41,6 +41,12 @@ import {
 // Import toast component
 import { showToast } from "./admin/components/Toast.js";
 
+// Import Zustand stores
+import { useAdminStore } from "../stores/adminStore.js";
+import { useOrdersStore } from "../stores/ordersStore.js";
+import { useProductsStore } from "../stores/productsStore.js";
+import { useCatalogStore } from "../stores/catalogStore.js";
+
 // Alias toast to showToast for compatibility with existing code
 const toast = showToast;
 
@@ -149,13 +155,13 @@ function buildBrandIdempotencyKey({
 export async function mountAdmin(outlet) {
   document.title = "Admin — PharmaCeris";
 
-  /* ─── Local state ─── */
-  let activeTab = "dashboard";
-  let orders = [];
-  let products = [];
-  let categories = [];
-  let brands = [];
-  let ingredients = [];
+  /* ─── Initialize Zustand stores ─── */
+  const adminStore = useAdminStore.getState();
+  const ordersStore = useOrdersStore.getState();
+  const productsStore = useProductsStore.getState();
+  const catalogStore = useCatalogStore.getState();
+
+  /* ─── Legacy state (to be migrated) ─── */
   let attrTypesList = [];
   let menuConfig = loadMenuConfig() || getDefaultMenuConfig();
 
@@ -582,10 +588,7 @@ export async function mountAdmin(outlet) {
 
   /* ─── wire up nav ─── */
   function setTab(key) {
-    activeTab = key;
-    outlet.querySelectorAll(".admin-nav-item[data-tab]").forEach((el) => {
-      el.classList.toggle("is-active", el.dataset.tab === key);
-    });
+    // Update active tab in store (renderTab will handle this)
     const item = NAV_ITEMS.find((n) => n.key === key);
     outlet.querySelector("#adminTopbarTitle").textContent = item?.label || "";
     renderTab(key);
@@ -641,6 +644,14 @@ export async function mountAdmin(outlet) {
 
   /* ─── render current tab ─── */
   function renderTab(key) {
+    // Update active tab in store
+    adminStore.setActiveTab(key);
+    
+    // Update sidebar active state
+    outlet.querySelectorAll(".admin-nav-item").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.tab === key);
+    });
+    
     const content = outlet.querySelector("#adminTabContent");
     switch (key) {
       case "dashboard":
@@ -666,6 +677,9 @@ export async function mountAdmin(outlet) {
 
   /* ═══════════════════ DASHBOARD ══════════════════════════════ */
   function renderDashboard(el) {
+    // Get orders from store
+    const orders = ordersStore.orders;
+    
     const totalRev = orders.reduce(
       (s, o) => s + Number(o.total_amount || o.totalAmount || 0),
       0,
@@ -789,6 +803,9 @@ export async function mountAdmin(outlet) {
     let selectedOrder = null;
 
     function filteredOrders() {
+      // Get orders from store
+      const orders = ordersStore.orders;
+      
       return orders.filter((o) => {
         const statusId = Number(o.status_id || o.statusId || 1);
         const sLabel =
@@ -809,6 +826,8 @@ export async function mountAdmin(outlet) {
     }
 
     function draw() {
+      // Get orders from store
+      const orders = ordersStore.orders;
       const list = filteredOrders();
       el.innerHTML = `
 <div class="admin-card">
@@ -881,6 +900,8 @@ export async function mountAdmin(outlet) {
       el.querySelectorAll(".view-order-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           const id = btn.dataset.id;
+          // Get orders from store
+          const orders = ordersStore.orders;
           const o = orders.find((x) => String(x.id || x.orderId) === id) || {};
           const panel = el.querySelector("#orderDetailPanel");
           const statusId = Number(o.status_id || o.statusId || 1);
@@ -938,17 +959,16 @@ export async function mountAdmin(outlet) {
               const adminNotes =
                 panel.querySelector("#adminNotesInput")?.value || "";
               try {
-                await api.orders.updateStatus(o.id || o.orderId, newStatusId);
-                /* Update local state */
-                const local = orders.find(
-                  (x) => String(x.id || x.orderId) === id,
+                // Use store to update order status
+                const success = await ordersStore.updateOrderStatus(
+                  o.id || o.orderId,
+                  newStatusId
                 );
-                if (local) {
-                  local.status_id = newStatusId;
-                  local.admin_notes = adminNotes;
+                
+                if (success) {
+                  showToast("Order status updated!", "success");
+                  draw(); // Re-render the orders list
                 }
-                showToast("Order status updated!", "success");
-                draw();
               } catch (err) {
                 showToast(err?.message || "Order update failed.", "error");
               }
@@ -966,6 +986,9 @@ export async function mountAdmin(outlet) {
     let filterCat = "";
 
     function filtered() {
+      // Get products from store
+      const products = productsStore.products;
+      
       return products.filter((p) => {
         const q = search.toLowerCase();
         const matchQ =
@@ -2327,6 +2350,9 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
   /* ═══════════════════ CATEGORIES & BRANDS ════════════════════ */
   function renderCatalog(el) {
     function drawCats() {
+      // Get categories from store
+      const categories = catalogStore.categories;
+      
       return `
 <div class="admin-card" style="margin-bottom:16px;">
   <div class="admin-card-head">
@@ -2363,6 +2389,9 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
     }
 
     function drawBrands() {
+      // Get brands from store
+      const brands = catalogStore.brands;
+      
       return `
 <div class="admin-card">
   <div class="admin-card-head">
@@ -3464,7 +3493,58 @@ ${
     draw();
   }
 
+  /* ─── Initialize stores and load data ─── */
+  
+  // Load initial data from API into stores
+  (async () => {
+    try {
+      // Load all data in parallel
+      await Promise.all([
+        ordersStore.loadOrders(),
+        productsStore.loadProducts(),
+        catalogStore.loadCategories(),
+        catalogStore.loadBrands(),
+        catalogStore.loadIngredients(),
+      ]);
+    } catch (error) {
+      console.error('Failed to load initial data:', error);
+      toast('Failed to load some data. Please refresh the page.', 'error');
+    }
+  })();
+
+  // Subscribe to store changes for auto re-render
+  // When orders change, re-render if we're on dashboard or orders tab
+  useOrdersStore.subscribe((state) => {
+    const currentTab = useAdminStore.getState().activeTab;
+    if (currentTab === 'dashboard' || currentTab === 'orders') {
+      const content = outlet.querySelector("#adminTabContent");
+      if (content && currentTab === 'dashboard') {
+        renderDashboard(content);
+      } else if (content && currentTab === 'orders') {
+        renderOrders(content);
+      }
+    }
+  });
+
+  // Subscribe to products changes
+  useProductsStore.subscribe((state) => {
+    const currentTab = useAdminStore.getState().activeTab;
+    if (currentTab === 'products') {
+      const content = outlet.querySelector("#adminTabContent");
+      if (content) renderProducts(content);
+    }
+  });
+
+  // Subscribe to catalog changes
+  useCatalogStore.subscribe((state) => {
+    const currentTab = useAdminStore.getState().activeTab;
+    if (currentTab === 'catalog') {
+      const content = outlet.querySelector("#adminTabContent");
+      if (content) renderCatalog(content);
+    }
+  });
+
   /* ─── start on dashboard ─── */
   renderTab("dashboard");
 }
-
+
