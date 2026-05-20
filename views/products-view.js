@@ -54,7 +54,7 @@ function productFigureHtml(p) {
 }
 
 export async function mountProducts(outlet, params) {
-  document.title = 'Products — Shopora';
+  document.title = 'Products — StoreFront';
 
   const search   = params.get('search') || '';
   const category = params.get('category') || params.get('categoryId') || '';

@@ -3,7 +3,7 @@
  * Dispatch 'cart:updated' on window when cart changes.
  */
 
-const KEY = 'shopora_cart';
+const KEY = 'StoreFront_cart';
 
 function load() {
   try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; }

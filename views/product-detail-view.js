@@ -69,7 +69,7 @@ export async function mountProduct(outlet, params) {
   }
 
   const titleName = product.displayTitle || product.name;
-  document.title = `${titleName} — Shopora`;
+  document.title = `${titleName} — StoreFront`;
   outlet.querySelector('#breadProduct').textContent = titleName.slice(0, 30) + (titleName.length > 30 ? '…' : '');
 
   const stars = '⭐'.repeat(Math.round(product.rating));

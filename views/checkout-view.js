@@ -2,7 +2,7 @@ import { cartStore, api } from '../components/api.js';
 import { navigate } from '../components/spa-router.js';
 
 export async function mountCheckout(outlet) {
-  document.title = 'Checkout — Shopora';
+  document.title = 'Checkout — StoreFront';
 
   const items  = cartStore.items;
   const total  = cartStore.total;
@@ -241,7 +241,7 @@ export async function mountCheckout(outlet) {
     }
 
     const orderId = 'ORD-' + Date.now().toString(36).toUpperCase();
-    localStorage.setItem('shopora_last_order', JSON.stringify({
+    localStorage.setItem('StoreFront_last_order', JSON.stringify({
       orderId, ...orderPayload, createdAt: new Date().toISOString()
     }));
     cartStore.clear();

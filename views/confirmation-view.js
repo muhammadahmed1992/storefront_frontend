@@ -1,10 +1,10 @@
 import { navigate } from '../components/spa-router.js';
 
 export async function mountConfirmation(outlet) {
-  document.title = 'Order Confirmed — Shopora';
+  document.title = 'Order Confirmed — StoreFront';
 
   let order = null;
-  try { order = JSON.parse(localStorage.getItem('shopora_last_order')); } catch {}
+  try { order = JSON.parse(localStorage.getItem('StoreFront_last_order')); } catch {}
 
   const orderId = order?.orderId || 'ORD-UNKNOWN';
   const name    = order?.customerName || 'Customer';

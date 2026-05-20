@@ -216,7 +216,7 @@ function renderHeader() {
             </svg>
           </div>
           <div style="font-size:20px;font-weight:700;line-height:1;" class="max-lg:hidden text-neutral-1000">
-            Shop<span class="text-primary">ora</span>
+            Store<span class="text-primary">Front</span>
           </div>
         </a>
       </div>

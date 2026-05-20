@@ -2,7 +2,7 @@ import { cartStore } from '../components/api.js';
 import { navigate } from '../components/spa-router.js';
 
 export async function mountCart(outlet) {
-  document.title = 'Your Cart — Shopora';
+  document.title = 'Your Cart — StoreFront';
 
   function render() {
     const items = cartStore.items;

@@ -23,7 +23,7 @@ export function mountLogin(outlet) {
               <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" fill="white"/>
             </svg>
           </div>
-          <span style="font-size:22px;font-weight:700;" class="text-neutral-1000">Shop<span class="text-primary">ora</span></span>
+          <span style="font-size:22px;font-weight:700;" class="text-neutral-1000">Store<span class="text-primary">Front</span></span>
         </a>
         <h4 class="mb-1" style="font-size:1.35rem;font-weight:700;">Welcome back</h4>
         <p class="text-secondary" style="font-size:14px;">Sign in to continue shopping</p>
@@ -68,7 +68,7 @@ export function mountLogin(outlet) {
       </div>
 
       <p class="text-center" style="font-size:14px;color:#6c757d;">
-        New to Shopora?&nbsp;
+        New to StoreFront?&nbsp;
         <a href="/signup" data-spa class="fw-medium text-primary">Create a free account</a>
       </p>
     </div>

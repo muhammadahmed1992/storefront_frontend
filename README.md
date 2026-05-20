@@ -1,4 +1,4 @@
-# Shopora — Mobile-First Web Components E-Commerce Frontend
+# StoreFront — Mobile-First Web Components E-Commerce Frontend
 
 A fully built, **zero-dependency** frontend template using native **Web Components** (Custom Elements v1 + Shadow DOM). Built for the [pharmaceris_backend](https://github.com/muhammadahmed1992/pharmaceris_backend) .NET 8 REST API.
 

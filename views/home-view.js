@@ -44,7 +44,7 @@ function productCardHtml(p) {
 }
 
 export async function mountHome(outlet) {
-  document.title = 'Shopora — Skincare & Beauty';
+  document.title = 'StoreFront — Skincare & Beauty';
 
   outlet.innerHTML = `
 <!-- HERO SECTION -->
