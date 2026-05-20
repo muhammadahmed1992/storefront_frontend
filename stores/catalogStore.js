@@ -2,12 +2,12 @@
  * Catalog Store - Categories, Brands, and Ingredients management
  * Manages: categories, brands, ingredients lists and CRUD operations
  */
-import { create } from 'zustand';
+import { createStore } from 'zustand/vanilla';
 import { devtools } from 'zustand/middleware';
 import { api } from '../components/api.js';
 import { normalizeList } from '../views/admin/utils/helpers.js';
 
-export const useCatalogStore = create(
+export const catalogStore = createStore(
   devtools(
     (set, get) => ({
       // ─── State ───────────────────────────────────────────────────
@@ -366,3 +366,10 @@ export const useCatalogStore = create(
     { name: 'CatalogStore' }
   )
 );
+
+// Export wrapper for vanilla store
+export const useCatalogStore = {
+  getState: () => catalogStore.getState(),
+  setState: (state) => catalogStore.setState(state),
+  subscribe: (listener) => catalogStore.subscribe(listener),
+};

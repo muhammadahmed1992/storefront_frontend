@@ -2,12 +2,12 @@
  * Products Store - Product management state
  * Manages: products list, filters, selected product, loading states
  */
-import { create } from 'zustand';
+import { createStore } from 'zustand/vanilla';
 import { devtools, persist } from 'zustand/middleware';
 import { api } from '../components/api.js';
 import { normalizeList } from '../views/admin/utils/helpers.js';
 
-export const useProductsStore = create(
+export const productsStore = createStore(
   devtools(
     persist(
       (set, get) => ({
@@ -263,3 +263,10 @@ export const useProductsStore = create(
     { name: 'ProductsStore' }
   )
 );
+
+// Export a hook-like interface for compatibility
+export const useProductsStore = {
+  getState: () => productsStore.getState(),
+  setState: (state) => productsStore.setState(state),
+  subscribe: (listener) => productsStore.subscribe(listener),
+};

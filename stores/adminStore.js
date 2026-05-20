@@ -2,10 +2,10 @@
  * Admin Store - Main admin panel state
  * Manages: active tab, UI state, loading states
  */
-import { create } from 'zustand';
+import { createStore } from 'zustand/vanilla';
 import { devtools } from 'zustand/middleware';
 
-export const useAdminStore = create(
+export const adminStore = createStore(
   devtools(
     (set, get) => ({
       // ─── State ───────────────────────────────────────────────────
@@ -80,3 +80,10 @@ export const useAdminStore = create(
     { name: 'AdminStore' }
   )
 );
+
+// Export a hook-like interface for compatibility
+export const useAdminStore = {
+  getState: () => adminStore.getState(),
+  setState: (state) => adminStore.setState(state),
+  subscribe: (listener) => adminStore.subscribe(listener),
+};

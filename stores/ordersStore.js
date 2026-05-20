@@ -2,12 +2,12 @@
  * Orders Store - Order management state
  * Manages: orders list, filters, selected order, loading states
  */
-import { create } from 'zustand';
+import { createStore } from 'zustand/vanilla';
 import { devtools, persist } from 'zustand/middleware';
 import { api } from '../components/api.js';
 import { normalizeList } from '../views/admin/utils/helpers.js';
 
-export const useOrdersStore = create(
+export const ordersStore = createStore(
   devtools(
     persist(
       (set, get) => ({
@@ -216,3 +216,10 @@ export const useOrdersStore = create(
     { name: 'OrdersStore' }
   )
 );
+
+// Export a hook-like interface for compatibility
+export const useOrdersStore = {
+  getState: () => ordersStore.getState(),
+  setState: (state) => ordersStore.setState(state),
+  subscribe: (listener) => ordersStore.subscribe(listener),
+};

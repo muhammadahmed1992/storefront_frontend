@@ -47,6 +47,10 @@ import { useOrdersStore } from "../stores/ordersStore.js";
 import { useProductsStore } from "../stores/productsStore.js";
 import { useCatalogStore } from "../stores/catalogStore.js";
 
+// Import tab components
+import { renderDashboard } from "./admin/tabs/DashboardTab.js";
+import { renderOrders } from "./admin/tabs/OrdersTab.js";
+
 // Alias toast to showToast for compatibility with existing code
 const toast = showToast;
 
@@ -164,6 +168,9 @@ export async function mountAdmin(outlet) {
   /* ─── Legacy state (to be migrated) ─── */
   let attrTypesList = [];
   let menuConfig = loadMenuConfig() || getDefaultMenuConfig();
+
+  /* ─── Get initial active tab from store ─── */
+  const initialActiveTab = adminStore.activeTab;
 
   /* ─── Shell ─── */
   outlet.innerHTML = `
@@ -481,7 +488,7 @@ export async function mountAdmin(outlet) {
     <nav class="admin-nav" id="adminNav">
       ${NAV_ITEMS.map(
         (n) => `
-        <button class="admin-nav-item${n.key === activeTab ? " is-active" : ""}" data-tab="${n.key}">
+        <button class="admin-nav-item${n.key === initialActiveTab ? " is-active" : ""}" data-tab="${n.key}">
           ${n.icon} ${esc(n.label)}
         </button>
       `,
@@ -653,12 +660,16 @@ export async function mountAdmin(outlet) {
     });
     
     const content = outlet.querySelector("#adminTabContent");
+    
+    // Prepare stores object for tab components
+    const stores = { ordersStore, productsStore, catalogStore };
+    
     switch (key) {
       case "dashboard":
-        renderDashboard(content);
+        renderDashboard(content, stores, setTab);
         break;
       case "orders":
-        renderOrders(content);
+        renderOrders(content, stores, showToast);
         break;
       case "products":
         renderProducts(content);
@@ -673,311 +684,6 @@ export async function mountAdmin(outlet) {
         renderMenu(content);
         break;
     }
-  }
-
-  /* ═══════════════════ DASHBOARD ══════════════════════════════ */
-  function renderDashboard(el) {
-    // Get orders from store
-    const orders = ordersStore.orders;
-    
-    const totalRev = orders.reduce(
-      (s, o) => s + Number(o.total_amount || o.totalAmount || 0),
-      0,
-    );
-    const pendingCnt = orders.filter(
-      (o) => (o.status_id || o.statusId || 1) <= 1,
-    ).length;
-    const todayOrds = orders.filter((o) => {
-      const d = new Date(o.created_at || o.createdAt || 0);
-      return d.toDateString() === new Date().toDateString();
-    }).length;
-
-    el.innerHTML = `
-<div class="admin-stats">
-  <div class="stat-card">
-    <div class="stat-card-icon" style="background:#dbeafe;">${ICON.orders}</div>
-    <div class="stat-card-val">${orders.length}</div>
-    <div class="stat-card-label">Total Orders</div>
-    <div class="stat-card-sub text-blue">${todayOrds} today</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-card-icon" style="background:#d1fae5;">${ICON.products.replace('stroke="currentColor"', 'stroke="#059669"')}</div>
-    <div class="stat-card-val">PKR ${fmt(totalRev)}</div>
-    <div class="stat-card-label">Gross Revenue</div>
-    <div class="stat-card-sub" style="color:#059669;">from all orders</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-card-icon" style="background:#fef9c3;">${ICON.orders.replace('stroke="currentColor"', 'stroke="#d97706"')}</div>
-    <div class="stat-card-val">${pendingCnt}</div>
-    <div class="stat-card-label">Pending Orders</div>
-    <div class="stat-card-sub" style="color:#d97706;">needs attention</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-card-icon" style="background:#ede9fe;">${ICON.products.replace('stroke="currentColor"', 'stroke="#7c3aed"')}</div>
-    <div class="stat-card-val">${products.length}</div>
-    <div class="stat-card-label">Products</div>
-    <div class="stat-card-sub" style="color:#7c3aed;">${categories.length} categories</div>
-  </div>
-</div>
-
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
-  <div class="admin-card">
-    <div class="admin-card-head"><span class="admin-card-title">Sales Chart</span><span style="font-size:11px;color:#9ca3af;">Last 6 months</span></div>
-    <div style="padding:16px;"><canvas id="adminSalesChart" height="180"></canvas></div>
-  </div>
-  <div class="admin-card">
-    <div class="admin-card-head"><span class="admin-card-title">Recent Orders</span>
-      <button class="btn btn-primary-subtle btn-sm" id="viewAllOrdersBtn">View all</button>
-    </div>
-    <div class="admin-table-wrap">
-      <table class="admin-table">
-        <thead><tr><th>Order #</th><th>Customer</th><th>Status</th><th class="right">Total</th></tr></thead>
-        <tbody>
-          ${
-            orders
-              .slice(0, 6)
-              .map(
-                (o) => `
-            <tr>
-              <td style="font-weight:600;color:#0d6efd;">${esc(o.order_number || o.orderId || "—")}</td>
-              <td>${esc(o.customer_name || o.customerName || "—")}</td>
-              <td>${statusBadge(o.status_id || o.statusId, o.status)}</td>
-              <td class="right">PKR ${fmt(o.total_amount || o.totalAmount)}</td>
-            </tr>
-          `,
-              )
-              .join("") ||
-            `<tr><td colspan="4" style="text-align:center;color:#9ca3af;padding:20px;">No orders yet</td></tr>`
-          }
-        </tbody>
-      </table>
-    </div>
-  </div>
-</div>`;
-
-    el.querySelector("#viewAllOrdersBtn")?.addEventListener("click", () =>
-      setTab("orders"),
-    );
-
-    /* Chart.js */
-    (async () => {
-      if (typeof Chart === "undefined") {
-        const s = document.createElement("script");
-        s.src = "https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js";
-        document.head.appendChild(s);
-        await new Promise((r) => {
-          s.onload = r;
-        });
-      }
-      const ctx = el.querySelector("#adminSalesChart");
-      if (!ctx) return;
-      new Chart(ctx, {
-        type: "line",
-        data: {
-          labels: ["Nov", "Dec", "Jan", "Feb", "Mar", "Apr"],
-          datasets: [
-            {
-              label: "Revenue (PKR)",
-              data: [42000, 58000, 51000, 73000, 65000, 89000],
-              borderColor: "#0d6efd",
-              backgroundColor: "rgba(13,110,253,.08)",
-              borderWidth: 2,
-              pointRadius: 4,
-              fill: true,
-              tension: 0.35,
-            },
-          ],
-        },
-        options: {
-          plugins: { legend: { display: false } },
-          scales: { y: { beginAtZero: true } },
-        },
-      });
-    })();
-  }
-
-  /* ═══════════════════ ORDERS ═════════════════════════════════ */
-  function renderOrders(el) {
-    let filterStatus = "all";
-    let search = "";
-    let selectedOrder = null;
-
-    function filteredOrders() {
-      // Get orders from store
-      const orders = ordersStore.orders;
-      
-      return orders.filter((o) => {
-        const statusId = Number(o.status_id || o.statusId || 1);
-        const sLabel =
-          ORDER_STATUSES.find((s) => s.id === statusId)?.label.toLowerCase() ||
-          "";
-        const matchStatus = filterStatus === "all" || sLabel === filterStatus;
-        const q = search.toLowerCase();
-        const matchSearch =
-          !q ||
-          String(o.order_number || o.orderId || "")
-            .toLowerCase()
-            .includes(q) ||
-          String(o.customer_name || o.customerName || "")
-            .toLowerCase()
-            .includes(q);
-        return matchStatus && matchSearch;
-      });
-    }
-
-    function draw() {
-      // Get orders from store
-      const orders = ordersStore.orders;
-      const list = filteredOrders();
-      el.innerHTML = `
-<div class="admin-card">
-  <div class="admin-card-head" style="flex-wrap:wrap;gap:10px;">
-    <span class="admin-card-title">Orders (${orders.length})</span>
-    <input class="admin-search" id="orderSearch" placeholder="Search by order # or customer…" value="${esc(search)}">
-  </div>
-  <div style="padding:10px 14px;border-bottom:1px solid #e6e8ec;">
-    <div class="tab-bar" id="orderTabBar">
-      ${["all", "pending", "confirmed", "shipped", "delivered", "rejected"]
-        .map(
-          (s) =>
-            `<button class="tab-pill${filterStatus === s ? " active" : ""}" data-status="${s}">${s.charAt(0).toUpperCase() + s.slice(1)}</button>`,
-        )
-        .join("")}
-    </div>
-  </div>
-  <div class="admin-table-wrap">
-    <table class="admin-table">
-      <thead>
-        <tr>
-          <th>Order #</th><th>Date</th><th>Customer</th>
-          <th>Phone</th><th>Status</th><th class="right">Total</th><th class="right">Action</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${
-          list.length
-            ? list
-                .map((o) => {
-                  const statusId = Number(o.status_id || o.statusId || 1);
-                  return `
-          <tr>
-            <td style="font-weight:600;color:#0d6efd;">${esc(o.order_number || o.orderId || "—")}</td>
-            <td>${fmtDate(o.created_at || o.createdAt)}</td>
-            <td>${esc(o.customer_name || o.customerName || "—")}</td>
-            <td>${esc(o.phone || "—")}</td>
-            <td>${statusBadge(statusId, o.status)}</td>
-            <td class="right" style="font-weight:600;">PKR ${fmt(o.total_amount || o.totalAmount)}</td>
-            <td class="right">
-              <button class="btn btn-default btn-sm view-order-btn" data-id="${esc(o.id || o.orderId)}">${ICON.eye} View</button>
-            </td>
-          </tr>`;
-                })
-                .join("")
-            : `<tr><td colspan="7" style="text-align:center;padding:32px;color:#9ca3af;">No orders found</td></tr>`
-        }
-      </tbody>
-    </table>
-  </div>
-</div>
-
-<div class="admin-detail-panel" id="orderDetailPanel"></div>`;
-
-      /* Tab filter */
-      el.querySelector("#orderTabBar").addEventListener("click", (e) => {
-        const btn = e.target.closest("[data-status]");
-        if (!btn) return;
-        filterStatus = btn.dataset.status;
-        draw();
-      });
-
-      /* Search */
-      el.querySelector("#orderSearch").addEventListener("input", (e) => {
-        search = e.target.value;
-        draw();
-      });
-
-      /* View order */
-      el.querySelectorAll(".view-order-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const id = btn.dataset.id;
-          // Get orders from store
-          const orders = ordersStore.orders;
-          const o = orders.find((x) => String(x.id || x.orderId) === id) || {};
-          const panel = el.querySelector("#orderDetailPanel");
-          const statusId = Number(o.status_id || o.statusId || 1);
-          panel.innerHTML = `
-<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-  <span style="font-size:14px;font-weight:700;color:#1a2a4a;">Order ${esc(o.order_number || o.orderId)}</span>
-  <button class="btn btn-neutral btn-sm" id="closeDetailBtn">Close</button>
-</div>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;">
-  <div class="detail-row"><span class="detail-label">Customer</span><span>${esc(o.customer_name || o.customerName || "—")}</span></div>
-  <div class="detail-row"><span class="detail-label">Phone</span><span>${esc(o.phone || "—")}</span></div>
-  <div class="detail-row"><span class="detail-label">Email</span><span>${esc(o.email || "—")}</span></div>
-  <div class="detail-row"><span class="detail-label">Date</span><span>${fmtDate(o.created_at || o.createdAt)}</span></div>
-  <div class="detail-row"><span class="detail-label">Payment</span><span>${esc(o.payment_method || o.paymentMethod || "—")}</span></div>
-  <div class="detail-row"><span class="detail-label">Delivery</span><span>${esc(o.delivery_type || o.deliveryType || "Standard")}</span></div>
-  <div class="detail-row" style="grid-column:1/-1"><span class="detail-label">Delivery Address</span><span>${esc(o.address || "—")}</span></div>
-  <div class="detail-row"><span class="detail-label">Notes</span><span>${esc(o.notes || "—")}</span></div>
-  <div class="detail-row"><span class="detail-label">Total</span><strong>PKR ${fmt(o.total_amount || o.totalAmount)}</strong></div>
-</div>
-<hr style="margin:14px 0;">
-<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-  <label style="font-size:12px;font-weight:600;color:#374151;">Update Status:</label>
-  <select class="form-select" id="statusSelect" style="width:auto;padding:6px 10px;font-size:13px;">
-    ${ORDER_STATUSES.map(
-      (s) =>
-        `<option value="${s.id}" ${s.id === statusId ? "selected" : ""}>${s.label}</option>`,
-    ).join("")}
-  </select>
-  <button class="btn btn-primary btn-sm" id="saveStatusBtn">Save</button>
-  ${
-    o.admin_notes !== undefined
-      ? `
-  <div style="flex-basis:100%;margin-top:8px;">
-    <label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Admin Notes</label>
-    <textarea id="adminNotesInput" style="width:100%;padding:7px 9px;border:1.5px solid #d1d5db;border-radius:6px;font-size:13px;resize:vertical;min-height:60px;">${esc(o.admin_notes || "")}</textarea>
-  </div>`
-      : ""
-  }
-</div>`;
-
-          panel.classList.add("open");
-          panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
-
-          panel
-            .querySelector("#closeDetailBtn")
-            .addEventListener("click", () => {
-              panel.classList.remove("open");
-            });
-          panel
-            .querySelector("#saveStatusBtn")
-            .addEventListener("click", async () => {
-              const newStatusId = Number(
-                panel.querySelector("#statusSelect").value,
-              );
-              const adminNotes =
-                panel.querySelector("#adminNotesInput")?.value || "";
-              try {
-                // Use store to update order status
-                const success = await ordersStore.updateOrderStatus(
-                  o.id || o.orderId,
-                  newStatusId
-                );
-                
-                if (success) {
-                  showToast("Order status updated!", "success");
-                  draw(); // Re-render the orders list
-                }
-              } catch (err) {
-                showToast(err?.message || "Order update failed.", "error");
-              }
-            });
-        });
-      });
-    }
-
-    draw();
   }
 
   /* ═══════════════════ PRODUCTS ═══════════════════════════════ */
@@ -3518,10 +3224,11 @@ ${
     const currentTab = useAdminStore.getState().activeTab;
     if (currentTab === 'dashboard' || currentTab === 'orders') {
       const content = outlet.querySelector("#adminTabContent");
+      const stores = { ordersStore, productsStore, catalogStore };
       if (content && currentTab === 'dashboard') {
-        renderDashboard(content);
+        renderDashboard(content, stores, setTab);
       } else if (content && currentTab === 'orders') {
-        renderOrders(content);
+        renderOrders(content, stores, showToast);
       }
     }
   });
