@@ -17,8 +17,6 @@ export const ordersStore = createStore(
         filters: {
           status: 'all',
           search: '',
-          dateFrom: '',
-          dateTo: '',
         },
         loading: false,
         error: null,
@@ -33,10 +31,8 @@ export const ordersStore = createStore(
         loadOrders: async (force = false) => {
           const { lastFetch, loading } = get();
           
-          // Skip if already loading
           if (loading) return;
 
-          // Skip if fetched recently (within 30 seconds) unless forced
           const now = Date.now();
           if (!force && lastFetch && (now - lastFetch) < 30000) {
             return;
@@ -45,7 +41,7 @@ export const ordersStore = createStore(
           set({ loading: true, error: null }, false, 'loadOrders/start');
 
           try {
-            const response = await api.orders.getAll();
+            const response = await api.orders.list({ page: 1, pageSize: 100 });
             const orders = normalizeList(response);
             
             set({
@@ -81,35 +77,27 @@ export const ordersStore = createStore(
         /**
          * Update order status
          * @param {number} orderId - Order ID
-         * @param {string} status - New status
+         * @param {number} statusId - New status ID
          */
-        updateOrderStatus: async (orderId, status) => {
-          const { orders, selectedOrder } = get();
+        updateOrderStatus: async (orderId, statusId) => {
+          const { orders } = get();
 
           try {
-            await api.orders.updateStatus(orderId, { status });
+            await api.orders.updateStatus(orderId, statusId);
 
             // Update orders list
             const updatedOrders = orders.map(o =>
               Number(o.id) === Number(orderId)
-                ? { ...o, status }
+                ? { ...o, status_id: statusId, statusId }
                 : o
             );
 
-            // Update selected order if it's the one being updated
-            const updatedSelected = selectedOrder && Number(selectedOrder.id) === Number(orderId)
-              ? { ...selectedOrder, status }
-              : selectedOrder;
-
-            set({
-              orders: updatedOrders,
-              selectedOrder: updatedSelected,
-            }, false, 'updateOrderStatus');
+            set({ orders: updatedOrders }, false, 'updateOrderStatus');
 
             return true;
           } catch (error) {
             set({ error: error.message || 'Failed to update order status' }, false, 'updateOrderStatus/error');
-            return false;
+            throw error;
           }
         },
 
@@ -131,8 +119,6 @@ export const ordersStore = createStore(
             filters: {
               status: 'all',
               search: '',
-              dateFrom: '',
-              dateTo: '',
             },
           }, false, 'resetFilters');
         },
@@ -146,33 +132,31 @@ export const ordersStore = createStore(
           
           return orders.filter(order => {
             // Status filter
-            if (filters.status !== 'all' && order.status !== filters.status) {
-              return false;
-            }
-
-            // Search filter (customer name, order ID)
-            if (filters.search) {
-              const search = filters.search.toLowerCase();
-              const matchesId = String(order.id).includes(search);
-              const matchesCustomer = order.customerName?.toLowerCase().includes(search);
-              const matchesEmail = order.customerEmail?.toLowerCase().includes(search);
-              
-              if (!matchesId && !matchesCustomer && !matchesEmail) {
+            if (filters.status !== 'all') {
+              const statusId = Number(order.status_id || order.statusId || 1);
+              // Map status names to IDs (adjust based on your ORDER_STATUSES)
+              const statusMap = {
+                pending: 1,
+                processing: 2,
+                shipped: 3,
+                delivered: 4,
+                cancelled: 5,
+                refunded: 6,
+              };
+              if (statusMap[filters.status] && statusId !== statusMap[filters.status]) {
                 return false;
               }
             }
 
-            // Date filters
-            if (filters.dateFrom) {
-              const orderDate = new Date(order.createdAt);
-              const fromDate = new Date(filters.dateFrom);
-              if (orderDate < fromDate) return false;
-            }
-
-            if (filters.dateTo) {
-              const orderDate = new Date(order.createdAt);
-              const toDate = new Date(filters.dateTo);
-              if (orderDate > toDate) return false;
+            // Search filter (order number, customer name)
+            if (filters.search) {
+              const search = filters.search.toLowerCase();
+              const matchesOrderNumber = String(order.order_number || order.orderId || '').toLowerCase().includes(search);
+              const matchesCustomer = String(order.customer_name || order.customerName || '').toLowerCase().includes(search);
+              
+              if (!matchesOrderNumber && !matchesCustomer) {
+                return false;
+              }
             }
 
             return true;
@@ -196,8 +180,6 @@ export const ordersStore = createStore(
             filters: {
               status: 'all',
               search: '',
-              dateFrom: '',
-              dateTo: '',
             },
             loading: false,
             error: null,
@@ -208,7 +190,6 @@ export const ordersStore = createStore(
       {
         name: 'orders-storage',
         partialize: (state) => ({
-          // Only persist filters, not the actual orders data
           filters: state.filters,
         }),
       }

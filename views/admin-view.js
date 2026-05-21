@@ -556,28 +556,38 @@ export async function mountAdmin(outlet) {
 `;
 
   /* ─── fetch initial data into stores ─── */
-  await Promise.allSettled([
-    ordersStore.loadOrders().catch(() => {}),
-    productsStore.getState().loadProducts().catch(() => {}),
-    catalogStore.getState().loadCategories().catch(() => {}),
-    catalogStore.getState().loadBrands().catch(() => {}),
-    catalogStore.getState().loadIngredients().catch(() => {}),
-    api.attributeTypes
-      .list()
-      .then((r) => {
-        attrTypesList = normalizeList(r);
-      })
-      .catch(() => {}),
-    api.admin
-      .getNavigation()
-      .then((res) => {
-        const items = res?.items;
-        if (!Array.isArray(items) || !items.length) return;
-        saveMenuConfig(items);
-        menuConfig = items;
-      })
-      .catch(() => {}),
-  ]);
+  console.log('[Admin] Loading initial data...');
+  
+  try {
+    await Promise.allSettled([
+      ordersStore.loadOrders().then(() => console.log('[Admin] Orders loaded:', ordersStore.orders.length)).catch(e => console.error('[Admin] Orders failed:', e)),
+      productsStore.getState().loadProducts().then(() => console.log('[Admin] Products loaded:', productsStore.getState().products.length)).catch(e => console.error('[Admin] Products failed:', e)),
+      catalogStore.getState().loadCategories().then(() => console.log('[Admin] Categories loaded:', catalogStore.getState().categories.length)).catch(e => console.error('[Admin] Categories failed:', e)),
+      catalogStore.getState().loadBrands().then(() => console.log('[Admin] Brands loaded:', catalogStore.getState().brands.length)).catch(e => console.error('[Admin] Brands failed:', e)),
+      catalogStore.getState().loadIngredients().then(() => console.log('[Admin] Ingredients loaded:', catalogStore.getState().ingredients.length)).catch(e => console.error('[Admin] Ingredients failed:', e)),
+      api.attributeTypes
+        .list()
+        .then((r) => {
+          attrTypesList = normalizeList(r);
+          console.log('[Admin] Attribute types loaded:', attrTypesList.length);
+        })
+        .catch((e) => console.error('[Admin] Attribute types failed:', e)),
+      api.admin
+        .getNavigation()
+        .then((res) => {
+          const items = res?.items;
+          if (!Array.isArray(items) || !items.length) return;
+          saveMenuConfig(items);
+          menuConfig = items;
+          console.log('[Admin] Navigation loaded:', items.length);
+        })
+        .catch((e) => console.error('[Admin] Navigation failed:', e)),
+    ]);
+    
+    console.log('[Admin] Initial data loading complete');
+  } catch (error) {
+    console.error('[Admin] Fatal error during data loading:', error);
+  }
 
   /* ─── wire up nav ─── */
   function setTab(key) {
@@ -2116,6 +2126,7 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
       );
       el.querySelectorAll(".edit-cat-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
+          const categories = catalogStore.getState().categories;
           const c = categories.find((x) => String(x.id) === btn.dataset.id);
           if (c) openCatDrawer(c);
         });
@@ -2125,9 +2136,7 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
           if (!confirm(`Delete category "${btn.dataset.name}"?`)) return;
           try {
             await api.categories.delete(btn.dataset.id);
-            categories = categories.filter(
-              (c) => String(c.id) !== btn.dataset.id,
-            );
+            await catalogStore.getState().loadCategories(true); // Force refresh
             showToast("Category deleted.", "success");
             draw();
           } catch {
@@ -3145,12 +3154,29 @@ ${
         });
         menuConfig = cfg;
         saveMenuConfig(cfg);
+        
+        // Sanitize config for API: remove temporary UI properties
+        const sanitizedCfg = JSON.parse(JSON.stringify(cfg, (key, value) => {
+          // Remove temporary properties that can't be serialized
+          if (key === '_pendingFile' || key === 'tempThumbnailUrl') {
+            return undefined;
+          }
+          return value;
+        }));
+        
+        console.log('[Menu Manager] Saving navigation config:', {
+          originalSize: JSON.stringify(cfg).length,
+          sanitizedSize: JSON.stringify(sanitizedCfg).length,
+          itemCount: sanitizedCfg.length
+        });
+        
         try {
-          await api.admin.saveNavigation(cfg);
+          await api.admin.saveNavigation(sanitizedCfg);
           refreshMegaCategoriesFromStorage();
           window.dispatchEvent(new CustomEvent("mega-menu:updated"));
           showToast("Menu saved and synced.", "success");
         } catch (err) {
+          console.error('[Menu Manager] Save failed:', err);
           showToast(
             `Menu save failed: ${err.message || "server unavailable"}`,
             "error",
@@ -3179,26 +3205,8 @@ ${
     draw();
   }
 
-  /* ─── Initialize stores and load data ─── */
+  /* ─── Subscribe to store changes for auto re-render ─── */
   
-  // Load initial data from API into stores
-  (async () => {
-    try {
-      // Load all data in parallel
-      await Promise.all([
-        ordersStore.loadOrders(),
-        productsStore.getState().loadProducts(),
-        catalogStore.getState().loadCategories(),
-        catalogStore.getState().loadBrands(),
-        catalogStore.getState().loadIngredients(),
-      ]);
-    } catch (error) {
-      console.error('Failed to load initial data:', error);
-      toast('Failed to load some data. Please refresh the page.', 'error');
-    }
-  })();
-
-  // Subscribe to store changes for auto re-render
   // When orders change, re-render if we're on dashboard or orders tab
   useOrdersStore.subscribe((state) => {
     const currentTab = useAdminStore.getState().activeTab;

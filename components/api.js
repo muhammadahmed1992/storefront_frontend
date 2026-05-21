@@ -38,6 +38,7 @@ const products = {
 
 const categories = {
   list:   (p)     => CategoriesService.list(p),
+  getAll: (p)     => CategoriesService.getAll(p),
   get:    (id)    => CategoriesService.get(id),
   create: (d)     => CategoriesService.create(d),
   update: (id, d) => CategoriesService.update(id, d),
@@ -46,6 +47,7 @@ const categories = {
 
 const brands = {
   list:   ()      => BrandsService.list(),
+  getAll: ()      => BrandsService.getAll(),
   get:    (id)    => BrandsService.get(id),
   create: (d)     => BrandsService.create(d),
   update: (id, d) => BrandsService.update(id, d),

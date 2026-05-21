@@ -59,8 +59,21 @@ function loadAdminMenuConfig() {
       }));
     }
 
-    // Legacy flat format — use as-is
-    return raw;
+    // Legacy flat format — normalize to ensure required fields exist
+    return raw.map(e => ({
+      ...e,
+      featured: e.featured || { label: `Shop all ${e.label || ''}`, href: e.href || '/products' },
+      groups: (e.groups || []).map(g => ({
+        ...g,
+        links: (g.links || []).map(l => ({
+          label: l.label || '',
+          href: l.href || '/products',
+          thumbnailUrl: l.thumbnailUrl || l.thumbnail_url || l.imageUrl || l.image_url || '',
+          itemCount: l.itemCount ?? l.item_count ?? null,
+          ...l,
+        })),
+      })),
+    }));
   } catch { return null; }
 }
 

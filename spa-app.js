@@ -87,7 +87,7 @@ function buildMegaDropdown() {
               ${esc(cat.label)}
               <span style="font-weight:400;font-size:12px;color:var(--neutral-400);">— ${esc(cat.tagline)}</span>
             </h6>
-            <a href="${cat.featured.href}" class="mega-panel-see-all" data-spa>See all →</a>
+            <a href="${cat.featured?.href || '/products'}" class="mega-panel-see-all" data-spa>See all →</a>
           </div>
 
           <div class="mega-panel-grid">
@@ -116,8 +116,8 @@ function buildMegaDropdown() {
           </div>
 
           <div class="mega-panel-footer">
-            <a href="${cat.featured.href}" class="btn btn-primary btn-sm" data-spa>
-              ${esc(cat.featured.label)} &rarr;
+            <a href="${cat.featured?.href || '/products'}" class="btn btn-primary btn-sm" data-spa>
+              ${esc(cat.featured?.label || `Shop all ${cat.label}`)} &rarr;
             </a>
           </div>
 

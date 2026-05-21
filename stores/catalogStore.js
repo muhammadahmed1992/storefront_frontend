@@ -33,15 +33,21 @@ export const catalogStore = createStore(
        * @param {boolean} force - Force refresh
        */
       loadCategories: async (force = false) => {
+        console.log('[CatalogStore] loadCategories called, force:', force);
         const { lastFetch, loading } = get();
         
-        if (loading.categories) return;
-
-        const now = Date.now();
-        if (!force && lastFetch.categories && (now - lastFetch.categories) < 30000) {
+        if (loading.categories) {
+          console.log('[CatalogStore] Already loading categories, skipping');
           return;
         }
 
+        const now = Date.now();
+        if (!force && lastFetch.categories && (now - lastFetch.categories) < 30000) {
+          console.log('[CatalogStore] Using cached categories (age:', now - lastFetch.categories, 'ms)');
+          return;
+        }
+
+        console.log('[CatalogStore] Fetching categories from API...');
         set((state) => ({
           loading: { ...state.loading, categories: true },
           error: null,
@@ -49,14 +55,19 @@ export const catalogStore = createStore(
 
         try {
           const response = await api.categories.getAll();
+          console.log('[CatalogStore] API response:', response);
           const categories = normalizeList(response);
+          console.log('[CatalogStore] Normalized categories:', categories);
           
           set((state) => ({
             categories,
             loading: { ...state.loading, categories: false },
             lastFetch: { ...state.lastFetch, categories: Date.now() },
           }), false, 'loadCategories/success');
+          
+          console.log('[CatalogStore] Categories loaded successfully:', categories.length);
         } catch (error) {
+          console.error('[CatalogStore] Error loading categories:', error);
           set((state) => ({
             error: error.message || 'Failed to load categories',
             loading: { ...state.loading, categories: false },
@@ -135,15 +146,21 @@ export const catalogStore = createStore(
        * @param {boolean} force - Force refresh
        */
       loadBrands: async (force = false) => {
+        console.log('[CatalogStore] loadBrands called, force:', force);
         const { lastFetch, loading } = get();
         
-        if (loading.brands) return;
-
-        const now = Date.now();
-        if (!force && lastFetch.brands && (now - lastFetch.brands) < 30000) {
+        if (loading.brands) {
+          console.log('[CatalogStore] Already loading brands, skipping');
           return;
         }
 
+        const now = Date.now();
+        if (!force && lastFetch.brands && (now - lastFetch.brands) < 30000) {
+          console.log('[CatalogStore] Using cached brands (age:', now - lastFetch.brands, 'ms)');
+          return;
+        }
+
+        console.log('[CatalogStore] Fetching brands from API...');
         set((state) => ({
           loading: { ...state.loading, brands: true },
           error: null,
@@ -151,14 +168,19 @@ export const catalogStore = createStore(
 
         try {
           const response = await api.brands.getAll();
+          console.log('[CatalogStore] API response:', response);
           const brands = normalizeList(response);
+          console.log('[CatalogStore] Normalized brands:', brands);
           
           set((state) => ({
             brands,
             loading: { ...state.loading, brands: false },
             lastFetch: { ...state.lastFetch, brands: Date.now() },
           }), false, 'loadBrands/success');
+          
+          console.log('[CatalogStore] Brands loaded successfully:', brands.length);
         } catch (error) {
+          console.error('[CatalogStore] Error loading brands:', error);
           set((state) => ({
             error: error.message || 'Failed to load brands',
             loading: { ...state.loading, brands: false },
