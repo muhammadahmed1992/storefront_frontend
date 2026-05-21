@@ -12,6 +12,12 @@ import { mountSignup }       from './views/signup-view.js';
 import { mountSaved }        from './views/saved-view.js';
 import { cartStore }         from './components/api.js';
 import { MEGA_CATEGORIES, hydrateMegaMenuFromApi } from './components/nav-catalog.js';
+import AuthService from './services/auth.service.js';
+import {
+  getAuthUser,
+  canAccessAdmin,
+  displayName,
+} from './utils/auth.js';
 
 /* ── Register all routes ─────────────────────────────────────────── */
 registerView('home',         mountHome);
@@ -25,10 +31,6 @@ registerView('login',        mountLogin);
 registerView('signup',       mountSignup);
 registerView('saved',        mountSaved);
 
-/* ── Auth helpers ────────────────────────────────────────────────── */
-function getAuthUser() {
-  try { return JSON.parse(localStorage.getItem('spa_auth_user') || 'null'); } catch { return null; }
-}
 function esc(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
@@ -138,9 +140,10 @@ function renderHeader() {
   const user = getAuthUser();
 
   /* Auth section: signed-in user dropdown vs sign-in button */
+  const userLabel = esc(displayName(user));
   const authSection = user ? `
     <div class="relative group hdr-action-item" style="cursor:pointer;">
-      <button class="btn btn-default btn-icon" style="border-radius:50%;width:40px;height:40px;" title="${esc(user.name)}">
+      <button class="btn btn-default btn-icon" style="border-radius:50%;width:40px;height:40px;" title="${userLabel}">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none">
           <path d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z" stroke-width="1.5"/>
           <path d="M15 10C15 11.6569 13.6569 13 12 13C10.3431 13 9 11.6569 9 10C9 8.34315 10.3431 7 12 7C13.6569 7 15 8.34315 15 10Z" stroke-width="1.5"/>
@@ -149,17 +152,17 @@ function renderHeader() {
       </button>
       <div class="dropdown right-0 group-hover:d-block d-none hdr-user-dropdown">
         <div class="px-3 py-2 border-bottom">
-          <div class="fw-medium" style="font-size:14px;">${esc(user.name)}</div>
+          <div class="fw-medium" style="font-size:14px;">${userLabel}</div>
           <div class="text-secondary" style="font-size:12px;">${esc(user.email)}</div>
         </div>
+        ${canAccessAdmin(user) ? `
         <a href="/admin" class="dropdown-item d-flex align-items-center gap-2" data-spa style="font-size:14px;">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M20.198 3H3.802C3.05 3 2.68 3 2.42 3.18C2.29 3.27 2.18 3.38 2.11 3.52C1.95 3.79 1.99 4.16 2.06 4.9C2.19 6.13 2.25 6.74 2.58 7.18C2.74 7.4 2.95 7.59 3.18 7.72C3.66 8 4.29 8 5.54 8H18.46C19.71 8 20.34 8 20.82 7.72C21.05 7.59 21.26 7.4 21.42 7.18C21.75 6.74 21.81 6.13 21.94 4.9C22.01 4.16 22.05 3.79 21.89 3.52C21.82 3.38 21.71 3.27 21.58 3.18C21.32 3 20.95 3 20.2 3Z" stroke-width="1.5"/>
-            <path d="M3 8L3 13.04C3 16.79 3 18.67 4.17 19.83C5.34 21 7.23 21 11 21H13C16.77 21 18.66 21 19.83 19.83C21 18.67 21 16.79 21 13.04V8" stroke-width="1.5"/>
-            <path d="M10 11H14" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+            <path d="M2 17l10 5 10-5M2 12l10 5 10-5"/>
           </svg>
-          My Orders
-        </a>
+          Admin dashboard
+        </a>` : ''}
         <a href="/saved" class="dropdown-item d-flex align-items-center gap-2" data-spa style="font-size:14px;">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 20.5C12 20.5 2 14.5 2 8.69C2 5.83 4.11 3.5 7 3.5C8.5 3.5 10 4 12 6C14 4 15.5 3.5 17 3.5C19.89 3.5 22 5.83 22 8.69C22 14.5 12 20.5 12 20.5Z"/>
@@ -340,9 +343,8 @@ function attachHeaderListeners(slot) {
   });
 
   /* Sign out */
-  slot.querySelector('#signOutBtn')?.addEventListener('click', () => {
-    localStorage.removeItem('spa_auth_user');
-    window.dispatchEvent(new CustomEvent('auth:changed'));
+  slot.querySelector('#signOutBtn')?.addEventListener('click', async () => {
+    await AuthService.logout();
     navigate('home');
   });
 
@@ -408,8 +410,19 @@ function updateCartBadge() {
   }
 }
 
+async function restoreAuthSession() {
+  const token = localStorage.getItem('pharma_token');
+  if (!token) return;
+  try {
+    await AuthService.me();
+  } catch {
+    AuthService.clearAuthSession();
+  }
+}
+
 /* ── Bootstrap: sync mega-menu from API, then paint header + router ── */
 (async function bootstrap() {
+  await restoreAuthSession();
   await hydrateMegaMenuFromApi();
   mountHeader();
   window.addEventListener('mega-menu:updated', () => {

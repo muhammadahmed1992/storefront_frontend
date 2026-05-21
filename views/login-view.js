@@ -1,21 +1,19 @@
 import { navigate } from '../components/spa-router.js';
-
-function getUser() {
-  try { return JSON.parse(localStorage.getItem('spa_auth_user') || 'null'); } catch { return null; }
-}
-function getUsers() {
-  try { return JSON.parse(localStorage.getItem('spa_users') || '[]'); } catch { return []; }
-}
+import AuthService from '../services/auth.service.js';
+import { getAuthUser, canAccessAdmin } from '../utils/auth.js';
 
 export function mountLogin(outlet) {
-  if (getUser()) { navigate('home'); return; }
+  const existing = getAuthUser();
+  if (existing) {
+    navigate(canAccessAdmin(existing) ? 'admin' : 'home');
+    return;
+  }
 
   outlet.innerHTML = `
 <section class="py-16 bg-secondary" style="min-height:80vh;display:flex;align-items:center;">
   <div class="container">
     <div class="card shadow-lg mx-auto" style="max-width:440px;padding:2.5rem 2rem;">
 
-      <!-- Brand mark -->
       <div class="text-center mb-6">
         <a href="/" data-spa class="d-inline-flex align-items-center gap-2 text-decoration-none mb-4">
           <div style="width:44px;height:44px;background:var(--primary-500);border-radius:10px;display:flex;align-items:center;justify-content:center;">
@@ -26,13 +24,11 @@ export function mountLogin(outlet) {
           <span style="font-size:22px;font-weight:700;" class="text-neutral-1000">Store<span class="text-primary">Front</span></span>
         </a>
         <h4 class="mb-1" style="font-size:1.35rem;font-weight:700;">Welcome back</h4>
-        <p class="text-secondary" style="font-size:14px;">Sign in to continue shopping</p>
+        <p class="text-secondary" style="font-size:14px;">Sign in to continue shopping or manage your store</p>
       </div>
 
-      <!-- Error box -->
       <div id="loginError" class="d-none mb-4" style="background:#fff2f2;border:1px solid #fca5a5;color:#b91c1c;border-radius:8px;padding:10px 14px;font-size:14px;"></div>
 
-      <!-- Form -->
       <form id="loginForm" novalidate>
         <div class="mb-4">
           <label class="form-label fw-medium" style="font-size:14px;">Email address</label>
@@ -46,7 +42,7 @@ export function mountLogin(outlet) {
               autocomplete="current-password" style="height:44px;padding-right:42px;" />
             <button type="button" id="togglePwd" class="btn" title="Show/hide"
               style="position:absolute;right:0;top:0;bottom:0;width:42px;background:none;border:none;color:var(--neutral-400);padding:0;display:flex;align-items:center;justify-content:center;">
-              <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M2 12C2 12 5 5 12 5s10 7 10 7-3 7-10 7S2 12 2 12Z"/>
                 <circle cx="12" cy="12" r="3"/>
               </svg>
@@ -75,10 +71,10 @@ export function mountLogin(outlet) {
   </div>
 </section>`;
 
-  /* ── Interactions ─────────────────────────────────────────────── */
-  const form    = outlet.querySelector('#loginForm');
-  const errBox  = outlet.querySelector('#loginError');
-  const pwdIn   = outlet.querySelector('#loginPassword');
+  const form = outlet.querySelector('#loginForm');
+  const errBox = outlet.querySelector('#loginError');
+  const pwdIn = outlet.querySelector('#loginPassword');
+  const loginBtn = outlet.querySelector('#loginBtn');
   const toggleB = outlet.querySelector('#togglePwd');
 
   toggleB.addEventListener('click', () => {
@@ -87,22 +83,46 @@ export function mountLogin(outlet) {
     toggleB.querySelector('svg').style.color = show ? 'var(--primary-500)' : '';
   });
 
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     errBox.classList.add('d-none');
 
     const email = outlet.querySelector('#loginEmail').value.trim();
-    const pwd   = pwdIn.value;
+    const pwd = pwdIn.value;
 
-    if (!email || !pwd) { showErr('Please fill in all fields.'); return; }
+    if (!email || !pwd) {
+      showErr('Please fill in all fields.');
+      return;
+    }
 
-    const users = getUsers();
-    const found = users.find(u => u.email.toLowerCase() === email.toLowerCase() && u.password === pwd);
-    if (!found) { showErr('Incorrect email or password.'); return; }
+    loginBtn.disabled = true;
+    loginBtn.textContent = 'Signing in…';
 
-    localStorage.setItem('spa_auth_user', JSON.stringify({ name: found.name, email: found.email }));
-    window.dispatchEvent(new CustomEvent('auth:changed'));
-    navigate('home');
+    try {
+      const { user } = await AuthService.login(email, pwd);
+      let target = canAccessAdmin(user) ? 'admin' : 'home';
+      try {
+        const redirect = sessionStorage.getItem('auth:redirect');
+        if (redirect) {
+          sessionStorage.removeItem('auth:redirect');
+          if (redirect.startsWith('/admin') && canAccessAdmin(user)) {
+            history.replaceState({}, '', redirect);
+            target = 'admin';
+          } else if (!redirect.startsWith('/admin')) {
+            history.replaceState({}, '', redirect);
+            target = 'home';
+          }
+        }
+      } catch {
+        /* ignore */
+      }
+      navigate(target);
+    } catch (err) {
+      showErr(err?.message || 'Incorrect email or password.');
+    } finally {
+      loginBtn.disabled = false;
+      loginBtn.textContent = 'Sign in';
+    }
   });
 
   function showErr(msg) {

@@ -21,6 +21,7 @@ export { default as IngredientsService }   from './ingredients.service.js';
 export { default as AttributeTypesService } from './attribute-types.service.js';
 export { default as AdminService }         from './admin.service.js';
 export { default as UploadsService }       from './uploads.service.js';
+export { default as AuthService }          from './auth.service.js';
 
 import ProductsService      from './products.service.js';
 import CategoriesService    from './categories.service.js';
@@ -31,6 +32,7 @@ import IngredientsService   from './ingredients.service.js';
 import AttributeTypesService from './attribute-types.service.js';
 import AdminService         from './admin.service.js';
 import UploadsService       from './uploads.service.js';
+import AuthService          from './auth.service.js';
 import { BASE_URL }         from './http.js';
 
 /** Unified API object — mirrors the shape of the legacy components/api.js */
@@ -44,5 +46,6 @@ export const api = {
   attributeTypes: AttributeTypesService,
   admin:          AdminService,
   uploads:        UploadsService,
+  auth:           AuthService,
   BASE_URL,
 };

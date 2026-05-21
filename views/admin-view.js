@@ -4,6 +4,7 @@
  */
 import { api } from "../components/api.js";
 import { navigate } from "../components/spa-router.js";
+import { getAuthUser, canAccessAdmin } from "../utils/auth.js";
 import { refreshMegaCategoriesFromStorage } from "../components/nav-catalog.js";
 import "../components/thumbnail.js";
 
@@ -158,6 +159,26 @@ function buildBrandIdempotencyKey({
 ═══════════════════════════════════════════════════════════════ */
 export async function mountAdmin(outlet) {
   document.title = "Admin — PharmaCeris";
+
+  const user = getAuthUser();
+  if (!user) {
+    try {
+      sessionStorage.setItem("auth:redirect", "/admin");
+    } catch {
+      /* ignore */
+    }
+    navigate("login");
+    return;
+  }
+  if (!canAccessAdmin(user)) {
+    outlet.innerHTML = `
+      <section class="py-16 text-center">
+        <h4>Access denied</h4>
+        <p class="text-secondary">This area is for store administrators only.</p>
+        <a href="/" data-spa class="btn btn-primary mt-3">Back to shop</a>
+      </section>`;
+    return;
+  }
 
   /* ─── Initialize Zustand stores ─── */
   // useXStore = API wrapper (getState/subscribe). Do NOT assign useXStore.getState()
@@ -2500,21 +2521,34 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
 
     // Build working config: merge saved config with DB brands
     function buildCfg() {
+      console.log('[buildCfg] Starting...');
       const saved = JSON.parse(JSON.stringify(loadMenuConfig() || []));
+      console.log('[buildCfg] Loaded saved config:', saved.length, 'items');
       const categories = catalogStore.getState().categories;
       const brands = catalogStore.getState().brands;
+      console.log('[buildCfg] DB has', brands.length, 'brands');
+      const brandIds = new Set(brands.map((b) => b.id));
       const catImageById = new Map(
         (categories || []).map((c) => [
           Number(c.id),
           c?.thumbnailUrl || c?.imageUrl || c?.image_url || "",
         ]),
       );
+
+      // Strip out any saved entries that don't have a brand_id or whose brand
+      // no longer exists in the DB (prevents ghost/garbage entries)
+      const validSaved = saved.filter(
+        (e) => e.brand_id !== undefined && brandIds.has(e.brand_id),
+      );
+      console.log('[buildCfg] After filtering:', validSaved.length, 'valid items');
+
       brands.forEach((brand) => {
         const brandSlug =
           brand.slug || brand.name.toLowerCase().replace(/\s+/g, "-");
         const brandThumb = brand.logoUrl || brand.logo_url || "";
-        if (!saved.find((c) => c.brand_id === brand.id)) {
-          saved.push({
+        if (!validSaved.find((c) => c.brand_id === brand.id)) {
+          console.log('[buildCfg] Adding new brand:', brand.id, brand.name);
+          validSaved.push({
             brand_id: brand.id,
             brand_slug: brandSlug,
             label: brand.name,
@@ -2530,7 +2564,8 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
             groups: [],
           });
         } else {
-          const entry = saved.find((c) => c.brand_id === brand.id);
+          const entry = validSaved.find((c) => c.brand_id === brand.id);
+          console.log('[buildCfg] Updating existing brand:', brand.id, brand.name, 'show_in_nav=', entry.show_in_nav);
           if (!entry.label) entry.label = brand.name;
           if (!entry.brand_slug) entry.brand_slug = brandSlug;
           if (!entry.thumbnailUrl) entry.thumbnailUrl = brandThumb;
@@ -2543,7 +2578,12 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
           });
         }
       });
-      return saved.sort((a, b) => (a.nav_order ?? 999) - (b.nav_order ?? 999));
+      const result = validSaved.sort((a, b) => (a.nav_order ?? 999) - (b.nav_order ?? 999));
+      console.log('[buildCfg] Final config:', result.length, 'items');
+      result.forEach((item, i) => {
+        console.log(`  [${i}] brand_id=${item.brand_id}, label="${item.label}", show_in_nav=${item.show_in_nav}, nav_order=${item.nav_order}`);
+      });
+      return result;
     }
 
     let cfg = buildCfg();
@@ -3155,6 +3195,8 @@ ${
         menuConfig = cfg;
         saveMenuConfig(cfg);
         
+        console.log('[Menu Manager] cfg before sanitization:', JSON.stringify(cfg, null, 2));
+        
         // Sanitize config for API: remove temporary UI properties
         const sanitizedCfg = JSON.parse(JSON.stringify(cfg, (key, value) => {
           // Remove temporary properties that can't be serialized
@@ -3164,10 +3206,14 @@ ${
           return value;
         }));
         
+        console.log('[Menu Manager] sanitizedCfg after sanitization:', JSON.stringify(sanitizedCfg, null, 2));
+        
         console.log('[Menu Manager] Saving navigation config:', {
           originalSize: JSON.stringify(cfg).length,
           sanitizedSize: JSON.stringify(sanitizedCfg).length,
-          itemCount: sanitizedCfg.length
+          itemCount: sanitizedCfg.length,
+          cfg: cfg,
+          sanitizedCfg: sanitizedCfg
         });
         
         try {

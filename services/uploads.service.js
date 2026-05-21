@@ -2,7 +2,7 @@
  * services/uploads.service.js
  * Upload image files and return stored relative path.
  */
-import { BASE_URL } from './http.js';
+import http, { BASE_URL } from './http.js';
 
 const CANDIDATE_ENDPOINTS = [
   '/api/uploads/image',
@@ -10,11 +10,6 @@ const CANDIDATE_ENDPOINTS = [
   '/api/uploads',
   '/api/upload',
 ];
-
-function getAuthHeader() {
-  const token = localStorage.getItem('pharma_token');
-  return token ? { Authorization: `Bearer ${token}` } : {};
-}
 
 function pickPath(payload) {
   const candidates = [
@@ -50,19 +45,9 @@ const UploadsService = {
 
     for (const endpoint of CANDIDATE_ENDPOINTS) {
       try {
-        const res = await fetch(`${BASE_URL}${endpoint}`, {
-          method: 'POST',
-          headers: { ...getAuthHeader() },
-          body,
+        const payload = await http.post(endpoint, body, {
+          headers: { 'Content-Type': 'multipart/form-data' },
         });
-
-        if (!res.ok) {
-          const text = await res.text();
-          throw new Error(text || `Upload failed (${res.status})`);
-        }
-
-        const json = await res.json().catch(() => ({}));
-        const payload = json?.data ?? json;
         const relativePath = pickPath(payload);
         if (!relativePath) throw new Error('Upload succeeded but no file path returned.');
 
@@ -82,23 +67,9 @@ const UploadsService = {
     const path = String(relativePath || '').trim();
     if (!path) return { deleted: false, relativePath: '' };
 
-    const endpoint = '/api/uploads/image';
-    const res = await fetch(`${BASE_URL}${endpoint}`, {
-      method: 'DELETE',
-      headers: {
-        'Content-Type': 'application/json',
-        ...getAuthHeader(),
-      },
-      body: JSON.stringify({ relativePath: path }),
-    });
-
-    if (!res.ok) {
-      const text = await res.text();
-      throw new Error(text || `Delete failed (${res.status})`);
-    }
-
-    const json = await res.json().catch(() => ({}));
-    const payload = json?.data ?? json ?? {};
+    const payload = (await http.delete('/api/uploads/image', {
+      data: { relativePath: path },
+    })) ?? {};
     return {
       deleted: !!payload?.deleted,
       relativePath: payload?.relativePath || path,

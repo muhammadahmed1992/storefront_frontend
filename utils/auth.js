@@ -1,0 +1,78 @@
+/**
+ * Client-side auth session (JWT + user profile from API).
+ */
+
+const AUTH_USER_KEY = 'spa_auth_user';
+const TOKEN_KEY = 'pharma_token';
+
+export const ROLES = {
+  CUSTOMER: 'customer',
+  TENANT_ADMIN: 'tenant_admin',
+  SUPER_ADMIN: 'super_admin',
+};
+
+export function getAuthToken() {
+  return localStorage.getItem(TOKEN_KEY) || '';
+}
+
+export function getAuthUser() {
+  try {
+    return JSON.parse(localStorage.getItem(AUTH_USER_KEY) || 'null');
+  } catch {
+    return null;
+  }
+}
+
+export function displayName(user) {
+  if (!user) return '';
+  const parts = [user.firstName, user.lastName].filter(Boolean);
+  if (parts.length) return parts.join(' ');
+  return user.name || user.email || '';
+}
+
+export function setAuthSession({ token, user }) {
+  if (token) localStorage.setItem(TOKEN_KEY, token);
+  const normalized = normalizeUser(user);
+  localStorage.setItem(AUTH_USER_KEY, JSON.stringify(normalized));
+  window.dispatchEvent(new CustomEvent('auth:changed', { detail: { user: normalized } }));
+  return normalized;
+}
+
+export function clearAuthSession() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(AUTH_USER_KEY);
+  window.dispatchEvent(new CustomEvent('auth:changed', { detail: { user: null } }));
+}
+
+export function isTenantAdmin(user = getAuthUser()) {
+  if (!user) return false;
+  return (
+    user.role === ROLES.TENANT_ADMIN || user.role === ROLES.SUPER_ADMIN
+  );
+}
+
+export function canAccessAdmin(user = getAuthUser()) {
+  return isTenantAdmin(user);
+}
+
+export function normalizeUser(raw) {
+  if (!raw) return null;
+  const role = raw.role || raw.roleName || ROLES.CUSTOMER;
+  const name = displayName({
+    firstName: raw.firstName ?? raw.first_name,
+    lastName: raw.lastName ?? raw.last_name,
+    name: raw.name,
+    email: raw.email,
+  });
+  return {
+    id: raw.id,
+    email: raw.email,
+    firstName: raw.firstName ?? raw.first_name ?? null,
+    lastName: raw.lastName ?? raw.last_name ?? null,
+    name,
+    role,
+    roleId: raw.roleId ?? raw.role_id,
+    tenantId: raw.tenantId ?? raw.tenant_id ?? null,
+    isPlatformAdmin: !!(raw.isPlatformAdmin ?? raw.is_platform_admin),
+  };
+}

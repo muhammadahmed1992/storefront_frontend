@@ -95,15 +95,29 @@ export function refreshMegaCategoriesFromStorage() {
  * then rebuild MEGA_CATEGORIES. Safe to call on startup — fails quietly offline.
  */
 export async function hydrateMegaMenuFromApi() {
+  console.log('[hydrateMegaMenuFromApi] Fetching navigation from API...');
   try {
     const { default: AdminService } = await import('../services/admin.service.js');
     const remote = await AdminService.getNavigation();
     const items = remote?.items;
+    console.log('[hydrateMegaMenuFromApi] API returned:', items ? items.length : 'null', 'items');
     if (Array.isArray(items) && items.length > 0) {
+      items.forEach((item, i) => {
+        console.log(`  [${i}] brand_id=${item.brand_id}, label="${item.label}", show_in_nav=${item.show_in_nav}, nav_order=${item.nav_order}`);
+      });
       adminMenuMemory = items;
+      // Also persist to localStorage so admin panel buildCfg() sees the latest
+      try {
+        localStorage.setItem(ADMIN_NAV_STORAGE_KEY, JSON.stringify(items));
+        console.log('[hydrateMegaMenuFromApi] Wrote to localStorage');
+      } catch (err) {
+        console.error('[hydrateMegaMenuFromApi] localStorage write failed:', err);
+      }
+    } else {
+      console.log('[hydrateMegaMenuFromApi] No items to save');
     }
-  } catch {
-    /* endpoint unavailable — keep current in-memory menu */
+  } catch (err) {
+    console.error('[hydrateMegaMenuFromApi] API fetch failed:', err);
   }
   refreshMegaCategoriesFromStorage();
 }

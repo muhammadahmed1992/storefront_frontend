@@ -1,21 +1,18 @@
 import { navigate } from '../components/spa-router.js';
-
-function getUser() {
-  try { return JSON.parse(localStorage.getItem('spa_auth_user') || 'null'); } catch { return null; }
-}
-function getUsers() {
-  try { return JSON.parse(localStorage.getItem('spa_users') || '[]'); } catch { return []; }
-}
+import AuthService from '../services/auth.service.js';
+import { getAuthUser } from '../utils/auth.js';
 
 export function mountSignup(outlet) {
-  if (getUser()) { navigate('home'); return; }
+  if (getAuthUser()) {
+    navigate('home');
+    return;
+  }
 
   outlet.innerHTML = `
 <section class="py-16 bg-secondary" style="min-height:80vh;display:flex;align-items:center;">
   <div class="container">
     <div class="card shadow-lg mx-auto" style="max-width:460px;padding:2.5rem 2rem;">
 
-      <!-- Brand mark -->
       <div class="text-center mb-6">
         <a href="/" data-spa class="d-inline-flex align-items-center gap-2 text-decoration-none mb-4">
           <div style="width:44px;height:44px;background:var(--primary-500);border-radius:10px;display:flex;align-items:center;justify-content:center;">
@@ -26,13 +23,11 @@ export function mountSignup(outlet) {
           <span style="font-size:22px;font-weight:700;" class="text-neutral-1000">Store<span class="text-primary">Front</span></span>
         </a>
         <h4 class="mb-1" style="font-size:1.35rem;font-weight:700;">Create your account</h4>
-        <p class="text-secondary" style="font-size:14px;">Join thousands of happy shoppers</p>
+        <p class="text-secondary" style="font-size:14px;">Customer accounts — shop and track orders</p>
       </div>
 
-      <!-- Error / Success -->
       <div id="signupError" class="d-none mb-4" style="background:#fff2f2;border:1px solid #fca5a5;color:#b91c1c;border-radius:8px;padding:10px 14px;font-size:14px;"></div>
 
-      <!-- Form -->
       <form id="signupForm" novalidate>
         <div class="mb-4">
           <label class="form-label fw-medium" style="font-size:14px;">Full name</label>
@@ -64,7 +59,6 @@ export function mountSignup(outlet) {
             autocomplete="new-password" style="height:44px;" />
         </div>
 
-        <!-- Password strength bar -->
         <div class="mb-5" id="strengthWrap" style="display:none;">
           <div style="height:4px;border-radius:999px;background:var(--neutral-100,#f3f4f6);overflow:hidden;">
             <div id="strengthBar" style="height:100%;width:0%;border-radius:999px;transition:width .3s,background .3s;"></div>
@@ -91,14 +85,14 @@ export function mountSignup(outlet) {
   </div>
 </section>`;
 
-  /* ── Interactions ─────────────────────────────────────────────── */
-  const form     = outlet.querySelector('#signupForm');
-  const errBox   = outlet.querySelector('#signupError');
-  const pwdIn    = outlet.querySelector('#signupPassword');
-  const toggleB  = outlet.querySelector('#togglePwd');
-  const strBar   = outlet.querySelector('#strengthBar');
+  const form = outlet.querySelector('#signupForm');
+  const errBox = outlet.querySelector('#signupError');
+  const pwdIn = outlet.querySelector('#signupPassword');
+  const signupBtn = outlet.querySelector('#signupBtn');
+  const toggleB = outlet.querySelector('#togglePwd');
+  const strBar = outlet.querySelector('#strengthBar');
   const strLabel = outlet.querySelector('#strengthLabel');
-  const strWrap  = outlet.querySelector('#strengthWrap');
+  const strWrap = outlet.querySelector('#strengthWrap');
 
   toggleB.addEventListener('click', () => {
     const show = pwdIn.type === 'password';
@@ -108,14 +102,17 @@ export function mountSignup(outlet) {
 
   pwdIn.addEventListener('input', () => {
     const v = pwdIn.value;
-    if (!v) { strWrap.style.display = 'none'; return; }
+    if (!v) {
+      strWrap.style.display = 'none';
+      return;
+    }
     strWrap.style.display = 'block';
     const score = calcStrength(v);
     const levels = [
       { w: '25%', c: '#ef4444', l: 'Weak' },
       { w: '50%', c: '#f97316', l: 'Fair' },
       { w: '75%', c: '#eab308', l: 'Good' },
-      { w: '100%',c: '#22c55e', l: 'Strong' },
+      { w: '100%', c: '#22c55e', l: 'Strong' },
     ];
     const lvl = levels[Math.min(score, 3)];
     strBar.style.width = lvl.w;
@@ -124,30 +121,49 @@ export function mountSignup(outlet) {
     strLabel.style.color = lvl.c;
   });
 
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     errBox.classList.add('d-none');
 
-    const name    = outlet.querySelector('#signupName').value.trim();
-    const email   = outlet.querySelector('#signupEmail').value.trim();
-    const pwd     = pwdIn.value;
+    const fullName = outlet.querySelector('#signupName').value.trim();
+    const email = outlet.querySelector('#signupEmail').value.trim();
+    const pwd = pwdIn.value;
     const confirm = outlet.querySelector('#signupConfirm').value;
 
-    if (!name)               { showErr('Please enter your full name.'); return; }
-    if (!email || !email.includes('@')) { showErr('Please enter a valid email address.'); return; }
-    if (pwd.length < 6)      { showErr('Password must be at least 6 characters.'); return; }
-    if (pwd !== confirm)     { showErr('Passwords do not match.'); return; }
-
-    const users = getUsers();
-    if (users.find(u => u.email.toLowerCase() === email.toLowerCase())) {
-      showErr('An account with this email already exists.'); return;
+    if (!fullName) {
+      showErr('Please enter your full name.');
+      return;
+    }
+    if (!email || !email.includes('@')) {
+      showErr('Please enter a valid email address.');
+      return;
+    }
+    if (pwd.length < 6) {
+      showErr('Password must be at least 6 characters.');
+      return;
+    }
+    if (pwd !== confirm) {
+      showErr('Passwords do not match.');
+      return;
     }
 
-    users.push({ name, email, password: pwd, createdAt: new Date().toISOString() });
-    localStorage.setItem('spa_users', JSON.stringify(users));
-    localStorage.setItem('spa_auth_user', JSON.stringify({ name, email }));
-    window.dispatchEvent(new CustomEvent('auth:changed'));
-    navigate('home');
+    const nameParts = fullName.split(/\s+/);
+    const firstName = nameParts[0] || fullName;
+    const lastName = nameParts.slice(1).join(' ') || undefined;
+
+    signupBtn.disabled = true;
+    signupBtn.textContent = 'Creating account…';
+
+    try {
+      await AuthService.register({ email, password: pwd, firstName, lastName });
+      await AuthService.login(email, pwd);
+      navigate('home');
+    } catch (err) {
+      showErr(err?.message || 'Registration failed.');
+    } finally {
+      signupBtn.disabled = false;
+      signupBtn.textContent = 'Create account';
+    }
   });
 
   function showErr(msg) {

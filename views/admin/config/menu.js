@@ -11,19 +11,31 @@ import {
 let inMemoryMenuConfig = null;
 
 export function loadMenuConfig() {
-  if (inMemoryMenuConfig) return inMemoryMenuConfig;
+  // Always read from localStorage so we pick up data written by hydrateMegaMenuFromApi
   try {
     const raw = localStorage.getItem(ADMIN_NAV_STORAGE_KEY);
-    if (!raw) return null;
+    console.log('[loadMenuConfig] localStorage raw:', raw ? raw.substring(0, 200) : 'null');
+    if (!raw) return inMemoryMenuConfig || null;
     const parsed = JSON.parse(raw);
+    console.log('[loadMenuConfig] Parsed config:', parsed.length, 'items');
+    parsed.forEach((item, i) => {
+      console.log(`  [${i}] brand_id=${item.brand_id}, label="${item.label}", show_in_nav=${item.show_in_nav}, nav_order=${item.nav_order}`);
+    });
     inMemoryMenuConfig = parsed;
     return parsed;
-  } catch {
-    return null;
+  } catch (err) {
+    console.error('[loadMenuConfig] Parse error:', err);
+    return inMemoryMenuConfig || null;
   }
 }
 
 export function saveMenuConfig(cfg) {
+  console.log('[saveMenuConfig] Saving config:', cfg ? cfg.length : 'null', 'items');
+  if (cfg) {
+    cfg.forEach((item, i) => {
+      console.log(`  [${i}] brand_id=${item.brand_id}, label="${item.label}", show_in_nav=${item.show_in_nav}, nav_order=${item.nav_order}`);
+    });
+  }
   inMemoryMenuConfig = cfg;
   try {
     localStorage.setItem(ADMIN_NAV_STORAGE_KEY, JSON.stringify(cfg));
@@ -34,50 +46,5 @@ export function saveMenuConfig(cfg) {
 }
 
 export function getDefaultMenuConfig() {
-  return [
-    {
-      id: 1,
-      label: "Skin Care",
-      icon: "🧴",
-      tagline: "Cleansers, Serums & Moisturizers",
-      order: 1,
-      featured: { label: "Shop All Skin Care", href: "/skin-care" },
-      groups: [
-        {
-          title: "By Concern",
-          links: [
-            { label: "Acne & Blemishes", href: "/skin-care/acne", itemCount: 24 },
-            { label: "Anti-Aging", href: "/skin-care/anti-aging", itemCount: 18 },
-            { label: "Hydration", href: "/skin-care/hydration", itemCount: 32 },
-          ],
-        },
-        {
-          title: "By Product Type",
-          links: [
-            { label: "Cleansers", href: "/skin-care/cleansers", itemCount: 15 },
-            { label: "Serums", href: "/skin-care/serums", itemCount: 22 },
-            { label: "Moisturizers", href: "/skin-care/moisturizers", itemCount: 28 },
-          ],
-        },
-      ],
-    },
-    {
-      id: 2,
-      label: "Hair Care",
-      icon: "💇",
-      tagline: "Shampoos, Conditioners & Treatments",
-      order: 2,
-      featured: { label: "Shop All Hair Care", href: "/hair-care" },
-      groups: [
-        {
-          title: "By Concern",
-          links: [
-            { label: "Hair Loss", href: "/hair-care/hair-loss", itemCount: 16 },
-            { label: "Dandruff", href: "/hair-care/dandruff", itemCount: 12 },
-            { label: "Dry Hair", href: "/hair-care/dry-hair", itemCount: 20 },
-          ],
-        },
-      ],
-    },
-  ];
+  return [];
 }

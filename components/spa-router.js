@@ -331,6 +331,23 @@ export async function renderCurrent() {
   if (!outlet) return;
 
   const { view, params } = parseRoute();
+
+  if (view === 'admin') {
+    const { canAccessAdmin, getAuthUser } = await import('../utils/auth.js');
+    const user = getAuthUser();
+    if (!user) {
+      try {
+        sessionStorage.setItem('auth:redirect', '/admin');
+      } catch {
+        /* ignore */
+      }
+      return navigate('login');
+    }
+    if (!canAccessAdmin(user)) {
+      return navigate('home');
+    }
+  }
+
   const handler = _views[view] || _views.home;
   persistCurrentRoute();
   window.scrollTo(0, 0);

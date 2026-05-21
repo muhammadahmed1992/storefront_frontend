@@ -46,12 +46,19 @@ const http = axios.create({
   baseURL: BASE_URL,
   timeout: 15_000,
   headers: { 'Content-Type': 'application/json' },
+  withCredentials: true,
 });
 
-// ── request interceptor — attach JWT if present ───────────────────────────────
+function tenantDomainHeader() {
+  const host = window.location.hostname || 'localhost';
+  return host.split(':')[0].toLowerCase();
+}
+
+// ── request interceptor — JWT + tenant domain ─────────────────────────────────
 http.interceptors.request.use(config => {
   const token = localStorage.getItem('pharma_token');
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  config.headers['x-tenant-domain'] = tenantDomainHeader();
   return config;
 });
 
@@ -67,7 +74,15 @@ http.interceptors.response.use(
   error => {
     if (error.response) {
       const { status, data } = error.response;
-      const messages = data?.meta?.messages ?? [data?.message ?? 'An error occurred'];
+      const validation = data?.meta?.validationObject;
+      const messages = Array.isArray(validation) && validation.length
+        ? validation
+        : data?.meta?.messages ?? [data?.message ?? 'An error occurred'];
+      if (status === 401 && localStorage.getItem('pharma_token')) {
+        localStorage.removeItem('pharma_token');
+        localStorage.removeItem('spa_auth_user');
+        window.dispatchEvent(new CustomEvent('auth:changed', { detail: { user: null } }));
+      }
       throw new ApiError(messages[0], status, messages, data);
     }
 

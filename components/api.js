@@ -19,6 +19,7 @@ import IngredientsService    from '../services/ingredients.service.js';
 import AttributeTypesService from '../services/attribute-types.service.js';
 import AdminService          from '../services/admin.service.js';
 import UploadsService        from '../services/uploads.service.js';
+import AuthService           from '../services/auth.service.js';
 import { BASE_URL }          from '../services/http.js';
 
 /* ── Legacy-shaped objects so old call-sites keep working ─────────────────── */
@@ -100,8 +101,15 @@ const uploads = {
   deleteImage: (relativePath) => UploadsService.deleteImage(relativePath),
 };
 
+const auth = {
+  login: (email, password) => AuthService.login(email, password),
+  register: (d) => AuthService.register(d),
+  me: () => AuthService.me(),
+  logout: () => AuthService.logout(),
+};
+
 export const api = {
-  products, categories, brands, orders, users, ingredients, attributeTypes, admin, uploads,
+  products, categories, brands, orders, users, ingredients, attributeTypes, admin, uploads, auth,
   BASE_URL,
 };
 
