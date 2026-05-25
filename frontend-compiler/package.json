@@ -1,0 +1,25 @@
+{
+  "name": "frontend-compiler",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "@lit-labs/ssr": "^4.1.0",
+    "lit": "^3.3.3",
+    "tsx": "^4.22.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.12.4",
+    "nodemon": "^3.1.14",
+    "typescript": "^6.0.3"
+  }
+}
