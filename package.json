@@ -1,0 +1,21 @@
+{
+  "name": "storefront_frontend",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "admin-panel",
+    "frontend-compiler"
+  ],
+  "dependencies": {
+    "lit": "^3.3.3"
+  }
+}

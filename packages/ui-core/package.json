@@ -1,0 +1,12 @@
+{
+  "name": "ui-core",
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "lit": "^3.3.3"
+  },
+  "exports": {
+    "./base-element": "./src/base-element.ts",
+    "./component-registry": "./src/component-registry.ts"
+  }
+}

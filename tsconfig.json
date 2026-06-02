@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "ignoreDeprecations": "6.0",
+    "paths": {
+      "@ui-core/*": ["packages/ui-core/src/*"]
+    }
+  }
+}
