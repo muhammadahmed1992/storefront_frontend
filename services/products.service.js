@@ -16,11 +16,7 @@ const ProductsService = {
     const params = { isActive: true, page: 1, pageSize: 24, ...filter };
     // strip falsy keys so the query-string stays clean
     Object.keys(params).forEach(k => (params[k] == null || params[k] === '') && delete params[k]);
-    console.log('[ProductsService.list] Calling API with params:', params);
-    return http.get('/api/products', { params }).then(response => {
-      console.log('[ProductsService.list] API response:', response);
-      return response;
-    });
+    return http.get('/api/products', { params });
   },
 
   /**

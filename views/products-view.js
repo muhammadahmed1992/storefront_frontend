@@ -83,7 +83,6 @@ export async function mountProducts(outlet, params) {
       );
       if (brandMatch) {
         brandId = brandMatch.id;
-        console.log('[products-view] Resolved brand:', brandSlug, '→', brandId);
       }
     }
 
@@ -95,7 +94,6 @@ export async function mountProducts(outlet, params) {
       );
       if (categoryMatch) {
         categoryId = categoryMatch.id;
-        console.log('[products-view] Resolved category:', category, '→', categoryId);
       }
     }
   } catch (err) {
@@ -224,17 +222,17 @@ export async function mountProducts(outlet, params) {
   /* ── Fetch products ──────────────────────────────────────────── */
   let allProducts = [];
   try {
-    console.log('[products-view] Fetching products with filters:', { pageSize: 100, search, categoryId: category, brand });
-    const res = await api.products.list({ pageSize: 100, search, categoryId: category });
-    console.log('[products-view] API response:', res);
-    console.log('[products-view] Response type:', typeof res, 'isArray:', Array.isArray(res));
+    const res = await api.products.list({ 
+      pageSize: 100, 
+      search, 
+      categoryId, 
+      brandId 
+    });
     
     // Try multiple extraction paths for API response structure
     allProducts = res?.data?.items || res?.items || res?.data || res || [];
-    console.log('[products-view] Extracted products:', allProducts?.length, 'items');
     
     if (!Array.isArray(allProducts) || allProducts.length === 0) {
-      console.warn('[products-view] No products found or invalid format');
       throw new Error('empty');
     }
     
@@ -244,9 +242,10 @@ export async function mountProducts(outlet, params) {
       mrp: p.minMrp ?? p.mrp ?? null,
       showMrp: p.showMrp ?? p.show_mrp ?? false,
       discountEnabled: p.discountEnabled ?? p.discount_enabled ?? false,
-      image: p.primaryImage || p.image || '', slug: p.slug || String(p.id), rating: p.rating || 4.5,
+      image: p.primaryImage || p.image || '', 
+      slug: p.slug || String(p.id), 
+      rating: p.rating || 4.5,
     }));
-    console.log('[products-view] Mapped products:', allProducts.length, 'items');
   } catch (err) {
     console.error('[products-view] Error fetching products:', err);
     allProducts = [];
@@ -257,12 +256,12 @@ export async function mountProducts(outlet, params) {
   let currentMinPrice = 0, currentMaxPrice = 9999;
 
   function applyFilters() {
-    const checkedBrands = [...outlet.querySelectorAll('.brand-check:checked')].map(el => el.value);
+    const checkedBrandIds = [...outlet.querySelectorAll('.brand-check:checked')].map(el => Number(el.value));
     const currentSort = outlet.querySelector('.sort-select')?.value || '';
 
     filtered = allProducts.filter(p => {
-      if (category && !(p.category||'').toLowerCase().includes(category) && !(p.brand||'').toLowerCase().includes(category)) return false;
-      if (checkedBrands.length && !checkedBrands.some(b => (p.brand||'').toLowerCase().includes(b))) return false;
+      // Frontend-side filtering (redundant since API already filters, but useful for checkbox combinations)
+      if (checkedBrandIds.length && !checkedBrandIds.includes(Number(p.brandId || p.brand_id))) return false;
       if (search && !(p.name||'').toLowerCase().includes(search.toLowerCase())) return false;
       if (deals && !p.isSale) return false;
       if (p.price < currentMinPrice || p.price > currentMaxPrice) return false;
