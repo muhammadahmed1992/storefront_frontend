@@ -11,11 +11,16 @@ import {
 let inMemoryMenuConfig = null;
 
 export function loadMenuConfig() {
+  console.log('[loadMenuConfig] Called');
   // Always read from localStorage so we pick up data written by hydrateMegaMenuFromApi
   try {
     const raw = localStorage.getItem(ADMIN_NAV_STORAGE_KEY);
-    console.log('[loadMenuConfig] localStorage raw:', raw ? raw.substring(0, 200) : 'null');
-    if (!raw) return inMemoryMenuConfig || null;
+    console.log('[loadMenuConfig] localStorage key:', ADMIN_NAV_STORAGE_KEY);
+    console.log('[loadMenuConfig] localStorage raw:', raw ? raw.substring(0, 200) + '...' : 'null');
+    if (!raw) {
+      console.log('[loadMenuConfig] No data in localStorage, returning in-memory:', inMemoryMenuConfig ? inMemoryMenuConfig.length : 'null');
+      return inMemoryMenuConfig || null;
+    }
     const parsed = JSON.parse(raw);
     console.log('[loadMenuConfig] Parsed config:', parsed.length, 'items');
     parsed.forEach((item, i) => {
@@ -25,6 +30,7 @@ export function loadMenuConfig() {
     return parsed;
   } catch (err) {
     console.error('[loadMenuConfig] Parse error:', err);
+    console.log('[loadMenuConfig] Returning in-memory fallback:', inMemoryMenuConfig ? inMemoryMenuConfig.length : 'null');
     return inMemoryMenuConfig || null;
   }
 }

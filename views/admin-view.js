@@ -598,9 +598,24 @@ export async function mountAdmin(outlet) {
         .then((res) => {
           const items = res?.items;
           if (!Array.isArray(items) || !items.length) return;
-          saveMenuConfig(items);
-          menuConfig = items;
-          console.log('[Admin] Navigation loaded:', items.length);
+          
+          // CRITICAL FIX: Validate items before saving to prevent corruption
+          const validItems = items.filter(item => 
+            item && 
+            typeof item === 'object' && 
+            !Array.isArray(item) &&
+            item.brand_id !== undefined &&
+            typeof item.brand_id === 'number'
+          );
+          
+          if (validItems.length === 0) {
+            console.warn('[Admin] API returned invalid navigation items, skipping saveMenuConfig');
+            return;
+          }
+          
+          saveMenuConfig(validItems);
+          menuConfig = validItems;
+          console.log('[Admin] Navigation loaded:', validItems.length);
         })
         .catch((e) => console.error('[Admin] Navigation failed:', e)),
     ]);
@@ -2539,7 +2554,7 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
       // Strip out any saved entries that don't have a brand_id or whose brand
       // no longer exists in the DB (prevents ghost/garbage entries)
       const validSaved = saved.filter(
-        (e) => e.brand_id !== undefined && brandIds.has(e.brand_id),
+        (e) => e.brand_id !== undefined && brandIds.has(e.brand_id)
       );
       console.log('[buildCfg] After filtering:', validSaved.length, 'valid items');
 
@@ -2547,8 +2562,11 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
         const brandSlug =
           brand.slug || brand.name.toLowerCase().replace(/\s+/g, "-");
         const brandThumb = brand.logoUrl || brand.logo_url || "";
-        if (!validSaved.find((c) => c.brand_id === brand.id)) {
-          console.log('[buildCfg] Adding new brand:', brand.id, brand.name);
+        const existing = validSaved.find((c) => c.brand_id === brand.id);
+        
+        if (!existing) {
+          // Brand doesn't exist in saved config yet - add it as NOT in nav
+          console.log('[buildCfg] Adding new brand (not in nav):', brand.id, brand.name);
           validSaved.push({
             brand_id: brand.id,
             brand_slug: brandSlug,
@@ -2565,12 +2583,13 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
             groups: [],
           });
         } else {
-          const entry = validSaved.find((c) => c.brand_id === brand.id);
-          console.log('[buildCfg] Updating existing brand:', brand.id, brand.name, 'show_in_nav=', entry.show_in_nav);
-          if (!entry.label) entry.label = brand.name;
-          if (!entry.brand_slug) entry.brand_slug = brandSlug;
-          if (!entry.thumbnailUrl) entry.thumbnailUrl = brandThumb;
-          (entry.groups || []).forEach((g) => {
+          // Brand exists in saved config - update metadata but PRESERVE show_in_nav and nav_order
+          console.log('[buildCfg] Updating existing brand (preserving show_in_nav):', brand.id, brand.name, 'show_in_nav=', existing.show_in_nav, 'nav_order=', existing.nav_order);
+          if (!existing.label) existing.label = brand.name;
+          if (!existing.brand_slug) existing.brand_slug = brandSlug;
+          if (!existing.thumbnailUrl) existing.thumbnailUrl = brandThumb;
+          // DO NOT reset show_in_nav or nav_order - these come from saved config!
+          (existing.groups || []).forEach((g) => {
             (g.links || []).forEach((l) => {
               if (!l.thumbnailUrl && Number.isFinite(Number(l.category_id))) {
                 l.thumbnailUrl = catImageById.get(Number(l.category_id)) || "";
@@ -3196,29 +3215,55 @@ ${
         menuConfig = cfg;
         saveMenuConfig(cfg);
         
-        console.log('[Menu Manager] cfg before sanitization:', JSON.stringify(cfg, null, 2));
+        console.log('[Menu Manager] cfg before sanitization:', cfg.length, 'items');
+        cfg.forEach((item, i) => {
+          console.log(`  [${i}]`, {
+            brand_id: item.brand_id,
+            label: item.label,
+            show_in_nav: item.show_in_nav,
+            nav_order: item.nav_order,
+            groups: item.groups?.length || 0
+          });
+        });
         
-        // Sanitize config for API: remove temporary UI properties
-        const sanitizedCfg = JSON.parse(JSON.stringify(cfg, (key, value) => {
-          // Remove temporary properties that can't be serialized
-          if (key === '_pendingFile' || key === 'tempThumbnailUrl') {
-            return undefined;
-          }
-          return value;
-        }));
+        // Sanitize config for API: deep clone and remove temporary UI properties
+        const sanitizedCfg = cfg.map(entry => {
+          const clean = {
+            brand_id: entry.brand_id,
+            brand_slug: entry.brand_slug,
+            label: entry.label,
+            tagline: entry.tagline || '',
+            icon: entry.icon || '🏷️',
+            thumbnailUrl: entry.thumbnailUrl || '',
+            show_in_nav: entry.show_in_nav,
+            nav_order: entry.nav_order || 999,
+            featured: entry.featured || {},
+            groups: (entry.groups || []).map(g => ({
+              title: g.title || '',
+              links: (g.links || []).map(l => ({
+                category_id: l.category_id,
+                label: l.label || '',
+                href: l.href || '',
+                thumbnailUrl: l.thumbnailUrl || '',
+                itemCount: l.itemCount ?? null
+              }))
+            }))
+          };
+          return clean;
+        });
         
-        console.log('[Menu Manager] sanitizedCfg after sanitization:', JSON.stringify(sanitizedCfg, null, 2));
-        
-        console.log('[Menu Manager] Saving navigation config:', {
-          originalSize: JSON.stringify(cfg).length,
-          sanitizedSize: JSON.stringify(sanitizedCfg).length,
-          itemCount: sanitizedCfg.length,
-          cfg: cfg,
-          sanitizedCfg: sanitizedCfg
+        console.log('[Menu Manager] sanitizedCfg after sanitization:', sanitizedCfg.length, 'items');
+        sanitizedCfg.forEach((item, i) => {
+          console.log(`  [${i}]`, {
+            brand_id: item.brand_id,
+            label: item.label,
+            show_in_nav: item.show_in_nav,
+            nav_order: item.nav_order
+          });
         });
         
         try {
-          await api.admin.saveNavigation(sanitizedCfg);
+          const response = await api.admin.saveNavigation(sanitizedCfg);
           refreshMegaCategoriesFromStorage();
           window.dispatchEvent(new CustomEvent("mega-menu:updated"));
           showToast("Menu saved and synced.", "success");
