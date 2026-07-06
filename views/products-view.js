@@ -58,13 +58,53 @@ export async function mountProducts(outlet, params) {
 
   const search   = params.get('search') || '';
   const category = params.get('category') || params.get('categoryId') || '';
-  const brand    = params.get('brand') || '';
+  const brandSlug = params.get('brand') || '';
   let page       = parseInt(params.get('page') || '1') || 1;
   const sort     = params.get('sort') || '';
   const deals    = params.get('deals') === '1';
 
+  // Fetch brands and categories to resolve slugs to IDs
+  let brandId = null;
+  let categoryId = null;
+  let allBrands = [];
+  let allCategories = [];
+
+  try {
+    [allBrands, allCategories] = await Promise.all([
+      api.brands.list().catch(() => []),
+      api.categories.list().catch(() => [])
+    ]);
+    
+    // Map brand slug to ID
+    if (brandSlug) {
+      const brandMatch = allBrands.find(b => 
+        (b.slug || '').toLowerCase() === brandSlug.toLowerCase() ||
+        (b.name || '').toLowerCase().replace(/\s+/g, '-') === brandSlug.toLowerCase()
+      );
+      if (brandMatch) {
+        brandId = brandMatch.id;
+        console.log('[products-view] Resolved brand:', brandSlug, '→', brandId);
+      }
+    }
+
+    // Map category slug to ID
+    if (category) {
+      const categoryMatch = allCategories.find(c => 
+        (c.slug || '').toLowerCase() === category.toLowerCase() ||
+        (c.name || '').toLowerCase().replace(/\s+/g, '-') === category.toLowerCase()
+      );
+      if (categoryMatch) {
+        categoryId = categoryMatch.id;
+        console.log('[products-view] Resolved category:', category, '→', categoryId);
+      }
+    }
+  } catch (err) {
+    console.error('[products-view] Error fetching brands/categories:', err);
+  }
+
   const pageTitle = category
     ? (category.charAt(0).toUpperCase() + category.slice(1).replace(/-/g,' '))
+    : brandSlug ? (brandSlug.charAt(0).toUpperCase() + brandSlug.slice(1).replace(/-/g,' '))
     : search ? `Search: "${search}"` : 'All Products';
 
   const subCats = SUB_CATS[category?.toLowerCase()] || [];
@@ -115,11 +155,11 @@ export async function mountProducts(outlet, params) {
 
           <details open class="mb-6">
             <summary class="font-semibold text-lg">Brands</summary>
-            <div class="pt-3">
-              ${['Pharmaceris','Rivaj','Stationery'].map(b => `
+            <div class="pt-3" id="brandsFilterList">
+              ${allBrands.slice(0, 10).map(b => `
               <label class="form-check mb-2">
-                <input class="form-check-input brand-check" type="checkbox" value="${b.toLowerCase()}" ${brand===b.toLowerCase()?'checked':''}>
-                <span class="form-check-label">${b}</span>
+                <input class="form-check-input brand-check" type="checkbox" value="${b.id}" data-slug="${b.slug || ''}" ${brandId===b.id?'checked':''}>
+                <span class="form-check-label">${b.name}</span>
               </label>`).join('')}
             </div>
           </details>
@@ -184,9 +224,20 @@ export async function mountProducts(outlet, params) {
   /* ── Fetch products ──────────────────────────────────────────── */
   let allProducts = [];
   try {
+    console.log('[products-view] Fetching products with filters:', { pageSize: 100, search, categoryId: category, brand });
     const res = await api.products.list({ pageSize: 100, search, categoryId: category });
-    allProducts = res?.data?.items || res?.items || res?.data || [];
-    if (!Array.isArray(allProducts) || allProducts.length === 0) throw new Error('empty');
+    console.log('[products-view] API response:', res);
+    console.log('[products-view] Response type:', typeof res, 'isArray:', Array.isArray(res));
+    
+    // Try multiple extraction paths for API response structure
+    allProducts = res?.data?.items || res?.items || res?.data || res || [];
+    console.log('[products-view] Extracted products:', allProducts?.length, 'items');
+    
+    if (!Array.isArray(allProducts) || allProducts.length === 0) {
+      console.warn('[products-view] No products found or invalid format');
+      throw new Error('empty');
+    }
+    
     allProducts = allProducts.map(p => ({
       ...p,
       price: p.minPrice ?? p.minMrp ?? p.basePrice ?? p.price ?? 0,
@@ -195,7 +246,9 @@ export async function mountProducts(outlet, params) {
       discountEnabled: p.discountEnabled ?? p.discount_enabled ?? false,
       image: p.primaryImage || p.image || '', slug: p.slug || String(p.id), rating: p.rating || 4.5,
     }));
-  } catch {
+    console.log('[products-view] Mapped products:', allProducts.length, 'items');
+  } catch (err) {
+    console.error('[products-view] Error fetching products:', err);
     allProducts = [];
   }
 
