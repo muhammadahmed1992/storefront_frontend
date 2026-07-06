@@ -32,26 +32,37 @@ export const productsStore = createStore(
          */
         loadProducts: async (force = false) => {
           const { lastFetch, loading } = get();
-          
-          if (loading) return;
 
-          const now = Date.now();
-          if (!force && lastFetch && (now - lastFetch) < 30000) {
+          if (loading) {
+            console.log('[ProductsStore] Already loading, skipping');
             return;
           }
 
+          const now = Date.now();
+          if (!force && lastFetch && (now - lastFetch) < 30000) {
+            console.log('[ProductsStore] Using cached products');
+            return;
+          }
+
+          console.log('[ProductsStore] Fetching products from API...');
           set({ loading: true, error: null }, false, 'loadProducts/start');
 
           try {
-            const response = await api.products.getAll();
+            // Admin needs all products (active + inactive), not the storefront default filter
+            const response = await api.products.getAll({
+              pageSize: 500,
+              isActive: null,
+            });
             const products = normalizeList(response);
-            
+            console.log('[ProductsStore] Loaded products:', products.length);
+
             set({
               products,
               loading: false,
               lastFetch: Date.now(),
             }, false, 'loadProducts/success');
           } catch (error) {
+            console.error('[ProductsStore] Failed to load products:', error);
             set({
               error: error.message || 'Failed to load products',
               loading: false,

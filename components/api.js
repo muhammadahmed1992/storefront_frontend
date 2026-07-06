@@ -26,6 +26,7 @@ import { BASE_URL }          from '../services/http.js';
 
 const products = {
   list:          (f)           => ProductsService.list(f),
+  getAll:        (f)           => ProductsService.getAll(f),
   get:           (id)          => ProductsService.get(id),
   create:        (d)           => ProductsService.create(d),
   bulkCreate:    (items)       => ProductsService.bulkCreate(items),

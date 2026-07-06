@@ -689,6 +689,7 @@ export async function mountAdmin(outlet) {
         renderOrders(content, stores, showToast);
         break;
       case "products":
+        productsStore.getState().loadProducts(true);
         renderProducts(content);
         break;
       case "catalog":
