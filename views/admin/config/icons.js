@@ -16,6 +16,14 @@ export const ICON = {
   
   menu: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>`,
   
+  platform: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>`,
+  
+  tenants: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-3"/><path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/></svg>`,
+  
+  campaigns: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 1 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/></svg>`,
+  
+  promotions: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>`,
+  
   back: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>`,
   
   eye: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2.42 12.713c-.136-.215-.204-.322-.242-.49a1.2 1.2 0 0 1 0-.446c.038-.168.106-.275.242-.49C3.546 9.505 6.895 5 12 5s8.455 4.505 9.58 6.287c.136.215.204.322.242.49a1.2 1.2 0 0 1 0 .446c-.038.168-.106.275-.242.49C20.454 14.495 17.105 19 12 19s-8.455-4.505-9.58-6.287Z"/><circle cx="12" cy="12" r="3"/></svg>`,
@@ -42,4 +50,11 @@ export const NAV_ITEMS = [
   { key: "catalog", label: "Catalog", icon: ICON.catalog },
   { key: "attrTypes", label: "Attribute Types", icon: ICON.attrTypes },
   { key: "menu", label: "Menu Manager", icon: ICON.menu },
+];
+
+export const SUPER_ADMIN_NAV_ITEMS = [
+  { key: "platform", label: "Platform", icon: ICON.platform, isSuperAdminOnly: true },
+  { key: "tenants", label: "Tenants", icon: ICON.tenants, isSuperAdminOnly: true },
+  { key: "campaigns", label: "Campaigns", icon: ICON.campaigns, requiresFeature: 'campaigns' },
+  { key: "promotions", label: "Promotions", icon: ICON.promotions, requiresFeature: 'discounts' },
 ];

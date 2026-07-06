@@ -55,6 +55,15 @@ export function canAccessAdmin(user = getAuthUser()) {
   return isTenantAdmin(user);
 }
 
+export function isSuperAdmin(user = getAuthUser()) {
+  if (!user) return false;
+  return user.isPlatformAdmin === true || user.role === ROLES.SUPER_ADMIN;
+}
+
+export function canAccessSuperAdmin(user = getAuthUser()) {
+  return isSuperAdmin(user);
+}
+
 export function normalizeUser(raw) {
   if (!raw) return null;
   const role = raw.role || raw.roleName || ROLES.CUSTOMER;
@@ -74,5 +83,8 @@ export function normalizeUser(raw) {
     roleId: raw.roleId ?? raw.role_id,
     tenantId: raw.tenantId ?? raw.tenant_id ?? null,
     isPlatformAdmin: !!(raw.isPlatformAdmin ?? raw.is_platform_admin),
+    enabledFeatures: Array.isArray(raw.enabledFeatures ?? raw.enabled_features) 
+      ? (raw.enabledFeatures ?? raw.enabled_features) 
+      : [],
   };
 }
