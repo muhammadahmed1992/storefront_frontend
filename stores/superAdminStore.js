@@ -30,9 +30,23 @@ export const superAdminStore = createStore(
         }
       },
 
-      selectTenant: (tenantId) => {
+      selectTenant: async (tenantId) => {
+        if (!tenantId) {
+          set({ selectedTenant: null, tenantFeatures: [] });
+          return;
+        }
+        
         const tenant = get().tenants.find(t => t.id === tenantId);
-        set({ selectedTenant: tenant || null });
+        set({ selectedTenant: tenant || null, loading: true });
+        
+        if (tenant) {
+          try {
+            await get().loadTenantFeatures(tenantId);
+          } catch (error) {
+            console.error('[SuperAdminStore] Failed to load tenant features on select:', error);
+          }
+        }
+        set({ loading: false });
       },
 
       createTenant: async (tenantData) => {

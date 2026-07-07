@@ -4,15 +4,11 @@
  */
 import { getAuthUser } from './auth.js';
 
+// Only three tenant-configurable features
 export const FEATURES = {
   DISCOUNTS: 'discounts',
-  COUPONS: 'coupons',
   CAMPAIGNS: 'campaigns',
-  PRODUCT_INGREDIENTS: 'product_ingredients',
-  PRODUCT_SPECIFICATIONS: 'product_specifications',
-  REVIEWS_RATINGS: 'reviews_ratings',
-  WISHLIST: 'wishlist',
-  ADVANCED_ANALYTICS: 'advanced_analytics',
+  PROMOTIONS: 'promotions',
 };
 
 /**
@@ -23,14 +19,27 @@ export const FEATURES = {
  */
 export function hasFeature(featureSlug) {
   const user = getAuthUser();
-  if (!user) return false;
+  
+  console.log(`[DEBUG] hasFeature("${featureSlug}") - user:`, user);
+  
+  if (!user) {
+    console.log(`[DEBUG] hasFeature("${featureSlug}") - NO USER - returning false`);
+    return false;
+  }
 
   // Super admins have access to all features
-  if (user.isPlatformAdmin) return true;
+  if (user.isPlatformAdmin) {
+    console.log(`[DEBUG] hasFeature("${featureSlug}") - SUPER ADMIN - returning true`);
+    return true;
+  }
 
   // Check enabled features array
   const enabledFeatures = user.enabledFeatures || [];
-  return enabledFeatures.includes(featureSlug);
+  const result = enabledFeatures.includes(featureSlug);
+  
+  console.log(`[DEBUG] hasFeature("${featureSlug}") - enabledFeatures:`, enabledFeatures, '- result:', result);
+  
+  return result;
 }
 
 /**

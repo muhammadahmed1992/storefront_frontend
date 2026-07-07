@@ -53,8 +53,7 @@ export const NAV_ITEMS = [
 ];
 
 export const SUPER_ADMIN_NAV_ITEMS = [
-  { key: "platform", label: "Platform", icon: ICON.platform, isSuperAdminOnly: true },
   { key: "tenants", label: "Tenants", icon: ICON.tenants, isSuperAdminOnly: true },
   { key: "campaigns", label: "Campaigns", icon: ICON.campaigns, requiresFeature: 'campaigns' },
-  { key: "promotions", label: "Promotions", icon: ICON.promotions, requiresFeature: 'discounts' },
+  { key: "promotions", label: "Promotions", icon: ICON.promotions, requiresFeature: 'promotions' },
 ];

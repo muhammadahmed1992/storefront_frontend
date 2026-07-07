@@ -73,7 +73,8 @@ export function normalizeUser(raw) {
     name: raw.name,
     email: raw.email,
   });
-  return {
+  
+  const normalized = {
     id: raw.id,
     email: raw.email,
     firstName: raw.firstName ?? raw.first_name ?? null,
@@ -87,4 +88,9 @@ export function normalizeUser(raw) {
       ? (raw.enabledFeatures ?? raw.enabled_features) 
       : [],
   };
+  
+  console.log('[DEBUG] normalizeUser - raw user:', raw);
+  console.log('[DEBUG] normalizeUser - normalized user:', normalized);
+  
+  return normalized;
 }

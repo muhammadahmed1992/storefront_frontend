@@ -30,7 +30,9 @@ import {
 } from "./admin/utils/helpers.js";
 
 // Import icons and navigation
-import { ICON, NAV_ITEMS } from "./admin/config/icons.js";
+import { isSuperAdmin } from "../utils/auth.js";
+import { hasFeature, FEATURES } from "../utils/features.js";
+import { ICON, NAV_ITEMS, SUPER_ADMIN_NAV_ITEMS } from "./admin/config/icons.js";
 
 // Import menu configuration utilities
 import {
@@ -47,10 +49,16 @@ import { useAdminStore } from "../stores/adminStore.js";
 import { useOrdersStore } from "../stores/ordersStore.js";
 import { useProductsStore } from "../stores/productsStore.js";
 import { useCatalogStore } from "../stores/catalogStore.js";
+import { useSuperAdminStore } from "../stores/superAdminStore.js";
+import { useCampaignsStore } from "../stores/campaignsStore.js";
+import { usePromotionsStore } from "../stores/promotionsStore.js";
 
 // Import tab components
 import { renderDashboard } from "./admin/tabs/DashboardTab.js";
 import { renderOrders } from "./admin/tabs/OrdersTab.js";
+import { renderTenants } from "./admin/tabs/TenantsTab.js";
+import { renderCampaigns } from "./admin/tabs/CampaignsTab.js";
+import { renderPromotions } from "./admin/tabs/PromotionsTab.js";
 
 // Alias toast to showToast for compatibility with existing code
 const toast = showToast;
@@ -194,7 +202,25 @@ export async function mountAdmin(outlet) {
       ordersStore: useOrdersStore.getState(),
       productsStore: useProductsStore.getState(),
       catalogStore: useCatalogStore.getState(),
+      superAdminStore: useSuperAdminStore.getState(),
+      campaignsStore: useCampaignsStore.getState(),
+      promotionsStore: usePromotionsStore.getState(),
     };
+  }
+
+  /* ─── Build navigation items based on user role ─── */
+  const currentUser = getAuthUser();
+  const navItems = [...NAV_ITEMS];
+  
+  if (isSuperAdmin(currentUser)) {
+    // Add super admin navigation items
+    SUPER_ADMIN_NAV_ITEMS.forEach(item => {
+      // Check if item requires a feature
+      if (item.requiresFeature && !hasFeature(item.requiresFeature)) {
+        return; // Skip if feature not enabled
+      }
+      navItems.push(item);
+    });
   }
 
   /* ─── Legacy state (to be migrated) ─── */
@@ -288,6 +314,61 @@ export async function mountAdmin(outlet) {
     .admin-drawer-title { font-size:15px; font-weight:700; color:#1a2a4a; }
     .admin-drawer-body { flex:1; overflow-y:auto; padding:20px; }
     .admin-drawer-foot { padding:14px 20px; border-top:1px solid #e6e8ec; display:flex; gap:10px; justify-content:flex-end; flex-shrink:0; }
+
+    /* full-screen modals (for tenant forms, etc.) */
+    .modal-overlay {
+      position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:1000;
+      display:flex; align-items:center; justify-content:center; padding:20px;
+      animation:fadeIn .2s ease;
+    }
+    .modal-overlay.modal-closing {
+      animation:fadeOut .2s ease;
+      pointer-events:none;
+    }
+    @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+    @keyframes fadeOut { from { opacity:1; } to { opacity:0; } }
+    .modal-content {
+      background:#fff; border-radius:12px; box-shadow:0 20px 60px rgba(0,0,0,.3);
+      max-width:500px; width:100%; max-height:90vh; display:flex; flex-direction:column;
+      animation:slideUp .25s cubic-bezier(.4,0,.2,1);
+    }
+    .modal-closing .modal-content {
+      animation:slideDown .2s cubic-bezier(.4,0,.2,1);
+    }
+    @keyframes slideUp { from { transform:translateY(30px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+    @keyframes slideDown { from { transform:translateY(0); opacity:1; } to { transform:translateY(30px); opacity:0; } }
+    .modal-header {
+      padding:20px 24px; border-bottom:1px solid #e6e8ec;
+      display:flex; align-items:center; justify-content:space-between;
+    }
+    .modal-header h3 { margin:0; font-size:18px; font-weight:700; color:#1a2a4a; }
+    .modal-close {
+      background:none; border:none; font-size:20px; color:#6b7280; cursor:pointer;
+      width:28px; height:28px; display:flex; align-items:center; justify-content:center;
+      border-radius:6px; transition:all .15s;
+    }
+    .modal-close:hover { background:#f3f4f6; color:#111827; }
+    .modal-body { flex:1; overflow-y:auto; padding:20px 24px; }
+    .modal-footer {
+      padding:16px 24px; border-top:1px solid #e6e8ec;
+      display:flex; gap:10px; justify-content:flex-end;
+    }
+
+    /* toggle switches (for feature flags) */
+    .toggle-switch {
+      position:relative; display:inline-block; width:44px; height:24px;
+    }
+    .toggle-switch input { opacity:0; width:0; height:0; }
+    .toggle-slider {
+      position:absolute; cursor:pointer; inset:0; background:#e5e7eb;
+      transition:background .3s; border-radius:24px;
+    }
+    .toggle-slider:before {
+      position:absolute; content:""; height:18px; width:18px; left:3px; bottom:3px;
+      background:white; transition:transform .3s; border-radius:50%;
+    }
+    .toggle-switch input:checked + .toggle-slider { background:#0d6efd; }
+    .toggle-switch input:checked + .toggle-slider:before { transform:translateX(20px); }
 
     /* detail panel */
     .admin-detail-panel { background:#f8f9fb; border:1px solid #e6e8ec; border-radius:10px; padding:18px; margin-top:14px; display:none; }
@@ -518,7 +599,7 @@ export async function mountAdmin(outlet) {
       PharmaCeris Admin
     </div>
     <nav class="admin-nav" id="adminNav">
-      ${NAV_ITEMS.map(
+      ${navItems.map(
         (n) => `
         <button class="admin-nav-item${n.key === initialActiveTab ? " is-active" : ""}" data-tab="${n.key}">
           ${n.icon} ${esc(n.label)}
@@ -628,7 +709,7 @@ export async function mountAdmin(outlet) {
   /* ─── wire up nav ─── */
   function setTab(key) {
     // Update active tab in store (renderTab will handle this)
-    const item = NAV_ITEMS.find((n) => n.key === key);
+    const item = navItems.find((n) => n.key === key);
     outlet.querySelector("#adminTopbarTitle").textContent = item?.label || "";
     renderTab(key);
   }
@@ -715,6 +796,41 @@ export async function mountAdmin(outlet) {
         break;
       case "menu":
         renderMenu(content);
+        break;
+      case "tenants":
+        // Load tenant and feature data, then render
+        const superAdminStore = useSuperAdminStore.getState();
+        renderTenants(content, stores, showToast, setTab);
+        
+        // Load data after initial render so component shows loading state
+        Promise.all([
+          superAdminStore.loadTenants(),
+          superAdminStore.loadPlatformFeatures()
+        ]).then(() => {
+          // Re-render with FRESH store snapshot that includes loaded data
+          const freshStores = getTabStores();
+          renderTenants(content, freshStores, showToast, setTab);
+        }).catch(err => {
+          console.error('[Admin] Failed to load super admin data:', err);
+          const freshStores = getTabStores();
+          renderTenants(content, freshStores, showToast, setTab);
+        });
+        break;
+      case "campaigns":
+        // Load campaigns data
+        const campaignsStore = useCampaignsStore.getState();
+        campaignsStore.loadCampaigns().catch(err => {
+          console.error('[Admin] Failed to load campaigns:', err);
+        });
+        renderCampaigns(content, stores, showToast);
+        break;
+      case "promotions":
+        // Load promo codes data
+        const promotionsStore = usePromotionsStore.getState();
+        promotionsStore.loadPromoCodes().catch(err => {
+          console.error('[Admin] Failed to load promo codes:', err);
+        });
+        renderPromotions(content, stores, showToast);
         break;
     }
   }
@@ -919,6 +1035,7 @@ export async function mountAdmin(outlet) {
           sku: v.sku || "",
           price: v.price ?? v.mrp ?? "",
           trade_price: v.tradePrice ?? v.trade_price ?? v.tp ?? "",
+          discount_percent: v.discountPercent ?? v.discount_percent ?? null,
           stock_quantity: v.stock_quantity ?? v.stockQuantity ?? 0,
           is_active: v.is_active !== false,
           attrs: (v.attrs || v.attributes || []).map((a) => ({
@@ -1007,6 +1124,11 @@ export async function mountAdmin(outlet) {
       function variantCardHtml(v, idx, attrTypes, slugForSku) {
         const slug = slugifySegment(slugForSku || "");
         const skuPreview = previewVariantSku(slug || "prd", v.attrs);
+        const showDiscountField = hasFeature('discounts');
+        
+        console.log('[DEBUG] variantCardHtml - hasFeature("discounts"):', showDiscountField);
+        console.log('[DEBUG] variantCardHtml - user:', getAuthUser());
+        
         return `
         <div class="variant-card" data-vidx="${idx}">
           <div class="variant-card-head">
@@ -1032,6 +1154,16 @@ export async function mountAdmin(outlet) {
                 <label>Trade price — distributor (PKR)</label>
                 <input data-act="variant:trade" data-vidx="${idx}" type="number" step="0.01" value="${esc(v.trade_price)}" placeholder="e.g. 6000">
               </div>
+              ${
+                showDiscountField
+                  ? `
+              <div class="form-group">
+                <label>Discount % <span style="font-size:10px;font-weight:600;padding:1px 6px;border-radius:20px;margin-left:5px;background:#dcfce7;color:#166534;">optional</span></label>
+                <input data-act="variant:discount" data-vidx="${idx}" type="number" step="0.01" min="0" max="100" value="${esc(v.discount_percent || '')}" placeholder="e.g. 15">
+                <small style="color:#64748b;font-size:11px;margin-top:2px;">Percentage off selling price. Overrides product-level discount.</small>
+              </div>`
+                  : ""
+              }
               ${
                 state.discountEnabled
                   ? `
@@ -1142,6 +1274,7 @@ export async function mountAdmin(outlet) {
         if (state.activeTab === "basic") {
           const initSlug =
             state.basicDraft.slug || generateSlug(state.basicDraft.name || "");
+          
           modalBody.innerHTML = `
 <form id="productForm">
   <div class="form-grid">
@@ -1491,6 +1624,12 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
               e.target.value;
           }),
         );
+        qAll('[data-act="variant:discount"]').forEach((i) =>
+          i.addEventListener("input", (e) => {
+            const value = e.target.value;
+            state.variantRows[Number(i.dataset.vidx)].discount_percent = value ? Number(value) : null;
+          }),
+        );
         qAll('[data-act="variant:stock"]').forEach((i) =>
           i.addEventListener("input", (e) => {
             state.variantRows[Number(i.dataset.vidx)].stock_quantity = Number(
@@ -1702,6 +1841,10 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
           tradePrice:
             v.trade_price !== "" && v.trade_price != null
               ? Number(v.trade_price)
+              : null,
+          discountPercent:
+            v.discount_percent !== "" && v.discount_percent != null
+              ? Number(v.discount_percent)
               : null,
           stockQuantity: Number(v.stock_quantity || 0),
           isActive: v.is_active !== false,
@@ -3226,8 +3369,13 @@ ${
           });
         });
         
+        // Filter out items without brand_id before sanitizing
+        const validCfg = cfg.filter(entry => entry.brand_id && typeof entry.brand_id === 'number');
+        
+        console.log('[Menu Manager] After filtering:', validCfg.length, 'valid items (removed', cfg.length - validCfg.length, 'invalid)');
+        
         // Sanitize config for API: deep clone and remove temporary UI properties
-        const sanitizedCfg = cfg.map(entry => {
+        const sanitizedCfg = validCfg.map(entry => {
           const clean = {
             brand_id: entry.brand_id,
             brand_slug: entry.brand_slug,
