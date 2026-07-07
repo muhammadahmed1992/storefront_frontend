@@ -1816,6 +1816,7 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
           attributes: buildVariantAttributePayloads(v.attrs, attrTypes),
         }));
 
+
         const images = state.imageRows
           .filter((i) => i.image_url?.trim())
           .map((i, idx) => ({
