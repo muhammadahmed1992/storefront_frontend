@@ -8,6 +8,75 @@ import { ICON } from '../config/icons.js';
 import { esc, fmt, fmtDate } from '../utils/helpers.js';
 import { superAdminStore as useSuperAdminStore } from '../../../stores/superAdminStore.js';
 
+const CONFIGURABLE_FEATURE_SLUGS = ['discounts', 'campaigns', 'promotions'];
+
+function getConfigurableFeatures(features) {
+  return (features || []).filter((f) => {
+    const slug = f.slug;
+    const isPlatformActive = f.is_active !== false && f.isActive !== false;
+    return CONFIGURABLE_FEATURE_SLUGS.includes(slug) && isPlatformActive;
+  });
+}
+
+function renderFeatureTogglesHtml(features, { inputClass, defaultEnabled = false, enabledField = 'is_enabled' }) {
+  const configurable = getConfigurableFeatures(features);
+
+  if (configurable.length === 0) {
+    return `<p style="font-size:13px;color:#64748b;">No configurable features available.</p>`;
+  }
+
+  return `
+    <div style="display:grid;gap:12px;">
+      ${configurable
+        .map((f) => {
+          const isEnabled = f[enabledField] ?? f.isEnabled ?? defaultEnabled;
+          return `
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:12px;background:#f8fafc;border-radius:8px;">
+        <div>
+          <div style="font-weight:600;font-size:14px;">${esc(f.name)}</div>
+          <div style="font-size:12px;color:#64748b;margin-top:2px;">${esc(f.description || '')}</div>
+        </div>
+        <label class="toggle-switch">
+          <input type="checkbox" class="${inputClass}" data-feature-id="${f.id}" ${isEnabled ? 'checked' : ''}>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>`;
+        })
+        .join('')}
+    </div>`;
+}
+
+function collectFeatureUpdates(container, inputClass) {
+  const toggles = container.querySelectorAll(`.${inputClass}`);
+  return Array.from(toggles).map((toggle) => ({
+    feature_id: Number(toggle.dataset.featureId),
+    is_enabled: toggle.checked,
+  }));
+}
+
+async function confirmDeleteTenant(tenant, storeApi, el, showToast, setTab, { returnToList = false } = {}) {
+  if (
+    !confirm(
+      `Delete tenant "${tenant.name}"? This will permanently remove the tenant and all associated data. This action cannot be undone.`,
+    )
+  ) {
+    return;
+  }
+
+  try {
+    if (returnToList) {
+      storeApi.selectTenant(null);
+    }
+    await storeApi.deleteTenant(tenant.id);
+    showToast('Tenant deleted successfully', 'success');
+    await storeApi.loadTenants();
+    const freshStores = { superAdminStore: useSuperAdminStore.getState() };
+    renderTenants(el, freshStores, showToast, setTab);
+  } catch (err) {
+    showToast(err.message || 'Failed to delete tenant', 'error');
+  }
+}
+
 /**
  * Render tenants tab
  * @param {HTMLElement} el - Container element
@@ -29,7 +98,7 @@ export function renderTenants(el, stores, showToast, setTab) {
 
   // If a tenant is selected, show detail view
   if (selectedTenant) {
-    renderTenantDetail(el, storeApi, showToast);
+    renderTenantDetail(el, storeApi, showToast, setTab);
     return;
   }
 
@@ -90,6 +159,9 @@ ${loading ? `
             <button class="btn btn-default-subtle btn-sm edit-tenant-btn" data-id="${t.id}" title="Edit">
               ${ICON.edit}
             </button>
+            <button class="btn btn-default-subtle btn-sm delete-tenant-btn" data-id="${t.id}" title="Delete">
+              ${ICON.trash}
+            </button>
           </td>
         </tr>
         `).join('')}
@@ -101,7 +173,7 @@ ${loading ? `
 
   // Attach event listeners
   el.querySelector('#addTenantBtn')?.addEventListener('click', () => {
-    openTenantForm(el, null, storeApi, showToast);
+    openTenantForm(el, null, storeApi, showToast, setTab);
   });
 
   el.querySelectorAll('.view-tenant-btn').forEach(btn => {
@@ -122,7 +194,17 @@ ${loading ? `
       const tenantId = Number(btn.dataset.id);
       const tenant = tenants.find(t => t.id === tenantId);
       if (tenant) {
-        openTenantForm(el, tenant, storeApi, showToast);
+        openTenantForm(el, tenant, storeApi, showToast, setTab);
+      }
+    });
+  });
+
+  el.querySelectorAll('.delete-tenant-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tenantId = Number(btn.dataset.id);
+      const tenant = tenants.find(t => t.id === tenantId);
+      if (tenant) {
+        confirmDeleteTenant(tenant, storeApi, el, showToast, setTab);
       }
     });
   });
@@ -134,12 +216,13 @@ ${loading ? `
  * @param {Object} storeApi - Super admin store API (for calling methods)
  * @param {Function} showToast - Toast notification function
  */
-function renderTenantDetail(el, storeApi, showToast) {
+function renderTenantDetail(el, storeApi, showToast, setTab) {
   // Get fresh state from store
   const state = useSuperAdminStore.getState();
   const tenant = state.selectedTenant;
   const features = state.tenantFeatures || [];
   const loading = state.loading;
+  const configurableFeatures = getConfigurableFeatures(features);
 
   el.innerHTML = `
 <div class="admin-card-head" style="margin-bottom:16px;">
@@ -148,9 +231,14 @@ function renderTenantDetail(el, storeApi, showToast) {
       ${ICON.back} Back to Tenants
     </button>
   </div>
-  <button class="btn btn-primary" id="editTenantBtn">
-    ${ICON.edit} Edit Tenant
-  </button>
+  <div style="display:flex;gap:8px;">
+    <button class="btn btn-neutral" id="deleteTenantBtn">
+      ${ICON.trash} Delete Tenant
+    </button>
+    <button class="btn btn-primary" id="editTenantBtn">
+      ${ICON.edit} Edit Tenant
+    </button>
+  </div>
 </div>
 
 <div class="admin-card" style="margin-bottom:16px;">
@@ -185,27 +273,15 @@ function renderTenantDetail(el, storeApi, showToast) {
   </div>
   <div style="padding:20px;">
     <p style="font-size:13px;color:#64748b;margin-bottom:16px;">Enable or disable platform features for this tenant.</p>
-    ${loading && features.length === 0 ? `
+    ${loading && configurableFeatures.length === 0 ? `
     <div style="text-align:center;padding:20px;">
       <div class="spinner-border" role="status"></div>
       <p style="margin-top:12px;color:#64748b;">Loading features...</p>
     </div>
-    ` : `
-    <div style="display:grid;gap:12px;">
-      ${features.map((f, i) => `
-      <div style="display:flex;align-items:center;justify-content:space-between;padding:12px;background:#f8fafc;border-radius:8px;">
-        <div>
-          <div style="font-weight:600;font-size:14px;">${esc(f.name)}</div>
-          <div style="font-size:12px;color:#64748b;margin-top:2px;">${esc(f.description || '')}</div>
-        </div>
-        <label class="toggle-switch">
-          <input type="checkbox" class="feature-toggle" data-feature-id="${f.id}" data-index="${i}" ${f.is_enabled || f.isEnabled ? 'checked' : ''}>
-          <span class="toggle-slider"></span>
-        </label>
-      </div>
-      `).join('')}
-    </div>
-    `}
+    ` : renderFeatureTogglesHtml(configurableFeatures, {
+      inputClass: 'feature-toggle',
+      enabledField: 'is_enabled',
+    })}
   </div>
 </div>`;
 
@@ -213,11 +289,15 @@ function renderTenantDetail(el, storeApi, showToast) {
   el.querySelector('#backToTenantsBtn')?.addEventListener('click', () => {
     storeApi.selectTenant(null);
     const freshStores = { superAdminStore: useSuperAdminStore.getState() };
-    renderTenants(el, freshStores, showToast);
+    renderTenants(el, freshStores, showToast, setTab);
   });
 
   el.querySelector('#editTenantBtn')?.addEventListener('click', () => {
-    openTenantForm(el, tenant, storeApi, showToast);
+    openTenantForm(el, tenant, storeApi, showToast, setTab);
+  });
+
+  el.querySelector('#deleteTenantBtn')?.addEventListener('click', () => {
+    confirmDeleteTenant(tenant, storeApi, el, showToast, setTab, { returnToList: true });
   });
 
   el.querySelector('#saveFeaturesBtn')?.addEventListener('click', async () => {
@@ -240,15 +320,31 @@ function renderTenantDetail(el, storeApi, showToast) {
  * Open tenant form (create or edit)
  * @param {HTMLElement} el - Container element
  * @param {Object|null} tenant - Tenant to edit, or null for create
- * @param {Object} superAdminStore - Super admin store
+ * @param {Object} superAdminStore - Super admin store API
  * @param {Function} showToast - Toast notification function
+ * @param {Function} setTab - Function to switch tabs
  */
-function openTenantForm(el, tenant, superAdminStore, showToast) {
+async function openTenantForm(el, tenant, superAdminStore, showToast, setTab) {
   const isEdit = !!tenant;
+
+  if (!isEdit) {
+    const state = useSuperAdminStore.getState();
+    if (!state.platformFeatures?.length) {
+      try {
+        await state.loadPlatformFeatures();
+      } catch (err) {
+        showToast(err.message || 'Failed to load platform features', 'error');
+        return;
+      }
+    }
+  }
+
+  const platformFeatures = useSuperAdminStore.getState().platformFeatures || [];
+  const configurableFeatures = getConfigurableFeatures(platformFeatures);
   
   const formHtml = `
 <div class="modal-overlay" id="tenantModal">
-  <div class="modal-content" style="max-width:600px;">
+  <div class="modal-content" style="max-width:640px;">
     <div class="modal-header">
       <h3>${isEdit ? 'Edit Tenant' : 'Add New Tenant'}</h3>
       <button class="modal-close" id="closeTenantModal">${ICON.x}</button>
@@ -284,6 +380,15 @@ function openTenantForm(el, tenant, superAdminStore, showToast) {
         <label>Admin Password <span style="color:#dc2626;">*</span></label>
         <input type="password" name="admin_password" required placeholder="••••••••" minlength="8">
         <small style="color:#64748b;">Minimum 8 characters.</small>
+      </div>
+
+      <div class="form-group" style="margin-top:20px;padding-top:20px;border-top:1px solid #e2e8f0;">
+        <label style="font-weight:600;margin-bottom:8px;display:block;">Platform Features</label>
+        <p style="font-size:13px;color:#64748b;margin-bottom:12px;">Choose which features are enabled for this tenant at creation time.</p>
+        ${renderFeatureTogglesHtml(configurableFeatures, {
+          inputClass: 'feature-toggle-create',
+          defaultEnabled: false,
+        })}
       </div>
       ` : ''}
 
@@ -349,7 +454,25 @@ function openTenantForm(el, tenant, superAdminStore, showToast) {
         await superAdminStore.updateTenant(tenant.id, data);
         showToast('Tenant updated successfully', 'success');
       } else {
-        await superAdminStore.createTenant(data);
+        const newTenant = await superAdminStore.createTenant(data);
+        const toggleMap = new Map(
+          collectFeatureUpdates(modal, 'feature-toggle-create').map((f) => [f.feature_id, f.is_enabled]),
+        );
+
+        const featureUpdates = platformFeatures
+          .filter((f) => f.is_active !== false)
+          .map((f) => {
+            const isConfigurable = CONFIGURABLE_FEATURE_SLUGS.includes(f.slug);
+            return {
+              feature_id: f.id,
+              is_enabled: isConfigurable ? (toggleMap.get(f.id) ?? false) : false,
+            };
+          });
+
+        if (featureUpdates.length > 0 && newTenant?.id) {
+          await superAdminStore.updateTenantFeatures(newTenant.id, featureUpdates);
+        }
+
         showToast('Tenant created successfully', 'success');
       }
       closeModal();
@@ -357,7 +480,7 @@ function openTenantForm(el, tenant, superAdminStore, showToast) {
       // Refresh tenant list
       await superAdminStore.loadTenants();
       const freshStores = { superAdminStore: useSuperAdminStore.getState() };
-      renderTenants(el, freshStores, showToast);
+      renderTenants(el, freshStores, showToast, setTab);
     } catch (err) {
       showToast(err.message || 'Failed to save tenant', 'error');
     }
