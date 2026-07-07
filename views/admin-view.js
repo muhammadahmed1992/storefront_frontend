@@ -1009,8 +1009,6 @@ export async function mountAdmin(outlet) {
           is_active: product?.is_active !== false,
         },
         showMrp: product?.show_mrp ?? product?.showMrp ?? false,
-        discountEnabled:
-          product?.discount_enabled ?? product?.discountEnabled ?? false,
         imageRows: (product?.images || []).length
           ? [...product.images]
               .map((i) => ({
@@ -1164,21 +1162,6 @@ export async function mountAdmin(outlet) {
               </div>`
                   : ""
               }
-              ${
-                state.discountEnabled
-                  ? `
-              <div class="form-group">
-                <label>Margin preview (vs trade)</label>
-                <input type="text" value="${(() => {
-                  const sell = Number(v.price || 0);
-                  const trade = Number(v.trade_price || 0);
-                  if (!sell || trade <= 0 || trade >= sell) return "—";
-                  const pct = Math.round(((sell - trade) / sell) * 100);
-                  return `${pct}% margin`;
-                })()}" readonly style="background:#f8fafc;">
-              </div>`
-                  : ""
-              }
               <div class="form-group">
                 <label>Stock Quantity</label>
                 <input data-act="variant:stock" data-vidx="${idx}" type="number" value="${esc(v.stock_quantity)}">
@@ -1297,14 +1280,6 @@ export async function mountAdmin(outlet) {
       <div class="toggle-wrap" style="margin-top:6px;">
         <label class="toggle"><input type="checkbox" name="show_mrp" ${state.showMrp ? "checked" : ""}><span class="toggle-slider"></span></label>
         <span style="font-size:12px;">Legacy display flag for strike-through pricing when a second public price exists</span>
-      </div>
-    </div>
-
-    <div class="form-group">
-      <label>Enable discount / promo UI</label>
-      <div class="toggle-wrap" style="margin-top:6px;">
-        <label class="toggle"><input type="checkbox" name="discount_enabled" ${state.discountEnabled ? "checked" : ""}><span class="toggle-slider"></span></label>
-        <span style="font-size:12px;">Admin margin preview; storefront promos when two public prices are configured</span>
       </div>
     </div>
 
@@ -1499,15 +1474,8 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
           });
 
         const showMrpInput = modalBody.querySelector('[name="show_mrp"]');
-        const discountEnabledInput = modalBody.querySelector(
-          '[name="discount_enabled"]',
-        );
         showMrpInput?.addEventListener("change", (e) => {
           state.showMrp = !!e.target.checked;
-          if (state.activeTab === "variants") renderBody();
-        });
-        discountEnabledInput?.addEventListener("change", (e) => {
-          state.discountEnabled = !!e.target.checked;
           if (state.activeTab === "variants") renderBody();
         });
 
@@ -1784,9 +1752,7 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
           state.basicDraft.is_active =
             basicForm.querySelector('[name="is_active"]')?.checked !== false;
           const sm = basicForm.querySelector('[name="show_mrp"]');
-          const de = basicForm.querySelector('[name="discount_enabled"]');
           if (sm) state.showMrp = sm.checked;
-          if (de) state.discountEnabled = de.checked;
         }
 
         const nameVal = (state.basicDraft.name || "").trim();
@@ -1831,7 +1797,6 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
           brandId: Number(state.basicDraft.brand_id || 0),
           isActive: state.basicDraft.is_active,
           showMrp: state.showMrp,
-          discountEnabled: state.discountEnabled,
           attributes: [],
         };
 
