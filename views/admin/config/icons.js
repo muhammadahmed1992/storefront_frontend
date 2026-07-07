@@ -50,10 +50,10 @@ export const NAV_ITEMS = [
   { key: "catalog", label: "Catalog", icon: ICON.catalog },
   { key: "attrTypes", label: "Attribute Types", icon: ICON.attrTypes },
   { key: "menu", label: "Menu Manager", icon: ICON.menu },
+  { key: "campaigns", label: "Campaigns", icon: ICON.campaigns, requiresFeature: 'campaigns' },
+  { key: "promotions", label: "Promotions", icon: ICON.promotions, requiresFeature: 'promotions' },
 ];
 
 export const SUPER_ADMIN_NAV_ITEMS = [
   { key: "tenants", label: "Tenants", icon: ICON.tenants, isSuperAdminOnly: true },
-  { key: "campaigns", label: "Campaigns", icon: ICON.campaigns, requiresFeature: 'campaigns' },
-  { key: "promotions", label: "Promotions", icon: ICON.promotions, requiresFeature: 'promotions' },
 ];

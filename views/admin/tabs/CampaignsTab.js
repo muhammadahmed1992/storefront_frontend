@@ -1,7 +1,10 @@
 /**
  * Campaigns Tab Component
- * Campaign management UI for marketing campaigns
- * Requires 'campaigns' feature to be enabled
+ * Campaign management UI for Tenant Admins
+ * Requires 'campaigns' feature to be enabled for the tenant
+ * 
+ * Super Admin: Only enables/disables this feature
+ * Tenant Admin: Creates, edits, deletes campaigns (business data)
  */
 
 import { ICON } from '../config/icons.js';
@@ -60,13 +63,13 @@ ${loading ? `
         </tr>
         ` : campaigns.map(c => {
           const now = new Date();
-          const start = c.start_date ? new Date(c.start_date) : null;
-          const end = c.end_date ? new Date(c.end_date) : null;
+          const start = c.validFrom ? new Date(c.validFrom) : null;
+          const end = c.validUntil ? new Date(c.validUntil) : null;
           
           let status = 'draft';
           let statusClass = 'badge-neutral';
           
-          if (c.is_active) {
+          if (c.isActive) {
             if (start && start > now) {
               status = 'scheduled';
               statusClass = 'badge-blue';
@@ -81,9 +84,9 @@ ${loading ? `
           
           return `
         <tr>
-          <td style="font-weight:600;">${esc(c.name)}</td>
-          <td style="color:#64748b;font-size:13px;">${start ? fmtDate(c.start_date) : '—'}</td>
-          <td style="color:#64748b;font-size:13px;">${end ? fmtDate(c.end_date) : '—'}</td>
+          <td style="font-weight:600;">${esc(c.title)}</td>
+          <td style="color:#64748b;font-size:13px;">${start ? fmtDate(c.validFrom) : '—'}</td>
+          <td style="color:#64748b;font-size:13px;">${end ? fmtDate(c.validUntil) : '—'}</td>
           <td><span class="badge ${statusClass}">${status}</span></td>
           <td class="right">
             <button class="btn btn-default-subtle btn-sm edit-campaign-btn" data-id="${c.id}" title="Edit">
@@ -122,7 +125,7 @@ ${loading ? `
       const campaignId = Number(btn.dataset.id);
       const campaign = campaigns.find(c => c.id === campaignId);
       
-      if (!confirm(`Delete campaign "${campaign?.name}"? This action cannot be undone.`)) {
+      if (!confirm(`Delete campaign "${campaign?.title}"? This action cannot be undone.`)) {
         return;
       }
 
@@ -157,7 +160,7 @@ function openCampaignForm(el, campaign, campaignsStore, showToast) {
     <form id="campaignForm" class="modal-body">
       <div class="form-group">
         <label>Campaign Name <span style="color:#dc2626;">*</span></label>
-        <input type="text" name="name" value="${esc(campaign?.name || '')}" required placeholder="e.g., Summer Sale 2026">
+        <input type="text" name="name" value="${esc(campaign?.title || '')}" required placeholder="e.g., Summer Sale 2026">
       </div>
       
       <div class="form-group">
@@ -168,18 +171,18 @@ function openCampaignForm(el, campaign, campaignsStore, showToast) {
       <div class="form-grid">
         <div class="form-group">
           <label>Start Date</label>
-          <input type="datetime-local" name="start_date" value="${campaign?.start_date ? new Date(campaign.start_date).toISOString().slice(0, 16) : ''}">
+          <input type="datetime-local" name="start_date" value="${campaign?.validFrom ? new Date(campaign.validFrom).toISOString().slice(0, 16) : ''}">
         </div>
         
         <div class="form-group">
           <label>End Date</label>
-          <input type="datetime-local" name="end_date" value="${campaign?.end_date ? new Date(campaign.end_date).toISOString().slice(0, 16) : ''}">
+          <input type="datetime-local" name="end_date" value="${campaign?.validUntil ? new Date(campaign.validUntil).toISOString().slice(0, 16) : ''}">
         </div>
       </div>
 
       <div class="form-group">
         <label class="flex align-items-center gap-2">
-          <input type="checkbox" name="is_active" ${campaign?.is_active !== false ? 'checked' : ''}>
+          <input type="checkbox" name="is_active" ${campaign?.isActive !== false ? 'checked' : ''}>
           <span>Active</span>
         </label>
         <small style="color:#64748b;">Inactive campaigns will not be displayed.</small>
@@ -220,11 +223,19 @@ function openCampaignForm(el, campaign, campaignsStore, showToast) {
 
     const formData = new FormData(form);
     const data = {
-      name: formData.get('name'),
+      title: formData.get('name'), // Map 'name' to 'title'
       description: formData.get('description') || null,
-      start_date: formData.get('start_date') || null,
-      end_date: formData.get('end_date') || null,
-      is_active: formData.get('is_active') === 'on',
+      type: 'campaign', // Default type for simple campaigns
+      code: null, // No code for campaign type
+      discountType: 'percent', // Default
+      discountValue: 0, // Default for campaign without specific discount
+      minOrderAmount: 0,
+      maxDiscountAmount: null,
+      validFrom: formData.get('start_date') ? new Date(formData.get('start_date')) : new Date(),
+      validUntil: formData.get('end_date') ? new Date(formData.get('end_date')) : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days from now
+      targetType: 'all', // Default to all products
+      targetId: null,
+      isActive: formData.get('is_active') === 'on',
     };
 
     try {

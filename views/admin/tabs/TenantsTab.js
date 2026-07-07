@@ -6,16 +6,21 @@
 
 import { ICON } from '../config/icons.js';
 import { esc, fmt, fmtDate } from '../utils/helpers.js';
+import { superAdminStore as useSuperAdminStore } from '../../../stores/superAdminStore.js';
 
 /**
  * Render tenants tab
  * @param {HTMLElement} el - Container element
- * @param {Object} stores - Zustand stores
+ * @param {Object} stores - Zustand stores (state snapshots for rendering)
  * @param {Function} showToast - Toast notification function
  * @param {Function} setTab - Function to switch tabs
  */
 export function renderTenants(el, stores, showToast, setTab) {
+  // Get state snapshot for rendering
   const { superAdminStore } = stores;
+  
+  // Get store API for calling methods
+  const storeApi = useSuperAdminStore.getState();
   
   // Get data from store
   const tenants = superAdminStore.tenants || [];
@@ -24,7 +29,7 @@ export function renderTenants(el, stores, showToast, setTab) {
 
   // If a tenant is selected, show detail view
   if (selectedTenant) {
-    renderTenantDetail(el, superAdminStore, showToast);
+    renderTenantDetail(el, storeApi, showToast);
     return;
   }
 
@@ -96,14 +101,19 @@ ${loading ? `
 
   // Attach event listeners
   el.querySelector('#addTenantBtn')?.addEventListener('click', () => {
-    openTenantForm(el, null, superAdminStore, showToast);
+    openTenantForm(el, null, storeApi, showToast);
   });
 
   el.querySelectorAll('.view-tenant-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const tenantId = Number(btn.dataset.id);
-      superAdminStore.selectTenant(tenantId);
-      renderTenants(el, stores, showToast, setTab);
+      // Use the imported store API to call methods
+      await useSuperAdminStore.getState().selectTenant(tenantId);
+      // Get fresh state snapshot after async operation
+      const freshStores = { 
+        superAdminStore: useSuperAdminStore.getState()
+      };
+      renderTenants(el, freshStores, showToast, setTab);
     });
   });
 
@@ -112,7 +122,7 @@ ${loading ? `
       const tenantId = Number(btn.dataset.id);
       const tenant = tenants.find(t => t.id === tenantId);
       if (tenant) {
-        openTenantForm(el, tenant, superAdminStore, showToast);
+        openTenantForm(el, tenant, storeApi, showToast);
       }
     });
   });
@@ -121,13 +131,15 @@ ${loading ? `
 /**
  * Render tenant detail view with feature management
  * @param {HTMLElement} el - Container element
- * @param {Object} superAdminStore - Super admin store
+ * @param {Object} storeApi - Super admin store API (for calling methods)
  * @param {Function} showToast - Toast notification function
  */
-function renderTenantDetail(el, superAdminStore, showToast) {
-  const tenant = superAdminStore.selectedTenant;
-  const features = superAdminStore.tenantFeatures || [];
-  const loading = superAdminStore.loading;
+function renderTenantDetail(el, storeApi, showToast) {
+  // Get fresh state from store
+  const state = useSuperAdminStore.getState();
+  const tenant = state.selectedTenant;
+  const features = state.tenantFeatures || [];
+  const loading = state.loading;
 
   el.innerHTML = `
 <div class="admin-card-head" style="margin-bottom:16px;">
@@ -199,13 +211,13 @@ function renderTenantDetail(el, superAdminStore, showToast) {
 
   // Attach event listeners
   el.querySelector('#backToTenantsBtn')?.addEventListener('click', () => {
-    superAdminStore.selectTenant(null);
-    const stores = { superAdminStore };
-    renderTenants(el, stores, showToast);
+    storeApi.selectTenant(null);
+    const freshStores = { superAdminStore: useSuperAdminStore.getState() };
+    renderTenants(el, freshStores, showToast);
   });
 
   el.querySelector('#editTenantBtn')?.addEventListener('click', () => {
-    openTenantForm(el, tenant, superAdminStore, showToast);
+    openTenantForm(el, tenant, storeApi, showToast);
   });
 
   el.querySelector('#saveFeaturesBtn')?.addEventListener('click', async () => {
@@ -216,7 +228,7 @@ function renderTenantDetail(el, superAdminStore, showToast) {
     }));
 
     try {
-      await superAdminStore.updateTenantFeatures(tenant.id, featureUpdates);
+      await storeApi.updateTenantFeatures(tenant.id, featureUpdates);
       showToast('Features updated successfully', 'success');
     } catch (err) {
       showToast(err.message || 'Failed to update features', 'error');
@@ -344,8 +356,8 @@ function openTenantForm(el, tenant, superAdminStore, showToast) {
       
       // Refresh tenant list
       await superAdminStore.loadTenants();
-      const stores = { superAdminStore };
-      renderTenants(el, stores, showToast);
+      const freshStores = { superAdminStore: useSuperAdminStore.getState() };
+      renderTenants(el, freshStores, showToast);
     } catch (err) {
       showToast(err.message || 'Failed to save tenant', 'error');
     }

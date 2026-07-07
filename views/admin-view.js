@@ -208,19 +208,27 @@ export async function mountAdmin(outlet) {
     };
   }
 
-  /* ─── Build navigation items based on user role ─── */
+  /* ─── Build navigation items based on user role and features ─── */
   const currentUser = getAuthUser();
-  const navItems = [...NAV_ITEMS];
+  const userIsSuperAdmin = isSuperAdmin(currentUser);
   
-  if (isSuperAdmin(currentUser)) {
-    // Add super admin navigation items
-    SUPER_ADMIN_NAV_ITEMS.forEach(item => {
-      // Check if item requires a feature
-      if (item.requiresFeature && !hasFeature(item.requiresFeature)) {
-        return; // Skip if feature not enabled
+  let navItems = [];
+  
+  if (userIsSuperAdmin) {
+    // Super Admin: ONLY platform licensing (no tenant business data)
+    navItems = [...SUPER_ADMIN_NAV_ITEMS];
+  } else {
+    // Tenant Admin: Filter nav items by enabled features
+    const filteredNavItems = NAV_ITEMS.filter(item => {
+      // If item requires a feature, check if it's enabled
+      if (item.requiresFeature) {
+        return hasFeature(item.requiresFeature);
       }
-      navItems.push(item);
+      // Otherwise, include it
+      return true;
     });
+    
+    navItems = [...filteredNavItems];
   }
 
   /* ─── Legacy state (to be migrated) ─── */
@@ -708,8 +716,25 @@ export async function mountAdmin(outlet) {
 
   /* ─── wire up nav ─── */
   function setTab(key) {
-    // Update active tab in store (renderTab will handle this)
+    // Check if tab requires a feature and if it's enabled
     const item = navItems.find((n) => n.key === key);
+    
+    // Feature gate check
+    if (item?.requiresFeature && !hasFeature(item.requiresFeature)) {
+      showToast('error', `Feature "${item.requiresFeature}" is not enabled for your tenant.`);
+      // Redirect to dashboard
+      setTab('dashboard');
+      return;
+    }
+    
+    // Super admin only check
+    if (item?.isSuperAdminOnly && !userIsSuperAdmin) {
+      showToast('error', 'Access denied. Super Admin privileges required.');
+      setTab('dashboard');
+      return;
+    }
+    
+    // Update active tab in store (renderTab will handle this)
     outlet.querySelector("#adminTopbarTitle").textContent = item?.label || "";
     renderTab(key);
   }
@@ -764,6 +789,16 @@ export async function mountAdmin(outlet) {
 
   /* ─── render current tab ─── */
   function renderTab(key) {
+    // Prevent Super Admin from accessing tenant business tabs
+    if (userIsSuperAdmin) {
+      const tenantBusinessTabs = ['dashboard', 'orders', 'products', 'catalog', 'attrTypes', 'menu', 'campaigns', 'promotions'];
+      if (tenantBusinessTabs.includes(key)) {
+        showToast('error', 'Super Admin cannot access tenant business data. Use Tenants tab to manage licensing.');
+        setTab('tenants');
+        return;
+      }
+    }
+    
     // Update active tab in store
     adminStore.setActiveTab(key);
     

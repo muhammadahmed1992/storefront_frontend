@@ -1,7 +1,10 @@
 /**
  * Promotions Tab Component
- * Promo code management UI for discounts and promotions
- * Requires 'discounts' feature to be enabled
+ * Promo code management UI for Tenant Admins
+ * Requires 'promotions' feature to be enabled for the tenant
+ * 
+ * Super Admin: Only enables/disables this feature
+ * Tenant Admin: Creates, edits, deletes promo codes (business data)
  */
 
 import { ICON } from '../config/icons.js';
