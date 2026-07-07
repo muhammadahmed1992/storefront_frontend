@@ -65,20 +65,20 @@ ${loading ? `
         </tr>
         ` : promoCodes.map(p => {
           const now = new Date();
-          const validFrom = p.valid_from ? new Date(p.valid_from) : null;
-          const validUntil = p.valid_until ? new Date(p.valid_until) : null;
+          const validFrom = p.validFrom ? new Date(p.validFrom) : null;
+          const validUntil = p.validUntil ? new Date(p.validUntil) : null;
           
           let status = 'inactive';
           let statusClass = 'badge-neutral';
           
-          if (p.is_active) {
+          if (p.isActive) {
             if (validFrom && validFrom > now) {
               status = 'scheduled';
               statusClass = 'badge-blue';
             } else if (validUntil && validUntil < now) {
               status = 'expired';
               statusClass = 'badge-neutral';
-            } else if (p.max_uses && p.current_uses >= p.max_uses) {
+            } else if (p.maxUses && p.usedCount >= p.maxUses) {
               status = 'used up';
               statusClass = 'badge-neutral';
             } else {
@@ -87,16 +87,16 @@ ${loading ? `
             }
           }
           
-          const discountType = p.discount_type === 'percentage' ? '%' : 'PKR';
-          const usageText = p.max_uses ? `${p.current_uses || 0}/${p.max_uses}` : `${p.current_uses || 0}/∞`;
+          const discountType = p.discountType === 'percent' ? '%' : 'PKR';
+          const usageText = p.maxUses ? `${p.usedCount || 0}/${p.maxUses}` : `${p.usedCount || 0}/∞`;
           
           return `
         <tr>
           <td><code style="font-weight:700;background:#f1f5f9;padding:4px 8px;border-radius:4px;">${esc(p.code)}</code></td>
-          <td style="font-size:13px;color:#64748b;">${p.discount_type === 'percentage' ? 'Percentage' : 'Fixed Amount'}</td>
-          <td style="font-weight:600;">${p.discount_value}${discountType}</td>
+          <td style="font-size:13px;color:#64748b;">${p.discountType === 'percent' ? 'Percentage' : 'Fixed Amount'}</td>
+          <td style="font-weight:600;">${p.discountValue}${discountType}</td>
           <td style="font-size:13px;color:#64748b;">${usageText}</td>
-          <td style="font-size:13px;color:#64748b;">${validUntil ? fmtDate(p.valid_until) : '—'}</td>
+          <td style="font-size:13px;color:#64748b;">${validUntil ? fmtDate(p.validUntil) : '—'}</td>
           <td><span class="badge ${statusClass}">${status}</span></td>
           <td class="right">
             <button class="btn btn-default-subtle btn-sm edit-promo-btn" data-id="${p.id}" title="Edit">
@@ -184,45 +184,45 @@ function openPromoCodeForm(el, promoCode, promotionsStore, showToast) {
         <div class="form-group">
           <label>Discount Type <span style="color:#dc2626;">*</span></label>
           <select name="discount_type" required id="discountTypeSelect">
-            <option value="percentage" ${promoCode?.discount_type === 'percentage' || !isEdit ? 'selected' : ''}>Percentage (%)</option>
-            <option value="fixed" ${promoCode?.discount_type === 'fixed' ? 'selected' : ''}>Fixed Amount (PKR)</option>
+            <option value="percent" ${promoCode?.discountType === 'percent' || !isEdit ? 'selected' : ''}>Percentage (%)</option>
+            <option value="fixed_amount" ${promoCode?.discountType === 'fixed_amount' ? 'selected' : ''}>Fixed Amount (PKR)</option>
           </select>
         </div>
         
         <div class="form-group">
           <label>Discount Value <span style="color:#dc2626;">*</span></label>
           <input type="number" name="discount_value" step="0.01" min="0" 
-            value="${promoCode?.discount_value || ''}" required placeholder="e.g., 25">
+            value="${promoCode?.discountValue || ''}" required placeholder="e.g., 25">
         </div>
       </div>
 
       <div class="form-grid">
         <div class="form-group">
           <label>Valid From</label>
-          <input type="datetime-local" name="valid_from" value="${promoCode?.valid_from ? new Date(promoCode.valid_from).toISOString().slice(0, 16) : ''}">
+          <input type="datetime-local" name="valid_from" value="${promoCode?.validFrom ? new Date(promoCode.validFrom).toISOString().slice(0, 16) : ''}">
         </div>
         
         <div class="form-group">
           <label>Valid Until</label>
-          <input type="datetime-local" name="valid_until" value="${promoCode?.valid_until ? new Date(promoCode.valid_until).toISOString().slice(0, 16) : ''}">
+          <input type="datetime-local" name="valid_until" value="${promoCode?.validUntil ? new Date(promoCode.validUntil).toISOString().slice(0, 16) : ''}">
         </div>
       </div>
 
       <div class="form-grid">
         <div class="form-group">
           <label>Max Uses <span style="font-size:10px;font-weight:600;padding:1px 6px;border-radius:20px;margin-left:5px;background:#dbeafe;color:#1d4ed8;">optional</span></label>
-          <input type="number" name="max_uses" min="1" value="${promoCode?.max_uses || ''}" placeholder="Unlimited if empty">
+          <input type="number" name="max_uses" min="1" value="${promoCode?.maxUses || ''}" placeholder="Unlimited if empty">
         </div>
         
         <div class="form-group">
           <label>Min Order Value (PKR) <span style="font-size:10px;font-weight:600;padding:1px 6px;border-radius:20px;margin-left:5px;background:#dbeafe;color:#1d4ed8;">optional</span></label>
-          <input type="number" name="min_order_value" step="0.01" min="0" value="${promoCode?.min_order_value || ''}" placeholder="No minimum">
+          <input type="number" name="min_order_value" step="0.01" min="0" value="${promoCode?.minOrderAmount || ''}" placeholder="No minimum">
         </div>
       </div>
 
       <div class="form-group">
         <label class="flex align-items-center gap-2">
-          <input type="checkbox" name="is_active" ${promoCode?.is_active !== false ? 'checked' : ''}>
+          <input type="checkbox" name="is_active" ${promoCode?.isActive !== false ? 'checked' : ''}>
           <span>Active</span>
         </label>
         <small style="color:#64748b;">Inactive promo codes cannot be used by customers.</small>
@@ -264,14 +264,13 @@ function openPromoCodeForm(el, promoCode, promotionsStore, showToast) {
     const formData = new FormData(form);
     const data = {
       code: formData.get('code').toUpperCase(),
-      description: formData.get('description') || null,
-      discount_type: formData.get('discount_type'),
-      discount_value: parseFloat(formData.get('discount_value')),
-      valid_from: formData.get('valid_from') || null,
-      valid_until: formData.get('valid_until') || null,
-      max_uses: formData.get('max_uses') ? parseInt(formData.get('max_uses')) : null,
-      min_order_value: formData.get('min_order_value') ? parseFloat(formData.get('min_order_value')) : null,
-      is_active: formData.get('is_active') === 'on',
+      discountType: formData.get('discount_type'),
+      discountValue: parseFloat(formData.get('discount_value')),
+      validFrom: formData.get('valid_from') || null,
+      validUntil: formData.get('valid_until') || null,
+      maxUses: formData.get('max_uses') ? parseInt(formData.get('max_uses')) : null,
+      minOrderAmount: formData.get('min_order_value') ? parseFloat(formData.get('min_order_value')) : null,
+      isActive: formData.get('is_active') === 'on',
     };
 
     try {
