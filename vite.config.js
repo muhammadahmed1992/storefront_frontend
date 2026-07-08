@@ -4,6 +4,7 @@ import { resolve } from 'path';
 export default defineConfig({
   // Root directory (where index.html is located)
   root: '.',
+  appType: 'spa',
   
   // Public directory for static assets
   publicDir: 'images',

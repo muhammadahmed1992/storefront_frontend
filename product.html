@@ -5,19 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Redirecting…</title>
   <script>
-    (function () {
+    (function redirectLegacyProductPageToSpa() {
+      var path = window.location.pathname || '/';
       var params = new URLSearchParams(window.location.search || '');
       var id = params.get('id');
       var slug = params.get('slug');
-      var dest = '/products';
-      if (slug) dest = '/product/' + encodeURIComponent(slug);
-      else if (id) dest = '/product/' + encodeURIComponent(id);
-      window.location.replace(dest);
+
+      if (/product\.html$/i.test(path)) {
+        if (slug) path = '/product/' + encodeURIComponent(slug);
+        else if (id) path = '/product/' + encodeURIComponent(id);
+        else path = '/products';
+        params.delete('id');
+        params.delete('slug');
+      }
+
+      var query = params.toString();
+      var hash = window.location.hash ? window.location.hash.slice(1) : '';
+      var target = '/index.html?__spa_path=' + encodeURIComponent(path);
+      if (query) target += '&__spa_query=' + encodeURIComponent(query);
+      if (hash) target += '&__spa_hash=' + encodeURIComponent(hash);
+      window.location.replace(target);
     })();
   </script>
-  <meta http-equiv="refresh" content="0;url=/products" />
 </head>
 <body>
-  <p><a href="/products">Continue to shop</a></p>
+  <p><a href="/">Continue to store</a></p>
 </body>
 </html>
