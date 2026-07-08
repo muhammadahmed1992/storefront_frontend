@@ -142,7 +142,6 @@ ${loading ? `
       try {
         await promotionsStore.deletePromoCode(promoId);
         showToast('Promo code deleted successfully', 'success');
-        renderPromotions(el, stores, showToast);
       } catch (err) {
         showToast(err.message || 'Failed to delete promo code', 'error');
       }
@@ -263,7 +262,6 @@ function openPromoCodeForm(el, promoCode, promotionsStore, showToast) {
 
     const formData = new FormData(form);
     const data = {
-      code: formData.get('code').toUpperCase(),
       discountType: formData.get('discount_type'),
       discountValue: parseFloat(formData.get('discount_value')),
       validFrom: formData.get('valid_from') || null,
@@ -272,6 +270,10 @@ function openPromoCodeForm(el, promoCode, promotionsStore, showToast) {
       minOrderAmount: formData.get('min_order_value') ? parseFloat(formData.get('min_order_value')) : null,
       isActive: formData.get('is_active') === 'on',
     };
+
+    if (!isEdit) {
+      data.code = formData.get('code').toUpperCase();
+    }
 
     try {
       if (isEdit) {
@@ -282,10 +284,6 @@ function openPromoCodeForm(el, promoCode, promotionsStore, showToast) {
         showToast('Promo code created successfully', 'success');
       }
       closeModal();
-      
-      // Refresh promo codes list
-      const stores = { promotionsStore };
-      renderPromotions(el, stores, showToast);
     } catch (err) {
       showToast(err.message || 'Failed to save promo code', 'error');
     }

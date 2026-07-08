@@ -34,7 +34,10 @@ export const campaignsStore = createStore(
           const response = await CampaignsService.create(data);
           const newCampaign = response?.data || response;
           set((state) => ({
-            campaigns: [newCampaign, ...state.campaigns],
+            campaigns: [
+              newCampaign,
+              ...state.campaigns.filter((c) => Number(c.id) !== Number(newCampaign?.id)),
+            ],
             loading: false,
           }));
           return newCampaign;
@@ -51,7 +54,7 @@ export const campaignsStore = createStore(
           const response = await CampaignsService.update(id, data);
           const updated = response?.data || response;
           set((state) => ({
-            campaigns: state.campaigns.map(c => c.id === id ? updated : c),
+            campaigns: state.campaigns.map(c => Number(c.id) === Number(id) ? updated : c),
             loading: false,
           }));
           return updated;
@@ -67,7 +70,7 @@ export const campaignsStore = createStore(
         try {
           await CampaignsService.delete(id);
           set((state) => ({
-            campaigns: state.campaigns.filter(c => c.id !== id),
+            campaigns: state.campaigns.filter(c => Number(c.id) !== Number(id)),
             loading: false,
           }));
         } catch (error) {

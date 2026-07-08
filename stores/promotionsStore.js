@@ -34,7 +34,10 @@ export const promotionsStore = createStore(
           const response = await PromotionsService.create(data);
           const newPromoCode = response?.data || response;
           set((state) => ({
-            promoCodes: [newPromoCode, ...state.promoCodes],
+            promoCodes: [
+              newPromoCode,
+              ...state.promoCodes.filter((p) => Number(p.id) !== Number(newPromoCode?.id)),
+            ],
             loading: false,
           }));
           return newPromoCode;
@@ -51,7 +54,7 @@ export const promotionsStore = createStore(
           const response = await PromotionsService.update(id, data);
           const updated = response?.data || response;
           set((state) => ({
-            promoCodes: state.promoCodes.map(p => p.id === id ? updated : p),
+            promoCodes: state.promoCodes.map(p => Number(p.id) === Number(id) ? updated : p),
             loading: false,
           }));
           return updated;
@@ -67,7 +70,7 @@ export const promotionsStore = createStore(
         try {
           await PromotionsService.delete(id);
           set((state) => ({
-            promoCodes: state.promoCodes.filter(p => p.id !== id),
+            promoCodes: state.promoCodes.filter(p => Number(p.id) !== Number(id)),
             loading: false,
           }));
         } catch (error) {

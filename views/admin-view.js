@@ -851,20 +851,22 @@ export async function mountAdmin(outlet) {
         });
         break;
       case "campaigns":
-        // Load campaigns data
-        const campaignsStore = useCampaignsStore.getState();
-        campaignsStore.loadCampaigns().catch(err => {
-          console.error('[Admin] Failed to load campaigns:', err);
-        });
-        renderCampaigns(content, stores, showToast);
+        renderCampaigns(content, getTabStores(), showToast);
+        useCampaignsStore.getState().loadCampaigns()
+          .then(() => renderCampaigns(content, getTabStores(), showToast))
+          .catch((err) => {
+            console.error('[Admin] Failed to load campaigns:', err);
+            renderCampaigns(content, getTabStores(), showToast);
+          });
         break;
       case "promotions":
-        // Load promo codes data
-        const promotionsStore = usePromotionsStore.getState();
-        promotionsStore.loadPromoCodes().catch(err => {
-          console.error('[Admin] Failed to load promo codes:', err);
-        });
-        renderPromotions(content, stores, showToast);
+        renderPromotions(content, getTabStores(), showToast);
+        usePromotionsStore.getState().loadPromoCodes()
+          .then(() => renderPromotions(content, getTabStores(), showToast))
+          .catch((err) => {
+            console.error('[Admin] Failed to load promo codes:', err);
+            renderPromotions(content, getTabStores(), showToast);
+          });
         break;
     }
   }
@@ -3422,6 +3424,24 @@ ${
     if (currentTab === 'catalog') {
       const content = outlet.querySelector("#adminTabContent");
       if (content) renderCatalog(content);
+    }
+  });
+
+  // Subscribe to campaigns changes
+  useCampaignsStore.subscribe(() => {
+    const currentTab = useAdminStore.getState().activeTab;
+    if (currentTab === 'campaigns') {
+      const content = outlet.querySelector("#adminTabContent");
+      if (content) renderCampaigns(content, getTabStores(), showToast);
+    }
+  });
+
+  // Subscribe to promotions changes
+  usePromotionsStore.subscribe(() => {
+    const currentTab = useAdminStore.getState().activeTab;
+    if (currentTab === 'promotions') {
+      const content = outlet.querySelector("#adminTabContent");
+      if (content) renderPromotions(content, getTabStores(), showToast);
     }
   });
 

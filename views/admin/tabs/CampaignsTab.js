@@ -249,7 +249,6 @@ ${loading ? `
       try {
         await campaignsStore.deleteCampaign(campaignId);
         showToast('Campaign deleted successfully', 'success');
-        renderCampaigns(el, stores, showToast);
       } catch (err) {
         showToast(err.message || 'Failed to delete campaign', 'error');
       }
@@ -407,8 +406,6 @@ async function openCampaignForm(el, campaign, stores, showToast) {
     const data = {
       title: formData.get('name'),
       description: formData.get('description') || null,
-      type: 'campaign',
-      code: null,
       discountType: 'percent',
       discountValue: 0,
       minOrderAmount: 0,
@@ -420,6 +417,11 @@ async function openCampaignForm(el, campaign, stores, showToast) {
       targetType,
       isActive: formData.get('is_active') === 'on',
     };
+
+    if (!isEdit) {
+      data.type = 'campaign';
+      data.code = null;
+    }
 
     if (targetType === 'categories') {
       data.categoryIds = readCheckedIds(form, 'target_category_ids');
@@ -440,7 +442,6 @@ async function openCampaignForm(el, campaign, stores, showToast) {
         showToast('Campaign created successfully', 'success');
       }
       closeModal();
-      renderCampaigns(el, stores, showToast);
     } catch (err) {
       showToast(err.message || 'Failed to save campaign', 'error');
     }
