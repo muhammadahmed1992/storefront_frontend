@@ -436,24 +436,23 @@ async function openTenantForm(el, tenant, superAdminStore, showToast, setTab) {
     }
 
     const formData = new FormData(form);
-    const data = {
-      name: formData.get('name'),
-      domain_identifier: formData.get('domain_identifier'),
-      storage_key: formData.get('storage_key'),
-    };
-
-    if (!isEdit) {
-      data.admin_email = formData.get('admin_email');
-      data.admin_password = formData.get('admin_password');
-    } else {
-      data.is_active = formData.get('is_active') === 'on';
-    }
 
     try {
       if (isEdit) {
+        const data = {
+          name: String(formData.get('name') || '').trim(),
+          is_active: formData.get('is_active') === 'on',
+        };
         await superAdminStore.updateTenant(tenant.id, data);
         showToast('Tenant updated successfully', 'success');
       } else {
+        const data = {
+          name: String(formData.get('name') || '').trim(),
+          domain_identifier: formData.get('domain_identifier'),
+          storage_key: formData.get('storage_key'),
+          admin_email: formData.get('admin_email'),
+          admin_password: formData.get('admin_password'),
+        };
         const newTenant = await superAdminStore.createTenant(data);
         const toggleMap = new Map(
           collectFeatureUpdates(modal, 'feature-toggle-create').map((f) => [f.feature_id, f.is_enabled]),
