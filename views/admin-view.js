@@ -447,7 +447,7 @@ export async function mountAdmin(outlet) {
 
     /* variant/ingredient rows */
     .variant-row, .ing-row { display:flex; gap:8px; align-items:center; margin-bottom:8px; }
-    .variant-row input, .ing-row input, .variant-row select { flex:1; padding:6px 8px; border:1px solid #d1d5db; border-radius:5px; font-size:12.5px; }
+    .variant-row input, .ing-row input, .variant-row select { flex:1; padding:6px 8px; border:1px solid #d1d5db; border-radius:5px; font-size:12.5px; color:#111827; background:#fff; }
     .row-del-btn { width:28px; height:28px; display:flex; align-items:center; justify-content:center; background:none; border:1px solid #fca5a5; border-radius:5px; color:#ef4444; cursor:pointer; flex-shrink:0; }
 
     /* ── Product full-screen modal ── */
@@ -1228,7 +1228,7 @@ export async function mountAdmin(outlet) {
                 <div class="variant-row" style="margin-bottom:6px;">
                   <select data-act="variant:attrType" data-vidx="${idx}" data-aidx="${ai}">
                     <option value="">— Type —</option>
-                    ${attrTypes.types.map((t) => `<option value="${t.id}" ${Number(a.attribute_type_id) === Number(t.id) ? "selected" : ""}>${esc(t.displayName)}</option>`).join("")}
+                    ${attrTypes.types.map((t) => `<option value="${t.id}" ${Number(a.attribute_type_id) === Number(t.id) ? "selected" : ""}>${esc(t.display_name || t.displayName || t.name)}</option>`).join("")}
                   </select>
                   ${variantAttrValueCell(a, ai, idx, attrTypes)}
                   <button class="row-del-btn" data-act="variant:delAttr" data-vidx="${idx}" data-aidx="${ai}" type="button">${ICON.trash}</button>
