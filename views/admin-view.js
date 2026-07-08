@@ -1080,18 +1080,12 @@ export async function mountAdmin(outlet) {
             ),
           })),
         })),
-        ingredientRows: (product?.ingredients || []).map((i) => ({
-          ingredient_id: i.ingredient_id || "",
-          concentration: i.concentration || "",
-          display_order: i.display_order ?? "",
-        })),
       };
 
       const tabDefs = [
         { key: "basic", label: "Basic Info" },
         { key: "images", label: "Images" },
         { key: "variants", label: "Variants" },
-        { key: "ingredients", label: "Ingredients" },
       ];
 
       const RESERVED_PRICING_ATTR_NAMES = new Set([
@@ -1394,31 +1388,6 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
 </div>`;
         }
 
-        if (state.activeTab === "ingredients") {
-          modalBody.innerHTML = `
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-  <strong style="font-size:13px;">Ingredients</strong>
-  <button class="btn btn-neutral btn-sm" id="addIngBtn" type="button">${ICON.plus} Add Ingredient</button>
-</div>
-<div id="ingsWrap">
-  ${state.ingredientRows
-    .map(
-      (r, idx) => `
-    <div class="ing-row">
-      <select data-act="ing:id" data-iidx="${idx}">
-        <option value="">Select ingredient</option>
-        ${ingredients.map((x) => `<option value="${x.id}" ${Number(r.ingredient_id) === Number(x.id) ? "selected" : ""}>${esc(x.name)}</option>`).join("")}
-      </select>
-      <input data-act="ing:conc" data-iidx="${idx}" placeholder="Concentration (e.g. 2%)" value="${esc(r.concentration || "")}">
-      <input data-act="ing:ord" data-iidx="${idx}" placeholder="Order" type="number" value="${esc(r.display_order ?? idx + 1)}" style="max-width:80px;">
-      <button class="row-del-btn" data-act="ing:del" data-iidx="${idx}" type="button">${ICON.trash}</button>
-    </div>
-  `,
-    )
-    .join("")}
-</div>`;
-        }
-
         bindBodyEvents(attrTypes);
       }
 
@@ -1711,39 +1680,6 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
           }),
         );
 
-        modalBody.querySelector("#addIngBtn")?.addEventListener("click", () => {
-          state.ingredientRows.push({
-            ingredient_id: "",
-            concentration: "",
-            display_order: state.ingredientRows.length + 1,
-          });
-          renderBody();
-        });
-        qAll('[data-act="ing:del"]').forEach((btn) =>
-          btn.addEventListener("click", () => {
-            state.ingredientRows.splice(Number(btn.dataset.iidx), 1);
-            renderBody();
-          }),
-        );
-        qAll('[data-act="ing:id"]').forEach((i) =>
-          i.addEventListener("change", (e) => {
-            state.ingredientRows[Number(i.dataset.iidx)].ingredient_id =
-              Number(e.target.value || 0) || "";
-          }),
-        );
-        qAll('[data-act="ing:conc"]').forEach((i) =>
-          i.addEventListener("input", (e) => {
-            state.ingredientRows[Number(i.dataset.iidx)].concentration =
-              e.target.value;
-          }),
-        );
-        qAll('[data-act="ing:ord"]').forEach((i) =>
-          i.addEventListener("input", (e) => {
-            state.ingredientRows[Number(i.dataset.iidx)].display_order = Number(
-              e.target.value || 0,
-            );
-          }),
-        );
       }
 
       renderTabs();
@@ -1861,16 +1797,7 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
             displayOrder: i.display_order ?? idx + 1,
           }));
 
-        const ingredientsList = state.ingredientRows
-          .filter((i) => i.ingredient_id)
-          .map((i) => ({
-            ingredientId: Number(i.ingredient_id),
-            concentration: i.concentration || null,
-            displayOrder: i.display_order || null,
-          }));
-
         payload.images = images;
-        payload.ingredients = ingredientsList;
         payload.variants = variants;
 
         try {
