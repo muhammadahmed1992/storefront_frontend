@@ -316,8 +316,9 @@ export async function mountAdmin(outlet) {
       background:#fff; z-index:510; transform:translateX(100%);
       transition:transform .28s cubic-bezier(.4,0,.2,1);
       display:flex; flex-direction:column; box-shadow:-6px 0 32px rgba(0,0,0,.12);
+      pointer-events:none;
     }
-    .admin-drawer.open { transform:translateX(0); }
+    .admin-drawer.open { transform:translateX(0); pointer-events:auto; }
     .admin-drawer-head { padding:16px 20px; border-bottom:1px solid #e6e8ec; display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
     .admin-drawer-title { font-size:15px; font-weight:700; color:#1a2a4a; }
     .admin-drawer-body { flex:1; overflow-y:auto; padding:20px; }
@@ -759,9 +760,10 @@ export async function mountAdmin(outlet) {
     outlet.querySelector("#adminDrawer").classList.add("open");
   }
   function setDrawerLoading(isLoading) {
+    const drawer = outlet.querySelector("#adminDrawer");
     const body = outlet.querySelector("#drawerBody");
-    if (!body) return;
-    let overlay = outlet.querySelector("#drawerLoadingOverlay");
+    if (!drawer || !body) return;
+    let overlay = drawer.querySelector("#drawerLoadingOverlay");
     if (!overlay) {
       overlay = document.createElement("div");
       overlay.id = "drawerLoadingOverlay";
@@ -772,14 +774,15 @@ export async function mountAdmin(outlet) {
           <span style="width:16px;height:16px;border:2px solid #bfdbfe;border-top-color:#2563eb;border-radius:999px;display:inline-block;animation:spin .8s linear infinite;"></span>
           <span style="font-size:12px;color:#334155;font-weight:600;">Saving...</span>
         </div>`;
-      outlet.querySelector("#adminDrawer").style.position = "relative";
-      outlet.querySelector("#adminDrawer").appendChild(overlay);
+      drawer.appendChild(overlay);
     }
     overlay.style.display = isLoading ? "flex" : "none";
   }
   function closeDrawer() {
+    const drawer = outlet.querySelector("#adminDrawer");
     outlet.querySelector("#adminOverlay").classList.remove("open");
-    outlet.querySelector("#adminDrawer").classList.remove("open");
+    drawer?.classList.remove("open");
+    drawer?.style.removeProperty("position");
     setDrawerLoading(false);
   }
   outlet
