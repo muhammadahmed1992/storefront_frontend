@@ -2,28 +2,134 @@
  * Campaigns Tab Component
  * Campaign management UI for Tenant Admins
  * Requires 'campaigns' feature to be enabled for the tenant
- * 
- * Super Admin: Only enables/disables this feature
- * Tenant Admin: Creates, edits, deletes campaigns (business data)
  */
 
 import { ICON } from '../config/icons.js';
-import { esc, fmt, fmtDate } from '../utils/helpers.js';
+import { esc, fmtDate } from '../utils/helpers.js';
+
+const TARGET_TYPES = [
+  { value: 'store', label: 'Entire Store' },
+  { value: 'categories', label: 'Categories' },
+  { value: 'brands', label: 'Brands' },
+  { value: 'products', label: 'Products' },
+  { value: 'variants', label: 'Variants' },
+];
+
+function normalizeTargetType(value) {
+  const legacy = {
+    all: 'store',
+    global: 'store',
+    category: 'categories',
+    brand: 'brands',
+    product: 'products',
+    variant: 'variants',
+  };
+  return legacy[value] || value || 'store';
+}
+
+function targetTypeLabel(value) {
+  return TARGET_TYPES.find((t) => t.value === normalizeTargetType(value))?.label || value;
+}
+
+function renderSearchableCheckboxList({
+  items,
+  name,
+  selectedIds,
+  labelKey = 'name',
+  valueKey = 'id',
+  searchPlaceholder = 'Search…',
+  emptyLabel = 'No items found.',
+}) {
+  if (!items.length) {
+    return `<p style="font-size:12px;color:#9ca3af;">${esc(emptyLabel)}</p>`;
+  }
+
+  return `
+    <input type="search" class="admin-search campaign-target-search" placeholder="${esc(searchPlaceholder)}" style="margin-bottom:8px;">
+    <div class="campaign-target-list" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;border:1px solid #e5e7eb;border-radius:8px;padding:10px;background:#fff;max-height:220px;overflow:auto;">
+      ${items
+        .map((item) => {
+          const value = Number(item[valueKey]);
+          const selected = selectedIds.some((id) => Number(id) === value);
+          return `<label class="campaign-target-option" data-search="${esc(String(item[labelKey] || '').toLowerCase())}" style="display:flex;align-items:center;gap:6px;font-size:13px;">
+            <input type="checkbox" name="${esc(name)}" value="${value}" ${selected ? 'checked' : ''}>
+            <span>${esc(item[labelKey] || `#${value}`)}</span>
+          </label>`;
+        })
+        .join('')}
+    </div>`;
+}
+
+function renderVariantSelector(products, selectedIds) {
+  const variants = products.flatMap((product) =>
+    (product.variants || []).map((variant) => ({
+      id: variant.id,
+      label: `${product.name} — ${variant.sku || variant.displayName || `Variant #${variant.id}`}`,
+      search: `${product.name} ${variant.sku || ''} ${variant.displayName || ''}`.toLowerCase(),
+    })),
+  );
+
+  if (!variants.length) {
+    return '<p style="font-size:12px;color:#9ca3af;">No variants found. Add variants to products first.</p>';
+  }
+
+  return `
+    <input type="search" class="admin-search campaign-target-search" placeholder="Search variants by product or SKU…" style="margin-bottom:8px;">
+    <div class="campaign-target-list" style="display:grid;grid-template-columns:1fr;gap:8px;border:1px solid #e5e7eb;border-radius:8px;padding:10px;background:#fff;max-height:260px;overflow:auto;">
+      ${variants
+        .map((variant) => {
+          const selected = selectedIds.some((id) => Number(id) === Number(variant.id));
+          return `<label class="campaign-target-option" data-search="${esc(variant.search)}" style="display:flex;align-items:center;gap:6px;font-size:13px;">
+            <input type="checkbox" name="target_variant_ids" value="${variant.id}" ${selected ? 'checked' : ''}>
+            <span>${esc(variant.label)}</span>
+          </label>`;
+        })
+        .join('')}
+    </div>`;
+}
+
+function bindTargetSearch(modal) {
+  modal.querySelectorAll('.campaign-target-search').forEach((input) => {
+    input.addEventListener('input', () => {
+      const term = input.value.trim().toLowerCase();
+      const panel = input.nextElementSibling;
+      panel?.querySelectorAll('.campaign-target-option').forEach((option) => {
+        const haystack = option.dataset.search || '';
+        option.style.display = !term || haystack.includes(term) ? 'flex' : 'none';
+      });
+    });
+  });
+}
+
+function bindTargetTypeToggle(modal) {
+  const panels = modal.querySelectorAll('[data-target-panel]');
+  const updatePanels = () => {
+    const selected = modal.querySelector('input[name="target_type"]:checked')?.value || 'store';
+    panels.forEach((panel) => {
+      panel.style.display = panel.dataset.targetPanel === selected ? 'block' : 'none';
+    });
+  };
+
+  modal.querySelectorAll('input[name="target_type"]').forEach((input) => {
+    input.addEventListener('change', updatePanels);
+  });
+  updatePanels();
+}
+
+function readCheckedIds(form, name) {
+  return [...form.querySelectorAll(`input[name="${name}"]:checked`)].map((el) =>
+    Number(el.value),
+  );
+}
 
 /**
  * Render campaigns tab
- * @param {HTMLElement} el - Container element
- * @param {Object} stores - Zustand stores
- * @param {Function} showToast - Toast notification function
  */
 export function renderCampaigns(el, stores, showToast) {
   const { campaignsStore } = stores;
-  
-  // Get data from store
   const campaigns = campaignsStore.campaigns || [];
   const loading = campaignsStore.loading;
 
-  // Render HTML
   el.innerHTML = `
 <div class="admin-card-head" style="margin-bottom:16px;">
   <div>
@@ -47,6 +153,7 @@ ${loading ? `
       <thead>
         <tr>
           <th>Campaign Name</th>
+          <th>Target</th>
           <th>Start Date</th>
           <th>End Date</th>
           <th>Status</th>
@@ -56,7 +163,7 @@ ${loading ? `
       <tbody>
         ${campaigns.length === 0 ? `
         <tr>
-          <td colspan="5" style="text-align:center;color:#9ca3af;padding:40px 20px;">
+          <td colspan="6" style="text-align:center;color:#9ca3af;padding:40px 20px;">
             <div>${ICON.campaigns}</div>
             <p style="margin-top:12px;">No campaigns yet. Create your first campaign to get started.</p>
           </td>
@@ -65,10 +172,10 @@ ${loading ? `
           const now = new Date();
           const start = c.validFrom ? new Date(c.validFrom) : null;
           const end = c.validUntil ? new Date(c.validUntil) : null;
-          
+
           let status = 'draft';
           let statusClass = 'badge-neutral';
-          
+
           if (c.isActive) {
             if (start && start > now) {
               status = 'scheduled';
@@ -81,10 +188,21 @@ ${loading ? `
               statusClass = 'badge-green';
             }
           }
-          
+
+          const targetCount =
+            (c.categoryIds?.length || 0) +
+            (c.brandIds?.length || 0) +
+            (c.productIds?.length || 0) +
+            (c.variantIds?.length || 0);
+          const targetSummary =
+            normalizeTargetType(c.targetType) === 'store'
+              ? targetTypeLabel(c.targetType)
+              : `${targetTypeLabel(c.targetType)} (${targetCount})`;
+
           return `
         <tr>
           <td style="font-weight:600;">${esc(c.title)}</td>
+          <td style="color:#64748b;font-size:13px;">${esc(targetSummary)}</td>
           <td style="color:#64748b;font-size:13px;">${start ? fmtDate(c.validFrom) : '—'}</td>
           <td style="color:#64748b;font-size:13px;">${end ? fmtDate(c.validUntil) : '—'}</td>
           <td><span class="badge ${statusClass}">${status}</span></td>
@@ -105,9 +223,8 @@ ${loading ? `
 </div>
 `}`;
 
-  // Attach event listeners
   el.querySelector('#addCampaignBtn')?.addEventListener('click', () => {
-    openCampaignForm(el, null, campaignsStore, showToast);
+    openCampaignForm(el, null, stores, showToast);
   });
 
   el.querySelectorAll('.edit-campaign-btn').forEach(btn => {
@@ -115,7 +232,7 @@ ${loading ? `
       const campaignId = Number(btn.dataset.id);
       const campaign = campaigns.find(c => c.id === campaignId);
       if (campaign) {
-        openCampaignForm(el, campaign, campaignsStore, showToast);
+        openCampaignForm(el, campaign, stores, showToast);
       }
     });
   });
@@ -124,7 +241,7 @@ ${loading ? `
     btn.addEventListener('click', async () => {
       const campaignId = Number(btn.dataset.id);
       const campaign = campaigns.find(c => c.id === campaignId);
-      
+
       if (!confirm(`Delete campaign "${campaign?.title}"? This action cannot be undone.`)) {
         return;
       }
@@ -140,19 +257,24 @@ ${loading ? `
   });
 }
 
-/**
- * Open campaign form (create or edit)
- * @param {HTMLElement} el - Container element
- * @param {Object|null} campaign - Campaign to edit, or null for create
- * @param {Object} campaignsStore - Campaigns store
- * @param {Function} showToast - Toast notification function
- */
-function openCampaignForm(el, campaign, campaignsStore, showToast) {
+async function openCampaignForm(el, campaign, stores, showToast) {
+  const { campaignsStore, catalogStore, productsStore } = stores;
   const isEdit = !!campaign;
-  
+  const selectedTargetType = normalizeTargetType(campaign?.targetType);
+
+  await Promise.all([
+    catalogStore.loadCategories(true),
+    catalogStore.loadBrands(true),
+    productsStore.loadProducts(true),
+  ]);
+
+  const categories = catalogStore.categories || [];
+  const brands = catalogStore.brands || [];
+  const products = productsStore.products || [];
+
   const formHtml = `
 <div class="modal-overlay" id="campaignModal">
-  <div class="modal-content" style="max-width:600px;">
+  <div class="modal-content" style="max-width:720px;">
     <div class="modal-header">
       <h3>${isEdit ? 'Edit Campaign' : 'New Campaign'}</h3>
       <button class="modal-close" id="closeCampaignModal">${ICON.x}</button>
@@ -162,7 +284,7 @@ function openCampaignForm(el, campaign, campaignsStore, showToast) {
         <label>Campaign Name <span style="color:#dc2626;">*</span></label>
         <input type="text" name="name" value="${esc(campaign?.title || '')}" required placeholder="e.g., Summer Sale 2026">
       </div>
-      
+
       <div class="form-group">
         <label>Description</label>
         <textarea name="description" rows="3" placeholder="Campaign description (optional)">${esc(campaign?.description || '')}</textarea>
@@ -173,10 +295,68 @@ function openCampaignForm(el, campaign, campaignsStore, showToast) {
           <label>Start Date</label>
           <input type="datetime-local" name="start_date" value="${campaign?.validFrom ? new Date(campaign.validFrom).toISOString().slice(0, 16) : ''}">
         </div>
-        
+
         <div class="form-group">
           <label>End Date</label>
           <input type="datetime-local" name="end_date" value="${campaign?.validUntil ? new Date(campaign.validUntil).toISOString().slice(0, 16) : ''}">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Target Type</label>
+        <div style="display:grid;gap:8px;margin-top:6px;">
+          ${TARGET_TYPES.map((option) => `
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;">
+              <input type="radio" name="target_type" value="${option.value}" ${selectedTargetType === option.value ? 'checked' : ''}>
+              <span>${esc(option.label)}</span>
+            </label>
+          `).join('')}
+        </div>
+      </div>
+
+      <div data-target-panel="categories" style="display:none;">
+        <div class="form-group">
+          <label>Categories</label>
+          ${renderSearchableCheckboxList({
+            items: categories,
+            name: 'target_category_ids',
+            selectedIds: campaign?.categoryIds || [],
+            searchPlaceholder: 'Search categories…',
+            emptyLabel: 'No categories found. Create categories first.',
+          })}
+        </div>
+      </div>
+
+      <div data-target-panel="brands" style="display:none;">
+        <div class="form-group">
+          <label>Brands</label>
+          ${renderSearchableCheckboxList({
+            items: brands,
+            name: 'target_brand_ids',
+            selectedIds: campaign?.brandIds || [],
+            searchPlaceholder: 'Search brands…',
+            emptyLabel: 'No brands found. Create brands first.',
+          })}
+        </div>
+      </div>
+
+      <div data-target-panel="products" style="display:none;">
+        <div class="form-group">
+          <label>Products</label>
+          ${renderSearchableCheckboxList({
+            items: products,
+            name: 'target_product_ids',
+            selectedIds: campaign?.productIds || [],
+            searchPlaceholder: 'Search products…',
+            emptyLabel: 'No products found. Create products first.',
+          })}
+        </div>
+      </div>
+
+      <div data-target-panel="variants" style="display:none;">
+        <div class="form-group">
+          <label>Variants</label>
+          ${renderVariantSelector(products, campaign?.variantIds || [])}
         </div>
       </div>
 
@@ -195,21 +375,22 @@ function openCampaignForm(el, campaign, campaignsStore, showToast) {
   </div>
 </div>`;
 
-  // Inject modal
   const modalContainer = document.createElement('div');
   modalContainer.innerHTML = formHtml;
   document.body.appendChild(modalContainer);
 
   const modal = document.getElementById('campaignModal');
+  bindTargetTypeToggle(modal);
+  bindTargetSearch(modal);
+
   const closeModal = () => {
     modal.classList.add('modal-closing');
     setTimeout(() => modalContainer.remove(), 200);
   };
 
-  // Event listeners
   document.getElementById('closeCampaignModal').addEventListener('click', closeModal);
   document.getElementById('cancelCampaignBtn').addEventListener('click', closeModal);
-  
+
   modal.addEventListener('click', (e) => {
     if (e.target === modal) closeModal();
   });
@@ -222,21 +403,33 @@ function openCampaignForm(el, campaign, campaignsStore, showToast) {
     }
 
     const formData = new FormData(form);
+    const targetType = formData.get('target_type') || 'store';
     const data = {
-      title: formData.get('name'), // Map 'name' to 'title'
+      title: formData.get('name'),
       description: formData.get('description') || null,
-      type: 'campaign', // Default type for simple campaigns
-      code: null, // No code for campaign type
-      discountType: 'percent', // Default
-      discountValue: 0, // Default for campaign without specific discount
+      type: 'campaign',
+      code: null,
+      discountType: 'percent',
+      discountValue: 0,
       minOrderAmount: 0,
       maxDiscountAmount: null,
       validFrom: formData.get('start_date') ? new Date(formData.get('start_date')) : new Date(),
-      validUntil: formData.get('end_date') ? new Date(formData.get('end_date')) : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days from now
-      targetType: 'all', // Default to all products
-      targetId: null,
+      validUntil: formData.get('end_date')
+        ? new Date(formData.get('end_date'))
+        : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      targetType,
       isActive: formData.get('is_active') === 'on',
     };
+
+    if (targetType === 'categories') {
+      data.categoryIds = readCheckedIds(form, 'target_category_ids');
+    } else if (targetType === 'brands') {
+      data.brandIds = readCheckedIds(form, 'target_brand_ids');
+    } else if (targetType === 'products') {
+      data.productIds = readCheckedIds(form, 'target_product_ids');
+    } else if (targetType === 'variants') {
+      data.variantIds = readCheckedIds(form, 'target_variant_ids');
+    }
 
     try {
       if (isEdit) {
@@ -247,9 +440,6 @@ function openCampaignForm(el, campaign, campaignsStore, showToast) {
         showToast('Campaign created successfully', 'success');
       }
       closeModal();
-      
-      // Refresh campaign list
-      const stores = { campaignsStore };
       renderCampaigns(el, stores, showToast);
     } catch (err) {
       showToast(err.message || 'Failed to save campaign', 'error');
