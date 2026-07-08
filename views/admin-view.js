@@ -35,11 +35,7 @@ import { hasFeature, FEATURES } from "../utils/features.js";
 import { ICON, NAV_ITEMS, SUPER_ADMIN_NAV_ITEMS } from "./admin/config/icons.js";
 
 // Import menu configuration utilities
-import {
-  loadMenuConfig,
-  saveMenuConfig,
-  getDefaultMenuConfig,
-} from "./admin/config/menu.js";
+import { saveMenuConfig } from "./admin/config/menu.js";
 
 // Import toast component
 import { showToast } from "./admin/components/Toast.js";
@@ -233,7 +229,9 @@ export async function mountAdmin(outlet) {
 
   /* ─── Legacy state (to be migrated) ─── */
   let attrTypesList = [];
-  let menuConfig = loadMenuConfig() || getDefaultMenuConfig();
+  /** Last successfully saved navigation config (API source of truth). */
+  let savedMenuCopy = null;
+  let menuConfig = [];
 
   /* ─── Get initial active tab from store ─── */
   const initialActiveTab = adminStore.activeTab;
@@ -687,9 +685,12 @@ export async function mountAdmin(outlet) {
         .getNavigation()
         .then((res) => {
           const items = res?.items;
-          if (!Array.isArray(items) || !items.length) return;
-          
-          // CRITICAL FIX: Validate items before saving to prevent corruption
+          if (!Array.isArray(items)) {
+            savedMenuCopy = [];
+            menuConfig = [];
+            return;
+          }
+
           const validItems = items.filter(item => 
             item && 
             typeof item === 'object' && 
@@ -697,13 +698,8 @@ export async function mountAdmin(outlet) {
             item.brand_id !== undefined &&
             typeof item.brand_id === 'number'
           );
-          
-          if (validItems.length === 0) {
-            console.warn('[Admin] API returned invalid navigation items, skipping saveMenuConfig');
-            return;
-          }
-          
-          saveMenuConfig(validItems);
+
+          savedMenuCopy = validItems;
           menuConfig = validItems;
           console.log('[Admin] Navigation loaded:', validItems.length);
         })
@@ -2609,10 +2605,10 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
      * and the storefront mega-menu cache is refreshed.
      */
 
-    // Build working config: merge saved config with DB brands
+    // Build working config: merge saved API copy with DB brands
     function buildCfg() {
       console.log('[buildCfg] Starting...');
-      const saved = JSON.parse(JSON.stringify(loadMenuConfig() || []));
+      const saved = JSON.parse(JSON.stringify(savedMenuCopy ?? []));
       console.log('[buildCfg] Loaded saved config:', saved.length, 'items');
       const categories = catalogStore.getState().categories;
       const brands = catalogStore.getState().brands;
@@ -2681,6 +2677,7 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
     }
 
     let cfg = buildCfg();
+    let menuDirty = false;
     // Re-number nav_order for items in menu
     cfg
       .filter((c) => c.show_in_nav)
@@ -2688,7 +2685,8 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
         c.nav_order = i + 1;
       });
 
-    function draw() {
+    function draw(fromUserEdit = false) {
+      if (fromUserEdit) menuDirty = true;
       const brands = catalogStore.getState().brands;
       const categories = catalogStore.getState().categories;
       const inMenu = cfg
@@ -2941,7 +2939,7 @@ ${
             const tmp = active[idx].nav_order;
             active[idx].nav_order = active[swapIdx].nav_order;
             active[swapIdx].nav_order = tmp;
-            draw();
+            draw(true);
           });
         },
       );
@@ -2963,7 +2961,7 @@ ${
               entry.nav_order = maxOrder + 1;
             }
           }
-          draw();
+          draw(true);
         });
       });
 
@@ -2979,7 +2977,7 @@ ${
             );
             entry.nav_order = maxOrder + 1;
           }
-          draw();
+          draw(true);
         });
       });
 
@@ -2988,7 +2986,7 @@ ${
         btn.addEventListener("click", () => {
           const entry = cfg.find((c) => c.brand_id === Number(btn.dataset.bid));
           if (entry) entry.groups.push({ title: "New Group", links: [] });
-          draw();
+          draw(true);
           // Auto-expand the body
           setTimeout(
             () =>
@@ -3005,7 +3003,7 @@ ${
         btn.addEventListener("click", () => {
           const entry = cfg.find((c) => c.brand_id === Number(btn.dataset.bid));
           if (entry) entry.groups.splice(Number(btn.dataset.gi), 1);
-          draw();
+          draw(true);
         });
       });
 
@@ -3045,7 +3043,7 @@ ${
               thumbnailUrl: catThumb,
             });
           }
-          draw();
+          draw(true);
           setTimeout(
             () => el.querySelector(`#mmBody_${bid}`)?.classList.add("open"),
             0,
@@ -3065,7 +3063,7 @@ ${
           const file = e.target.files?.[0] || null;
           if (!link) return;
           link._pendingFile = file;
-          draw();
+          draw(true);
           setTimeout(
             () => el.querySelector(`#mmBody_${bid}`)?.classList.add("open"),
             0,
@@ -3105,7 +3103,7 @@ ${
           }
           link.thumbnailUrl = "";
           link._pendingFile = null;
-          draw();
+          draw(true);
           setTimeout(
             () => el.querySelector(`#mmBody_${bid}`)?.classList.add("open"),
             0,
@@ -3122,7 +3120,7 @@ ${
           if (!entry) return;
           entry._pendingFile = file;
           entry.tempThumbnailUrl = file ? URL.createObjectURL(file) : "";
-          draw();
+          draw(true);
           setTimeout(
             () => el.querySelector(`#mmBody_${bid}`)?.classList.add("open"),
             0,
@@ -3150,7 +3148,7 @@ ${
           entry.thumbnailUrl = "";
           entry.tempThumbnailUrl = "";
           entry._pendingFile = null;
-          draw();
+          draw(true);
           setTimeout(
             () => el.querySelector(`#mmBody_${bid}`)?.classList.add("open"),
             0,
@@ -3190,7 +3188,7 @@ ${
           }
           link.thumbnailUrl = "";
           link._pendingFile = null;
-          draw();
+          draw(true);
           setTimeout(
             () => el.querySelector(`#mmBody_${bid}`)?.classList.add("open"),
             0,
@@ -3201,6 +3199,7 @@ ${
       // Live edit fields (label, tagline, icon, thumbnailUrl, feat_label, feat_href, group_title)
       el.querySelectorAll("[data-field]").forEach((input) => {
         input.addEventListener("input", () => {
+          menuDirty = true;
           const entry = cfg.find(
             (c) => c.brand_id === Number(input.dataset.bid),
           );
@@ -3286,8 +3285,6 @@ ${
             });
           });
         });
-        menuConfig = cfg;
-        saveMenuConfig(cfg);
         
         console.log('[Menu Manager] cfg before sanitization:', cfg.length, 'items');
         cfg.forEach((item, i) => {
@@ -3343,6 +3340,19 @@ ${
         
         try {
           const response = await api.admin.saveNavigation(sanitizedCfg);
+          const persistedItems = Array.isArray(response?.items)
+            ? response.items.filter(
+                (item) =>
+                  item &&
+                  typeof item === 'object' &&
+                  !Array.isArray(item) &&
+                  typeof item.brand_id === 'number',
+              )
+            : sanitizedCfg;
+          savedMenuCopy = JSON.parse(JSON.stringify(persistedItems));
+          menuConfig = savedMenuCopy;
+          saveMenuConfig(savedMenuCopy);
+          menuDirty = false;
           refreshMegaCategoriesFromStorage();
           window.dispatchEvent(new CustomEvent("mega-menu:updated"));
           showToast("Menu saved and synced.", "success");
@@ -3358,18 +3368,23 @@ ${
       // Reset — local defaults + clear server copy so other clients fall back unless they have cache
       el.querySelector("#resetMenuBtn").addEventListener("click", async () => {
         if (!confirm("Reset menu to default static config?")) return;
-        saveMenuConfig(null);
         try {
           await api.admin.saveNavigation([]);
-        } catch {
-          /* offline */
+          savedMenuCopy = [];
+          saveMenuConfig([]);
+          menuConfig = [];
+          cfg = buildCfg();
+          menuDirty = false;
+          refreshMegaCategoriesFromStorage();
+          window.dispatchEvent(new CustomEvent("mega-menu:updated"));
+          draw();
+          showToast("Menu reset to defaults.", "info");
+        } catch (err) {
+          showToast(
+            `Menu reset failed: ${err?.message || "server unavailable"}`,
+            "error",
+          );
         }
-        cfg = buildCfg();
-        menuConfig = cfg;
-        refreshMegaCategoriesFromStorage();
-        window.dispatchEvent(new CustomEvent("mega-menu:updated"));
-        draw();
-        showToast("Menu reset to defaults.", "info");
       });
     }
 

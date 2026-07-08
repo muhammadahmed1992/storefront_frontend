@@ -1,6 +1,6 @@
 /**
- * Menu configuration utilities
- * Handles loading and saving menu configuration from localStorage
+ * Menu configuration utilities.
+ * persist via saveMenuConfig() only after a successful PATCH /api/admin/navigation.
  */
 
 import {
