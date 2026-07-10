@@ -43,9 +43,17 @@ const CategoriesService = {
     return http.patch(`/api/categories/${id}`, payload);
   },
 
-  /** DELETE /api/categories/:id (soft-delete) */
+  /** DELETE /api/categories/:id (archive) */
   delete(id) {
     return http.delete(`/api/categories/${id}`);
+  },
+
+  archive(id) {
+    return this.delete(id);
+  },
+
+  restore(id) {
+    return http.post(`/api/categories/${id}/restore`);
   },
 };
 

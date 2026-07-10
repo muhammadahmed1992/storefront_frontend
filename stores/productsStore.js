@@ -18,8 +18,9 @@ export const productsStore = createStore(
           category: 'all',
           brand: 'all',
           search: '',
-          status: 'all', // active, inactive, all
+          status: 'active',
         },
+        productStatusFilter: 'active',
         loading: false,
         error: null,
         lastFetch: null,
@@ -30,7 +31,8 @@ export const productsStore = createStore(
          * Load all products from API
          * @param {boolean} force - Force refresh even if recently fetched
          */
-        loadProducts: async (force = false) => {
+        loadProducts: async (force = false, status) => {
+          const filter = status ?? get().productStatusFilter ?? 'active';
           const { lastFetch, loading } = get();
 
           if (loading) {
@@ -39,19 +41,18 @@ export const productsStore = createStore(
           }
 
           const now = Date.now();
-          if (!force && lastFetch && (now - lastFetch) < 30000) {
+          if (!force && lastFetch && (now - lastFetch) < 30000 && filter === get().productStatusFilter) {
             console.log('[ProductsStore] Using cached products');
             return;
           }
 
           console.log('[ProductsStore] Fetching products from API...');
-          set({ loading: true, error: null }, false, 'loadProducts/start');
+          set({ loading: true, error: null, productStatusFilter: filter }, false, 'loadProducts/start');
 
           try {
-            // Admin needs all products (active + inactive), not the storefront default filter
             const response = await api.products.getAll({
               pageSize: 500,
-              isActive: null,
+              status: filter,
             });
             const products = normalizeList(response);
             console.log('[ProductsStore] Loaded products:', products.length);
@@ -68,6 +69,10 @@ export const productsStore = createStore(
               loading: false,
             }, false, 'loadProducts/error');
           }
+        },
+
+        setProductStatusFilter: async (status) => {
+          await get().loadProducts(true, status);
         },
 
         /**
@@ -148,27 +153,29 @@ export const productsStore = createStore(
          * @param {number} productId - Product ID
          */
         deleteProduct: async (productId) => {
-          const { products, selectedProduct } = get();
+          const { selectedProduct } = get();
 
           try {
-            await api.products.delete(productId);
+            await api.products.archive(productId);
 
-            // Remove from products list
-            const updatedProducts = products.filter(p => Number(p.id) !== Number(productId));
-
-            // Clear selection if deleted product was selected
-            const updatedSelected = selectedProduct && Number(selectedProduct.id) === Number(productId)
-              ? null
-              : selectedProduct;
-
-            set({
-              products: updatedProducts,
-              selectedProduct: updatedSelected,
-            }, false, 'deleteProduct');
-
+            if (selectedProduct && Number(selectedProduct.id) === Number(productId)) {
+              set({ selectedProduct: null });
+            }
+            await get().loadProducts(true);
             return true;
           } catch (error) {
-            set({ error: error.message || 'Failed to delete product' }, false, 'deleteProduct/error');
+            set({ error: error.message || 'Failed to archive product' }, false, 'deleteProduct/error');
+            throw error;
+          }
+        },
+
+        restoreProduct: async (productId) => {
+          try {
+            const restored = await api.products.restore(productId);
+            await get().loadProducts(true);
+            return restored;
+          } catch (error) {
+            set({ error: error.message || 'Failed to restore product' }, false, 'restoreProduct/error');
             throw error;
           }
         },

@@ -7,13 +7,13 @@ import http from './http.js';
 const BrandsService = {
 
   /** GET /api/brands */
-  list() {
-    return http.get('/api/brands');
+  list(params = {}) {
+    return http.get('/api/brands', { params });
   },
 
   /** GET /api/brands (alias for list) */
-  getAll() {
-    return this.list();
+  getAll(params = {}) {
+    return this.list(params);
   },
 
   /** GET /api/brands/:id */
@@ -42,9 +42,17 @@ const BrandsService = {
     return http.patch(`/api/brands/${id}`, payload, { headers });
   },
 
-  /** DELETE /api/brands/:id (soft-delete) */
+  /** DELETE /api/brands/:id (archive) */
   delete(id) {
     return http.delete(`/api/brands/${id}`);
+  },
+
+  archive(id) {
+    return this.delete(id);
+  },
+
+  restore(id) {
+    return http.post(`/api/brands/${id}/restore`);
   },
 };
 

@@ -61,9 +61,17 @@ const ProductsService = {
     return http.put(`/api/products/${id}`, payload);
   },
 
-  /** DELETE /api/products/:id (soft-delete) */
+  /** DELETE /api/products/:id (archive) */
   delete(id) {
     return http.delete(`/api/products/${id}`);
+  },
+
+  archive(id) {
+    return this.delete(id);
+  },
+
+  restore(id) {
+    return http.post(`/api/products/${id}/restore`);
   },
 
   // ── variants sub-resource ───────────────────────────────────────────────────

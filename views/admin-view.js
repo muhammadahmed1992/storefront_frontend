@@ -53,6 +53,12 @@ import { usePromotionsStore } from "../stores/promotionsStore.js";
 import { renderDashboard } from "./admin/tabs/DashboardTab.js";
 import { renderOrders } from "./admin/tabs/OrdersTab.js";
 import { renderTenants } from "./admin/tabs/TenantsTab.js";
+import {
+  catalogStatusLabel,
+  catalogStatusBadgeClass,
+  CATALOG_STATUS_FILTERS,
+  isCatalogArchived,
+} from "../utils/catalog-lifecycle.js";
 import { renderCampaigns } from "./admin/tabs/CampaignsTab.js";
 import { renderPromotions } from "./admin/tabs/PromotionsTab.js";
 
@@ -876,6 +882,15 @@ export async function mountAdmin(outlet) {
     let search = "";
     let filterCat = "";
 
+    function renderStatusFilters(currentFilter, prefix) {
+      return CATALOG_STATUS_FILTERS.map((f) => `
+        <button
+          class="btn btn-sm ${currentFilter === f.value ? 'btn-primary' : 'btn-neutral'}"
+          data-${prefix}-status-filter="${f.value}"
+        >${esc(f.label)}</button>
+      `).join('');
+    }
+
     function filtered() {
       // Get products from store
       const products = productsStore.getState().products;
@@ -896,6 +911,7 @@ export async function mountAdmin(outlet) {
       const products = productsStore.getState().products;
       const categories = catalogStore.getState().categories;
       const brands = catalogStore.getState().brands;
+      const statusFilter = productsStore.getState().productStatusFilter || 'active';
       
       el.innerHTML = `
 <div class="admin-card">
@@ -910,12 +926,15 @@ export async function mountAdmin(outlet) {
       <button class="btn btn-primary btn-sm" id="addProductBtn">${ICON.plus} Add Product</button>
     </div>
   </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+    ${renderStatusFilters(statusFilter, 'prod')}
+  </div>
   <div class="admin-table-wrap">
     <table class="admin-table">
       <thead>
         <tr><th>Name</th><th>Category</th><th>Brand</th>
             <th class="right">Variants</th>
-            <th>Active</th><th class="right">Actions</th></tr>
+            <th>Status</th><th class="right">Actions</th></tr>
       </thead>
       <tbody>
         ${
@@ -930,6 +949,8 @@ export async function mountAdmin(outlet) {
                     .filter(Boolean)
                     .slice(0, 2)
                     .join(", ");
+                  const status = p.status || 'active';
+                  const archived = isCatalogArchived(p);
                   return `
           <tr>
             <td>
@@ -941,10 +962,14 @@ export async function mountAdmin(outlet) {
             <td class="right">
               <span class="badge ${variants.length ? "badge-blue" : "badge-neutral"}">${variants.length} variant${variants.length !== 1 ? "s" : ""}</span>
             </td>
-            <td><span class="badge ${p.is_active !== false ? "badge-green" : "badge-neutral"}">${p.is_active !== false ? "Yes" : "No"}</span></td>
+            <td><span class="badge ${catalogStatusBadgeClass(status)}">${esc(catalogStatusLabel(status))}</span></td>
             <td class="right" style="white-space:nowrap;">
+              ${archived ? `
+              <button class="btn btn-default btn-sm restore-prod-btn" data-id="${p.id}" title="Restore">Restore</button>
+              ` : `
               <button class="btn btn-default btn-sm edit-prod-btn" data-id="${p.id}" style="margin-right:4px;">${ICON.edit}</button>
-              <button class="btn btn-sm" style="border:1px solid #fca5a5;color:#ef4444;" data-id="${p.id}" data-name="${esc(p.name)}">${ICON.trash}</button>
+              <button class="btn btn-sm archive-prod-btn" style="border:1px solid #fca5a5;color:#ef4444;" data-id="${p.id}" data-name="${esc(p.name)}" title="Archive">${ICON.trash}</button>
+              `}
             </td>
           </tr>`;
                 })
@@ -969,6 +994,13 @@ export async function mountAdmin(outlet) {
         openProductDrawer(null),
       );
 
+      el.querySelectorAll('[data-prod-status-filter]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          await productsStore.getState().setProductStatusFilter(btn.dataset.prodStatusFilter);
+          draw();
+        });
+      });
+
       el.querySelectorAll(".edit-prod-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           const products = productsStore.getState().products;
@@ -977,20 +1009,34 @@ export async function mountAdmin(outlet) {
         });
       });
 
-      el.querySelectorAll("[data-id][data-name]").forEach((btn) => {
-        if (!btn.classList.contains("edit-prod-btn")) {
-          btn.addEventListener("click", async () => {
-            if (!confirm(`Delete "${btn.dataset.name}"?`)) return;
-            try {
-              await api.products.delete(btn.dataset.id);
-              await productsStore.getState().loadProducts(true); // Force refresh
-              showToast("Product deleted.", "success");
-              draw();
-            } catch {
-              showToast("Delete failed (backend not reachable).", "error");
-            }
-          });
-        }
+      el.querySelectorAll(".archive-prod-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (
+            !confirm(
+              `Archive product "${btn.dataset.name}"?\n\nThe product will be deactivated and hidden from the catalog.\n\nNo business data will be deleted.\n\nIt can be restored later.`,
+            )
+          ) return;
+          try {
+            await productsStore.getState().deleteProduct(btn.dataset.id);
+            showToast("Product archived.", "success");
+            draw();
+          } catch {
+            showToast("Archive failed (backend not reachable).", "error");
+          }
+        });
+      });
+
+      el.querySelectorAll(".restore-prod-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("Restore this product?")) return;
+          try {
+            await productsStore.getState().restoreProduct(Number(btn.dataset.id));
+            showToast("Product restored.", "success");
+            draw();
+          } catch (err) {
+            showToast(err?.message || "Restore failed.", "error");
+          }
+        });
       });
     }
 
@@ -2150,9 +2196,18 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
 
   /* ═══════════════════ CATEGORIES & BRANDS ════════════════════ */
   function renderCatalog(el) {
+    function renderStatusFilters(currentFilter, prefix) {
+      return CATALOG_STATUS_FILTERS.map((f) => `
+        <button
+          class="btn btn-sm ${currentFilter === f.value ? 'btn-primary' : 'btn-neutral'}"
+          data-${prefix}-status-filter="${f.value}"
+        >${esc(f.label)}</button>
+      `).join('');
+    }
+
     function drawCats() {
-      // Get categories from store
       const categories = catalogStore.getState().categories;
+      const catFilter = catalogStore.getState().categoryStatusFilter || 'active';
       
       return `
 <div class="admin-card" style="margin-bottom:16px;">
@@ -2160,28 +2215,37 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
     <span class="admin-card-title">Categories (${categories.length})</span>
     <button class="btn btn-primary btn-sm" id="addCatBtn">${ICON.plus} Add Category</button>
   </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+    ${renderStatusFilters(catFilter, 'cat')}
+  </div>
   <div class="admin-table-wrap">
     <table class="admin-table">
-      <thead><tr><th>Name</th><th>Slug</th><th>Parent</th><th>Active</th><th class="right">Actions</th></tr></thead>
+      <thead><tr><th>Name</th><th>Slug</th><th>Parent</th><th>Status</th><th class="right">Actions</th></tr></thead>
       <tbody>
         ${
           categories.length
             ? categories
                 .map((c) => {
-                  const parent = categories.find((x) => x.id === c.parentId);
+                  const parent = categories.find((x) => x.id === (c.parentId ?? c.parent_id));
+                  const status = c.status || 'active';
+                  const archived = isCatalogArchived(c);
                   return `<tr>
             <td style="font-weight:600;">${esc(c.name)}</td>
             <td style="font-family:monospace;font-size:12px;">${esc(c.slug || "")}</td>
             <td>${esc(parent?.name || "—")}</td>
-            <td><span class="badge ${c.isActive !== false ? "badge-green" : "badge-neutral"}">${c.isActive !== false ? "Yes" : "No"}</span></td>
+            <td><span class="badge ${catalogStatusBadgeClass(status)}">${esc(catalogStatusLabel(status))}</span></td>
             <td class="right" style="white-space:nowrap;">
+              ${archived ? `
+              <button class="btn btn-default btn-sm restore-cat-btn" data-id="${c.id}">Restore</button>
+              ` : `
               <button class="btn btn-default btn-sm edit-cat-btn" data-id="${c.id}" style="margin-right:4px;">${ICON.edit}</button>
-              <button class="btn btn-sm del-cat-btn" style="border:1px solid #fca5a5;color:#ef4444;" data-id="${c.id}" data-name="${esc(c.name)}">${ICON.trash}</button>
+              <button class="btn btn-sm archive-cat-btn" style="border:1px solid #fca5a5;color:#ef4444;" data-id="${c.id}" data-name="${esc(c.name)}" title="Archive">${ICON.trash}</button>
+              `}
             </td>
           </tr>`;
                 })
                 .join("")
-            : `<tr><td colspan="5" style="text-align:center;padding:24px;color:#9ca3af;">No categories yet</td></tr>`
+            : `<tr><td colspan="5" style="text-align:center;padding:24px;color:#9ca3af;">No categories found</td></tr>`
         }
       </tbody>
     </table>
@@ -2190,8 +2254,8 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
     }
 
     function drawBrands() {
-      // Get brands from store
       const brands = catalogStore.getState().brands;
+      const brandFilter = catalogStore.getState().brandStatusFilter || 'active';
       
       return `
 <div class="admin-card">
@@ -2199,26 +2263,36 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
     <span class="admin-card-title">Brands (${brands.length})</span>
     <button class="btn btn-primary btn-sm" id="addBrandBtn">${ICON.plus} Add Brand</button>
   </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+    ${renderStatusFilters(brandFilter, 'brand')}
+  </div>
   <div class="admin-table-wrap">
     <table class="admin-table">
-      <thead><tr><th>Name</th><th>Slug</th><th>Description</th><th class="right">Actions</th></tr></thead>
+      <thead><tr><th>Name</th><th>Slug</th><th>Description</th><th>Status</th><th class="right">Actions</th></tr></thead>
       <tbody>
         ${
           brands.length
             ? brands
-                .map(
-                  (b) => `<tr>
+                .map((b) => {
+                  const status = b.status || 'active';
+                  const archived = isCatalogArchived(b);
+                  return `<tr>
           <td style="font-weight:600;">${esc(b.name)}</td>
           <td style="font-family:monospace;font-size:12px;">${esc(b.slug || "")}</td>
           <td style="max-width:200px;font-size:12px;color:#6b7280;">${esc(b.description || "—")}</td>
+          <td><span class="badge ${catalogStatusBadgeClass(status)}">${esc(catalogStatusLabel(status))}</span></td>
           <td class="right" style="white-space:nowrap;">
+            ${archived ? `
+            <button class="btn btn-default btn-sm restore-brand-btn" data-id="${b.id}">Restore</button>
+            ` : `
             <button class="btn btn-default btn-sm edit-brand-btn" data-id="${b.id}" style="margin-right:4px;">${ICON.edit}</button>
-            <button class="btn btn-sm del-brand-btn" style="border:1px solid #fca5a5;color:#ef4444;" data-id="${b.id}" data-name="${esc(b.name)}">${ICON.trash}</button>
+            <button class="btn btn-sm archive-brand-btn" style="border:1px solid #fca5a5;color:#ef4444;" data-id="${b.id}" data-name="${esc(b.name)}" title="Archive">${ICON.trash}</button>
+            `}
           </td>
-        </tr>`,
-                )
+        </tr>`;
+                })
                 .join("")
-            : `<tr><td colspan="4" style="text-align:center;padding:24px;color:#9ca3af;">No brands yet</td></tr>`
+            : `<tr><td colspan="5" style="text-align:center;padding:24px;color:#9ca3af;">No brands found</td></tr>`
         }
       </tbody>
     </table>
@@ -2228,6 +2302,20 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
 
     function draw() {
       el.innerHTML = drawCats() + drawBrands();
+
+      el.querySelectorAll('[data-cat-status-filter]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          await catalogStore.getState().setCategoryStatusFilter(btn.dataset.catStatusFilter);
+          draw();
+        });
+      });
+
+      el.querySelectorAll('[data-brand-status-filter]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          await catalogStore.getState().setBrandStatusFilter(btn.dataset.brandStatusFilter);
+          draw();
+        });
+      });
 
       /* Category CRUD */
       el.querySelector("#addCatBtn").addEventListener("click", () =>
@@ -2240,16 +2328,32 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
           if (c) openCatDrawer(c);
         });
       });
-      el.querySelectorAll(".del-cat-btn").forEach((btn) => {
+      el.querySelectorAll(".archive-cat-btn").forEach((btn) => {
         btn.addEventListener("click", async () => {
-          if (!confirm(`Delete category "${btn.dataset.name}"?`)) return;
+          if (
+            !confirm(
+              `Archive category "${btn.dataset.name}"?\n\nThe category will be hidden from the catalog.\n\nNo business data will be deleted.\n\nIt can be restored later.`,
+            )
+          ) return;
           try {
-            await api.categories.delete(btn.dataset.id);
-            await catalogStore.getState().loadCategories(true); // Force refresh
-            showToast("Category deleted.", "success");
+            await catalogStore.getState().deleteCategory(btn.dataset.id);
+            showToast("Category archived.", "success");
             draw();
           } catch {
-            showToast("Delete failed.", "error");
+            showToast("Archive failed.", "error");
+          }
+        });
+      });
+
+      el.querySelectorAll(".restore-cat-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("Restore this category?")) return;
+          try {
+            await catalogStore.getState().restoreCategory(Number(btn.dataset.id));
+            showToast("Category restored.", "success");
+            draw();
+          } catch (err) {
+            showToast(err?.message || "Restore failed.", "error");
           }
         });
       });
@@ -2265,16 +2369,32 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
           if (b) openBrandDrawer(b);
         });
       });
-      el.querySelectorAll(".del-brand-btn").forEach((btn) => {
+      el.querySelectorAll(".archive-brand-btn").forEach((btn) => {
         btn.addEventListener("click", async () => {
-          if (!confirm(`Delete brand "${btn.dataset.name}"?`)) return;
+          if (
+            !confirm(
+              `Archive brand "${btn.dataset.name}"?\n\nThe brand will be hidden from the catalog.\n\nNo business data will be deleted.\n\nIt can be restored later.`,
+            )
+          ) return;
           try {
-            await api.brands.delete(btn.dataset.id);
-            await catalogStore.getState().loadBrands(true); // Force refresh
-            showToast("Brand deleted.", "success");
+            await catalogStore.getState().deleteBrand(btn.dataset.id);
+            showToast("Brand archived.", "success");
             draw();
           } catch {
-            showToast("Delete failed.", "error");
+            showToast("Archive failed.", "error");
+          }
+        });
+      });
+
+      el.querySelectorAll(".restore-brand-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("Restore this brand?")) return;
+          try {
+            await catalogStore.getState().restoreBrand(Number(btn.dataset.id));
+            showToast("Brand restored.", "success");
+            draw();
+          } catch (err) {
+            showToast(err?.message || "Restore failed.", "error");
           }
         });
       });

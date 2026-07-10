@@ -13,6 +13,8 @@ export const catalogStore = createStore(
       // ─── State ───────────────────────────────────────────────────
       categories: [],
       brands: [],
+      categoryStatusFilter: 'active',
+      brandStatusFilter: 'active',
       ingredients: [],
       loading: {
         categories: false,
@@ -32,8 +34,9 @@ export const catalogStore = createStore(
        * Load all categories
        * @param {boolean} force - Force refresh
        */
-      loadCategories: async (force = false) => {
+      loadCategories: async (force = false, status) => {
         console.log('[CatalogStore] loadCategories called, force:', force);
+        const filter = status ?? get().categoryStatusFilter ?? 'active';
         const { lastFetch, loading } = get();
         
         if (loading.categories) {
@@ -42,7 +45,7 @@ export const catalogStore = createStore(
         }
 
         const now = Date.now();
-        if (!force && lastFetch.categories && (now - lastFetch.categories) < 30000) {
+        if (!force && lastFetch.categories && (now - lastFetch.categories) < 30000 && filter === get().categoryStatusFilter) {
           console.log('[CatalogStore] Using cached categories (age:', now - lastFetch.categories, 'ms)');
           return;
         }
@@ -51,10 +54,11 @@ export const catalogStore = createStore(
         set((state) => ({
           loading: { ...state.loading, categories: true },
           error: null,
+          categoryStatusFilter: filter,
         }), false, 'loadCategories/start');
 
         try {
-          const response = await api.categories.getAll();
+          const response = await api.categories.getAll({ status: filter });
           console.log('[CatalogStore] API response:', response);
           const categories = normalizeList(response);
           console.log('[CatalogStore] Normalized categories:', categories);
@@ -73,6 +77,10 @@ export const catalogStore = createStore(
             loading: { ...state.loading, categories: false },
           }), false, 'loadCategories/error');
         }
+      },
+
+      setCategoryStatusFilter: async (status) => {
+        await get().loadCategories(true, status);
       },
 
       /**
@@ -123,18 +131,23 @@ export const catalogStore = createStore(
        * Delete a category
        */
       deleteCategory: async (categoryId) => {
-        const { categories } = get();
-
         try {
-          await api.categories.delete(categoryId);
-
-          const updatedCategories = categories.filter(c => Number(c.id) !== Number(categoryId));
-
-          set({ categories: updatedCategories }, false, 'deleteCategory');
-
+          await api.categories.archive(categoryId);
+          await get().loadCategories(true);
           return true;
         } catch (error) {
-          set({ error: error.message || 'Failed to delete category' }, false, 'deleteCategory/error');
+          set({ error: error.message || 'Failed to archive category' }, false, 'deleteCategory/error');
+          throw error;
+        }
+      },
+
+      restoreCategory: async (categoryId) => {
+        try {
+          const restored = await api.categories.restore(categoryId);
+          await get().loadCategories(true);
+          return restored;
+        } catch (error) {
+          set({ error: error.message || 'Failed to restore category' }, false, 'restoreCategory/error');
           throw error;
         }
       },
@@ -145,8 +158,9 @@ export const catalogStore = createStore(
        * Load all brands
        * @param {boolean} force - Force refresh
        */
-      loadBrands: async (force = false) => {
+      loadBrands: async (force = false, status) => {
         console.log('[CatalogStore] loadBrands called, force:', force);
+        const filter = status ?? get().brandStatusFilter ?? 'active';
         const { lastFetch, loading } = get();
         
         if (loading.brands) {
@@ -155,7 +169,7 @@ export const catalogStore = createStore(
         }
 
         const now = Date.now();
-        if (!force && lastFetch.brands && (now - lastFetch.brands) < 30000) {
+        if (!force && lastFetch.brands && (now - lastFetch.brands) < 30000 && filter === get().brandStatusFilter) {
           console.log('[CatalogStore] Using cached brands (age:', now - lastFetch.brands, 'ms)');
           return;
         }
@@ -164,10 +178,11 @@ export const catalogStore = createStore(
         set((state) => ({
           loading: { ...state.loading, brands: true },
           error: null,
+          brandStatusFilter: filter,
         }), false, 'loadBrands/start');
 
         try {
-          const response = await api.brands.getAll();
+          const response = await api.brands.getAll({ status: filter });
           console.log('[CatalogStore] API response:', response);
           const brands = normalizeList(response);
           console.log('[CatalogStore] Normalized brands:', brands);
@@ -186,6 +201,10 @@ export const catalogStore = createStore(
             loading: { ...state.loading, brands: false },
           }), false, 'loadBrands/error');
         }
+      },
+
+      setBrandStatusFilter: async (status) => {
+        await get().loadBrands(true, status);
       },
 
       /**
@@ -236,18 +255,23 @@ export const catalogStore = createStore(
        * Delete a brand
        */
       deleteBrand: async (brandId) => {
-        const { brands } = get();
-
         try {
-          await api.brands.delete(brandId);
-
-          const updatedBrands = brands.filter(b => Number(b.id) !== Number(brandId));
-
-          set({ brands: updatedBrands }, false, 'deleteBrand');
-
+          await api.brands.archive(brandId);
+          await get().loadBrands(true);
           return true;
         } catch (error) {
-          set({ error: error.message || 'Failed to delete brand' }, false, 'deleteBrand/error');
+          set({ error: error.message || 'Failed to archive brand' }, false, 'deleteBrand/error');
+          throw error;
+        }
+      },
+
+      restoreBrand: async (brandId) => {
+        try {
+          const restored = await api.brands.restore(brandId);
+          await get().loadBrands(true);
+          return restored;
+        } catch (error) {
+          set({ error: error.message || 'Failed to restore brand' }, false, 'restoreBrand/error');
           throw error;
         }
       },
@@ -371,6 +395,8 @@ export const catalogStore = createStore(
           categories: [],
           brands: [],
           ingredients: [],
+          categoryStatusFilter: 'active',
+          brandStatusFilter: 'active',
           loading: {
             categories: false,
             brands: false,
