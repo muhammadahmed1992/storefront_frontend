@@ -7,8 +7,8 @@ import http from './http.js';
 const SuperAdminService = {
   // ── Tenant Management ─────────────────────────────────────────────────────
   
-  getAllTenants() {
-    return http.get('/api/admin/tenants');
+  getAllTenants(status = 'active') {
+    return http.get('/api/admin/tenants', { params: { status } });
   },
 
   getTenantById(id) {
@@ -25,6 +25,10 @@ const SuperAdminService = {
 
   deleteTenant(id) {
     return http.delete(`/api/admin/tenants/${id}`);
+  },
+
+  restoreTenant(id) {
+    return http.post(`/api/admin/tenants/${id}/restore`);
   },
 
   // ── Platform Features Management ──────────────────────────────────────────

@@ -6,6 +6,7 @@
 
 import { ICON } from '../config/icons.js';
 import { esc, fmt, fmtDate } from '../utils/helpers.js';
+import { tenantStatusLabel, tenantStatusBadgeClass, TENANT_STATUS_FILTERS } from '../../../utils/tenant-lifecycle.js';
 import { superAdminStore as useSuperAdminStore } from '../../../stores/superAdminStore.js';
 
 const CONFIGURABLE_FEATURE_SLUGS = ['discounts', 'campaigns', 'promotions'];
@@ -57,7 +58,7 @@ function collectFeatureUpdates(container, inputClass) {
 async function confirmDeleteTenant(tenant, storeApi, el, showToast, setTab, { returnToList = false } = {}) {
   if (
     !confirm(
-      `Delete tenant "${tenant.name}"? This will permanently remove the tenant and all associated data. This action cannot be undone.`,
+      `Delete tenant "${tenant.name}"?\n\nThis tenant will be deactivated and archived.\n\nNo business data will be deleted.\n\nThe tenant can be restored later.`,
     )
   ) {
     return;
@@ -68,12 +69,27 @@ async function confirmDeleteTenant(tenant, storeApi, el, showToast, setTab, { re
       storeApi.selectTenant(null);
     }
     await storeApi.deleteTenant(tenant.id);
-    showToast('Tenant deleted successfully', 'success');
+    showToast('Tenant archived successfully', 'success');
+    const freshStores = { superAdminStore: useSuperAdminStore.getState() };
+    renderTenants(el, freshStores, showToast, setTab);
+  } catch (err) {
+    showToast(err.message || 'Failed to archive tenant', 'error');
+  }
+}
+
+async function confirmRestoreTenant(tenant, storeApi, el, showToast, setTab) {
+  if (!confirm(`Restore tenant "${tenant.name}"? The tenant will become active again.`)) {
+    return;
+  }
+
+  try {
+    await storeApi.restoreTenant(tenant.id);
+    showToast('Tenant restored successfully', 'success');
     await storeApi.loadTenants();
     const freshStores = { superAdminStore: useSuperAdminStore.getState() };
     renderTenants(el, freshStores, showToast, setTab);
   } catch (err) {
-    showToast(err.message || 'Failed to delete tenant', 'error');
+    showToast(err.message || 'Failed to restore tenant', 'error');
   }
 }
 
@@ -95,6 +111,7 @@ export function renderTenants(el, stores, showToast, setTab) {
   const tenants = superAdminStore.tenants || [];
   const loading = superAdminStore.loading;
   const selectedTenant = superAdminStore.selectedTenant;
+  const statusFilter = superAdminStore.tenantStatusFilter || 'active';
 
   // If a tenant is selected, show detail view
   if (selectedTenant) {
@@ -112,6 +129,15 @@ export function renderTenants(el, stores, showToast, setTab) {
   <button class="btn btn-primary" id="addTenantBtn">
     ${ICON.plus} Add Tenant
   </button>
+</div>
+
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
+  ${TENANT_STATUS_FILTERS.map((f) => `
+    <button
+      class="btn btn-sm ${statusFilter === f.value ? 'btn-primary' : 'btn-neutral'}"
+      data-status-filter="${f.value}"
+    >${esc(f.label)}</button>
+  `).join('')}
 </div>
 
 ${loading ? `
@@ -138,17 +164,20 @@ ${loading ? `
         <tr>
           <td colspan="6" style="text-align:center;color:#9ca3af;padding:40px 20px;">
             <div>${ICON.tenants}</div>
-            <p style="margin-top:12px;">No tenants yet. Create your first tenant to get started.</p>
+            <p style="margin-top:12px;">No ${esc(tenantStatusLabel(statusFilter).toLowerCase())} tenants found.</p>
           </td>
         </tr>
-        ` : tenants.map(t => `
+        ` : tenants.map(t => {
+          const status = t.status || 'active';
+          const isDeleted = status === 'deleted';
+          return `
         <tr>
           <td style="font-weight:600;">${esc(t.name)}</td>
           <td><code style="font-size:12px;background:#f1f5f9;padding:2px 6px;border-radius:4px;">${esc(t.domain_identifier || t.domainIdentifier)}</code></td>
           <td><code style="font-size:12px;background:#f1f5f9;padding:2px 6px;border-radius:4px;">${esc(t.storage_key || t.storageKey)}</code></td>
           <td>
-            <span class="badge ${t.is_active || t.isActive ? 'badge-green' : 'badge-neutral'}">
-              ${t.is_active || t.isActive ? 'Active' : 'Inactive'}
+            <span class="badge ${tenantStatusBadgeClass(status)}">
+              ${esc(tenantStatusLabel(status))}
             </span>
           </td>
           <td style="color:#64748b;font-size:13px;">${fmtDate(t.created_at || t.createdAt)}</td>
@@ -156,15 +185,22 @@ ${loading ? `
             <button class="btn btn-default-subtle btn-sm view-tenant-btn" data-id="${t.id}" title="View Details">
               ${ICON.eye}
             </button>
+            ${isDeleted ? `
+            <button class="btn btn-default-subtle btn-sm restore-tenant-btn" data-id="${t.id}" title="Restore">
+              Restore
+            </button>
+            ` : `
             <button class="btn btn-default-subtle btn-sm edit-tenant-btn" data-id="${t.id}" title="Edit">
               ${ICON.edit}
             </button>
-            <button class="btn btn-default-subtle btn-sm delete-tenant-btn" data-id="${t.id}" title="Delete">
+            <button class="btn btn-default-subtle btn-sm delete-tenant-btn" data-id="${t.id}" title="Delete Tenant">
               ${ICON.trash}
             </button>
+            `}
           </td>
         </tr>
-        `).join('')}
+        `;
+        }).join('')}
       </tbody>
     </table>
   </div>
@@ -174,6 +210,26 @@ ${loading ? `
   // Attach event listeners
   el.querySelector('#addTenantBtn')?.addEventListener('click', () => {
     openTenantForm(el, null, storeApi, showToast, setTab);
+  });
+
+  el.querySelectorAll('[data-status-filter]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const filter = btn.dataset.statusFilter;
+      await storeApi.setTenantStatusFilter(filter);
+      storeApi.selectTenant(null);
+      const freshStores = { superAdminStore: useSuperAdminStore.getState() };
+      renderTenants(el, freshStores, showToast, setTab);
+    });
+  });
+
+  el.querySelectorAll('.restore-tenant-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tenantId = Number(btn.dataset.id);
+      const tenant = tenants.find(t => t.id === tenantId);
+      if (tenant) {
+        confirmRestoreTenant(tenant, storeApi, el, showToast, setTab);
+      }
+    });
   });
 
   el.querySelectorAll('.view-tenant-btn').forEach(btn => {
@@ -223,6 +279,8 @@ function renderTenantDetail(el, storeApi, showToast, setTab) {
   const features = state.tenantFeatures || [];
   const loading = state.loading;
   const configurableFeatures = getConfigurableFeatures(features);
+  const status = tenant.status || 'active';
+  const isDeleted = status === 'deleted';
 
   el.innerHTML = `
 <div class="admin-card-head" style="margin-bottom:16px;">
@@ -232,20 +290,26 @@ function renderTenantDetail(el, storeApi, showToast, setTab) {
     </button>
   </div>
   <div style="display:flex;gap:8px;">
+    ${isDeleted ? `
+    <button class="btn btn-primary" id="restoreTenantBtn">
+      Restore Tenant
+    </button>
+    ` : `
     <button class="btn btn-neutral" id="deleteTenantBtn">
       ${ICON.trash} Delete Tenant
     </button>
     <button class="btn btn-primary" id="editTenantBtn">
       ${ICON.edit} Edit Tenant
     </button>
+    `}
   </div>
 </div>
 
 <div class="admin-card" style="margin-bottom:16px;">
   <div class="admin-card-head">
     <span class="admin-card-title">${ICON.tenants} ${esc(tenant.name)}</span>
-    <span class="badge ${tenant.is_active || tenant.isActive ? 'badge-green' : 'badge-neutral'}">
-      ${tenant.is_active || tenant.isActive ? 'Active' : 'Inactive'}
+    <span class="badge ${tenantStatusBadgeClass(status)}">
+      ${esc(tenantStatusLabel(status))}
     </span>
   </div>
   <div style="padding:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;">
@@ -267,11 +331,16 @@ function renderTenantDetail(el, storeApi, showToast, setTab) {
 <div class="admin-card">
   <div class="admin-card-head">
     <span class="admin-card-title">Platform Features</span>
+    ${!isDeleted ? `
     <button class="btn btn-primary btn-sm" id="saveFeaturesBtn" ${loading ? 'disabled' : ''}>
       ${loading ? 'Saving...' : 'Save Changes'}
     </button>
+    ` : ''}
   </div>
   <div style="padding:20px;">
+    ${isDeleted ? `
+    <p style="font-size:13px;color:#64748b;">Restore this tenant to manage platform features.</p>
+    ` : `
     <p style="font-size:13px;color:#64748b;margin-bottom:16px;">Enable or disable platform features for this tenant.</p>
     ${loading && configurableFeatures.length === 0 ? `
     <div style="text-align:center;padding:20px;">
@@ -282,6 +351,7 @@ function renderTenantDetail(el, storeApi, showToast, setTab) {
       inputClass: 'feature-toggle',
       enabledField: 'is_enabled',
     })}
+    `}
   </div>
 </div>`;
 
@@ -294,6 +364,10 @@ function renderTenantDetail(el, storeApi, showToast, setTab) {
 
   el.querySelector('#editTenantBtn')?.addEventListener('click', () => {
     openTenantForm(el, tenant, storeApi, showToast, setTab);
+  });
+
+  el.querySelector('#restoreTenantBtn')?.addEventListener('click', () => {
+    confirmRestoreTenant(tenant, storeApi, el, showToast, setTab);
   });
 
   el.querySelector('#deleteTenantBtn')?.addEventListener('click', () => {
@@ -398,7 +472,7 @@ async function openTenantForm(el, tenant, superAdminStore, showToast, setTab) {
           <input type="checkbox" name="is_active" ${tenant.is_active || tenant.isActive ? 'checked' : ''}>
           <span>Active</span>
         </label>
-        <small style="color:#64748b;">Inactive tenants cannot be accessed.</small>
+        <small style="color:#64748b;">Suspended tenants cannot log in or access the storefront.</small>
       </div>
       ` : ''}
     </form>

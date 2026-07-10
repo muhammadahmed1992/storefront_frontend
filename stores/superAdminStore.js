@@ -12,6 +12,7 @@ export const superAdminStore = createStore(
       // ─── State ───────────────────────────────────────────────────
       tenants: [],
       selectedTenant: null,
+      tenantStatusFilter: 'active',
       platformFeatures: [],
       tenantFeatures: [],
       loading: false,
@@ -19,15 +20,20 @@ export const superAdminStore = createStore(
 
       // ─── Tenant Actions ──────────────────────────────────────────
 
-      loadTenants: async () => {
-        set({ loading: true, error: null });
+      loadTenants: async (status) => {
+        const filter = status ?? get().tenantStatusFilter ?? 'active';
+        set({ loading: true, error: null, tenantStatusFilter: filter });
         try {
-          const tenants = await SuperAdminService.getAllTenants();
+          const tenants = await SuperAdminService.getAllTenants(filter);
           set({ tenants, loading: false });
         } catch (error) {
           console.error('[SuperAdminStore] Failed to load tenants:', error);
           set({ error: error.message, loading: false });
         }
+      },
+
+      setTenantStatusFilter: async (status) => {
+        await get().loadTenants(status);
       },
 
       selectTenant: async (tenantId) => {
@@ -86,13 +92,29 @@ export const superAdminStore = createStore(
         set({ loading: true, error: null });
         try {
           await SuperAdminService.deleteTenant(tenantId);
-          set((state) => ({
-            tenants: state.tenants.filter(t => t.id !== tenantId),
-            selectedTenant: state.selectedTenant?.id === tenantId ? null : state.selectedTenant,
-            loading: false,
-          }));
+          if (get().selectedTenant?.id === tenantId) {
+            set({ selectedTenant: null, tenantFeatures: [] });
+          }
+          await get().loadTenants();
         } catch (error) {
           console.error('[SuperAdminStore] Failed to delete tenant:', error);
+          set({ error: error.message, loading: false });
+          throw error;
+        }
+      },
+
+      restoreTenant: async (tenantId) => {
+        set({ loading: true, error: null });
+        try {
+          const restored = await SuperAdminService.restoreTenant(tenantId);
+          set((state) => ({
+            tenants: state.tenants.map((t) => (t.id === tenantId ? restored : t)),
+            selectedTenant: state.selectedTenant?.id === tenantId ? restored : state.selectedTenant,
+            loading: false,
+          }));
+          return restored;
+        } catch (error) {
+          console.error('[SuperAdminStore] Failed to restore tenant:', error);
           set({ error: error.message, loading: false });
           throw error;
         }
@@ -144,6 +166,7 @@ export const superAdminStore = createStore(
       reset: () => set({
         tenants: [],
         selectedTenant: null,
+        tenantStatusFilter: 'active',
         platformFeatures: [],
         tenantFeatures: [],
         loading: false,
