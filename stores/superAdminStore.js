@@ -59,10 +59,7 @@ export const superAdminStore = createStore(
         set({ loading: true, error: null });
         try {
           const newTenant = await SuperAdminService.createTenant(tenantData);
-          set((state) => ({
-            tenants: [newTenant, ...state.tenants],
-            loading: false,
-          }));
+          await get().loadTenants();
           return newTenant;
         } catch (error) {
           console.error('[SuperAdminStore] Failed to create tenant:', error);
@@ -75,8 +72,8 @@ export const superAdminStore = createStore(
         set({ loading: true, error: null });
         try {
           const updated = await SuperAdminService.updateTenant(tenantId, updates);
+          await get().loadTenants();
           set((state) => ({
-            tenants: state.tenants.map(t => t.id === tenantId ? updated : t),
             selectedTenant: state.selectedTenant?.id === tenantId ? updated : state.selectedTenant,
             loading: false,
           }));
@@ -107,8 +104,8 @@ export const superAdminStore = createStore(
         set({ loading: true, error: null });
         try {
           const restored = await SuperAdminService.restoreTenant(tenantId);
+          await get().loadTenants();
           set((state) => ({
-            tenants: state.tenants.map((t) => (t.id === tenantId ? restored : t)),
             selectedTenant: state.selectedTenant?.id === tenantId ? restored : state.selectedTenant,
             loading: false,
           }));

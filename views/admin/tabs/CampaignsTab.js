@@ -6,6 +6,12 @@
 
 import { ICON } from '../config/icons.js';
 import { esc, fmtDate } from '../utils/helpers.js';
+import {
+  campaignStatusLabel,
+  campaignStatusBadgeClass,
+  isMarketingArchived,
+  MARKETING_STATUS_FILTERS,
+} from '../../../utils/marketing-lifecycle.js';
 
 const TARGET_TYPES = [
   { value: 'store', label: 'Entire Store' },
@@ -129,6 +135,14 @@ export function renderCampaigns(el, stores, showToast) {
   const { campaignsStore } = stores;
   const campaigns = campaignsStore.campaigns || [];
   const loading = campaignsStore.loading;
+  const statusFilter = campaignsStore.campaignStatusFilter || 'active';
+
+  const statusFilterButtons = MARKETING_STATUS_FILTERS.map((f) => `
+    <button
+      class="btn btn-sm ${statusFilter === f.value ? 'btn-primary' : 'btn-neutral'}"
+      data-campaign-status-filter="${f.value}"
+    >${esc(f.label)}</button>
+  `).join('');
 
   el.innerHTML = `
 <div class="admin-card-head" style="margin-bottom:16px;">
@@ -148,6 +162,9 @@ ${loading ? `
 </div>
 ` : `
 <div class="admin-card">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+    ${statusFilterButtons}
+  </div>
   <div class="admin-table-wrap">
     <table class="admin-table">
       <thead>
@@ -165,29 +182,14 @@ ${loading ? `
         <tr>
           <td colspan="6" style="text-align:center;color:#9ca3af;padding:40px 20px;">
             <div>${ICON.campaigns}</div>
-            <p style="margin-top:12px;">No campaigns yet. Create your first campaign to get started.</p>
+            <p style="margin-top:12px;">No campaigns found.</p>
           </td>
         </tr>
         ` : campaigns.map(c => {
-          const now = new Date();
           const start = c.validFrom ? new Date(c.validFrom) : null;
           const end = c.validUntil ? new Date(c.validUntil) : null;
-
-          let status = 'draft';
-          let statusClass = 'badge-neutral';
-
-          if (c.isActive) {
-            if (start && start > now) {
-              status = 'scheduled';
-              statusClass = 'badge-blue';
-            } else if (end && end < now) {
-              status = 'ended';
-              statusClass = 'badge-neutral';
-            } else {
-              status = 'active';
-              statusClass = 'badge-green';
-            }
-          }
+          const status = c.status || 'active';
+          const archived = isMarketingArchived(c);
 
           const targetCount =
             (c.categoryIds?.length || 0) +
@@ -205,14 +207,18 @@ ${loading ? `
           <td style="color:#64748b;font-size:13px;">${esc(targetSummary)}</td>
           <td style="color:#64748b;font-size:13px;">${start ? fmtDate(c.validFrom) : '—'}</td>
           <td style="color:#64748b;font-size:13px;">${end ? fmtDate(c.validUntil) : '—'}</td>
-          <td><span class="badge ${statusClass}">${status}</span></td>
+          <td><span class="badge ${campaignStatusBadgeClass(status)}">${esc(campaignStatusLabel(status))}</span></td>
           <td class="right">
+            ${archived ? `
+            <button class="btn btn-default btn-sm restore-campaign-btn" data-id="${c.id}">Restore</button>
+            ` : `
             <button class="btn btn-default-subtle btn-sm edit-campaign-btn" data-id="${c.id}" title="Edit">
               ${ICON.edit}
             </button>
-            <button class="btn btn-default-subtle btn-sm delete-campaign-btn" data-id="${c.id}" title="Delete">
+            <button class="btn btn-default-subtle btn-sm archive-campaign-btn" data-id="${c.id}" title="Archive">
               ${ICON.trash}
             </button>
+            `}
           </td>
         </tr>
         `;
@@ -227,6 +233,12 @@ ${loading ? `
     openCampaignForm(el, null, stores, showToast);
   });
 
+  el.querySelectorAll('[data-campaign-status-filter]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      await campaignsStore.setCampaignStatusFilter(btn.dataset.campaignStatusFilter);
+    });
+  });
+
   el.querySelectorAll('.edit-campaign-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const campaignId = Number(btn.dataset.id);
@@ -237,20 +249,38 @@ ${loading ? `
     });
   });
 
-  el.querySelectorAll('.delete-campaign-btn').forEach(btn => {
+  el.querySelectorAll('.archive-campaign-btn').forEach(btn => {
     btn.addEventListener('click', async () => {
       const campaignId = Number(btn.dataset.id);
       const campaign = campaigns.find(c => c.id === campaignId);
 
-      if (!confirm(`Delete campaign "${campaign?.title}"? This action cannot be undone.`)) {
+      if (!confirm(`Archive campaign "${campaign?.title}"? It can be restored later.`)) {
         return;
       }
 
       try {
-        await campaignsStore.deleteCampaign(campaignId);
-        showToast('Campaign deleted successfully', 'success');
+        await campaignsStore.archiveCampaign(campaignId);
+        showToast('Campaign archived successfully', 'success');
       } catch (err) {
-        showToast(err.message || 'Failed to delete campaign', 'error');
+        showToast(err.message || 'Failed to archive campaign', 'error');
+      }
+    });
+  });
+
+  el.querySelectorAll('.restore-campaign-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const campaignId = Number(btn.dataset.id);
+      const campaign = campaigns.find(c => c.id === campaignId);
+
+      if (!confirm(`Restore campaign "${campaign?.title}"?`)) {
+        return;
+      }
+
+      try {
+        await campaignsStore.restoreCampaign(campaignId);
+        showToast('Campaign restored successfully', 'success');
+      } catch (err) {
+        showToast(err.message || 'Failed to restore campaign', 'error');
       }
     });
   });
@@ -259,6 +289,12 @@ ${loading ? `
 async function openCampaignForm(el, campaign, stores, showToast) {
   const { campaignsStore, catalogStore, productsStore } = stores;
   const isEdit = !!campaign;
+
+  if (isEdit && isMarketingArchived(campaign)) {
+    showToast('Archived campaigns cannot be edited. Restore the campaign first.', 'error');
+    return;
+  }
+
   const selectedTargetType = normalizeTargetType(campaign?.targetType);
 
   await Promise.all([

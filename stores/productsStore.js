@@ -100,11 +100,7 @@ export const productsStore = createStore(
           try {
             const response = await api.products.create(product);
             const newProduct = response.data || response;
-
-            set((state) => ({
-              products: [...state.products, newProduct],
-            }), false, 'addProduct');
-
+            await get().loadProducts(true);
             return newProduct;
           } catch (error) {
             set({ error: error.message || 'Failed to add product' }, false, 'addProduct/error');
@@ -112,35 +108,14 @@ export const productsStore = createStore(
           }
         },
 
-        /**
-         * Update an existing product
-         * @param {number} productId - Product ID
-         * @param {object} updates - Product updates
-         */
         updateProduct: async (productId, updates) => {
-          const { products, selectedProduct } = get();
-
           try {
             const response = await api.products.update(productId, updates);
             const updatedProduct = response.data || response;
-
-            // Update products list
-            const updatedProducts = products.map(p =>
-              Number(p.id) === Number(productId)
-                ? { ...p, ...updatedProduct }
-                : p
-            );
-
-            // Update selected product if it's the one being updated
-            const updatedSelected = selectedProduct && Number(selectedProduct.id) === Number(productId)
-              ? { ...selectedProduct, ...updatedProduct }
-              : selectedProduct;
-
-            set({
-              products: updatedProducts,
-              selectedProduct: updatedSelected,
-            }, false, 'updateProduct');
-
+            await get().loadProducts(true);
+            if (get().selectedProduct && Number(get().selectedProduct.id) === Number(productId)) {
+              set({ selectedProduct: updatedProduct });
+            }
             return updatedProduct;
           } catch (error) {
             set({ error: error.message || 'Failed to update product' }, false, 'updateProduct/error');

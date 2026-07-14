@@ -30,6 +30,13 @@ export const CATALOG_STATUS_FILTERS = [
   { value: 'all', label: 'All' },
 ];
 
+/** Categories and brands only expose active/deleted in admin UI. */
+export const CATALOG_BINARY_STATUS_FILTERS = [
+  { value: 'active', label: 'Active' },
+  { value: 'deleted', label: 'Deleted' },
+  { value: 'all', label: 'All' },
+];
+
 export function isCatalogArchived(record) {
   return record?.status === 'deleted';
 }

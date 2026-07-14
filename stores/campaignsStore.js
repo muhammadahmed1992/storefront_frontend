@@ -9,23 +9,29 @@ import CampaignsService from '../services/campaigns.service.js';
 export const campaignsStore = createStore(
   devtools(
     (set, get) => ({
-      // ─── State ───────────────────────────────────────────────────
       campaigns: [],
       loading: false,
       error: null,
+      campaignStatusFilter: 'active',
 
-      // ─── Actions ─────────────────────────────────────────────────
-
-      loadCampaigns: async () => {
-        set({ loading: true, error: null });
+      loadCampaigns: async (status) => {
+        const filter = status ?? get().campaignStatusFilter ?? 'active';
+        set({ loading: true, error: null, campaignStatusFilter: filter });
         try {
-          const response = await CampaignsService.getAll();
+          const response = await CampaignsService.getAll(filter);
           const campaigns = response?.data || response || [];
-          set({ campaigns: Array.isArray(campaigns) ? campaigns : [], loading: false });
+          set({
+            campaigns: Array.isArray(campaigns) ? campaigns : [],
+            loading: false,
+          });
         } catch (error) {
           console.error('[CampaignsStore] Failed to load campaigns:', error);
           set({ error: error.message, loading: false, campaigns: [] });
         }
+      },
+
+      setCampaignStatusFilter: async (status) => {
+        await get().loadCampaigns(status);
       },
 
       createCampaign: async (data) => {
@@ -33,13 +39,7 @@ export const campaignsStore = createStore(
         try {
           const response = await CampaignsService.create(data);
           const newCampaign = response?.data || response;
-          set((state) => ({
-            campaigns: [
-              newCampaign,
-              ...state.campaigns.filter((c) => Number(c.id) !== Number(newCampaign?.id)),
-            ],
-            loading: false,
-          }));
+          await get().loadCampaigns();
           return newCampaign;
         } catch (error) {
           console.error('[CampaignsStore] Failed to create campaign:', error);
@@ -53,10 +53,7 @@ export const campaignsStore = createStore(
         try {
           const response = await CampaignsService.update(id, data);
           const updated = response?.data || response;
-          set((state) => ({
-            campaigns: state.campaigns.map(c => Number(c.id) === Number(id) ? updated : c),
-            loading: false,
-          }));
+          await get().loadCampaigns();
           return updated;
         } catch (error) {
           console.error('[CampaignsStore] Failed to update campaign:', error);
@@ -65,16 +62,27 @@ export const campaignsStore = createStore(
         }
       },
 
-      deleteCampaign: async (id) => {
+      archiveCampaign: async (id) => {
         set({ loading: true, error: null });
         try {
           await CampaignsService.delete(id);
-          set((state) => ({
-            campaigns: state.campaigns.filter(c => Number(c.id) !== Number(id)),
-            loading: false,
-          }));
+          await get().loadCampaigns();
         } catch (error) {
-          console.error('[CampaignsStore] Failed to delete campaign:', error);
+          console.error('[CampaignsStore] Failed to archive campaign:', error);
+          set({ error: error.message, loading: false });
+          throw error;
+        }
+      },
+
+      restoreCampaign: async (id) => {
+        set({ loading: true, error: null });
+        try {
+          const response = await CampaignsService.restore(id);
+          const restored = response?.data || response;
+          await get().loadCampaigns();
+          return restored;
+        } catch (error) {
+          console.error('[CampaignsStore] Failed to restore campaign:', error);
           set({ error: error.message, loading: false });
           throw error;
         }
@@ -82,14 +90,16 @@ export const campaignsStore = createStore(
 
       clearError: () => set({ error: null }),
 
-      reset: () => set({
-        campaigns: [],
-        loading: false,
-        error: null,
-      }),
+      reset: () =>
+        set({
+          campaigns: [],
+          loading: false,
+          error: null,
+          campaignStatusFilter: 'active',
+        }),
     }),
-    { name: 'CampaignsStore' }
-  )
+    { name: 'CampaignsStore' },
+  ),
 );
 
 export const useCampaignsStore = {

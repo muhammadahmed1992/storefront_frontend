@@ -9,6 +9,12 @@
 
 import { ICON } from '../config/icons.js';
 import { esc, fmt, fmtDate } from '../utils/helpers.js';
+import {
+  promoStatusLabel,
+  promoStatusBadgeClass,
+  isMarketingArchived,
+  MARKETING_STATUS_FILTERS,
+} from '../../../utils/marketing-lifecycle.js';
 
 /**
  * Render promotions tab
@@ -19,11 +25,17 @@ import { esc, fmt, fmtDate } from '../utils/helpers.js';
 export function renderPromotions(el, stores, showToast) {
   const { promotionsStore } = stores;
   
-  // Get data from store
   const promoCodes = promotionsStore.promoCodes || [];
   const loading = promotionsStore.loading;
+  const statusFilter = promotionsStore.promoStatusFilter || 'active';
 
-  // Render HTML
+  const statusFilterButtons = MARKETING_STATUS_FILTERS.map((f) => `
+    <button
+      class="btn btn-sm ${statusFilter === f.value ? 'btn-primary' : 'btn-neutral'}"
+      data-promo-status-filter="${f.value}"
+    >${esc(f.label)}</button>
+  `).join('');
+
   el.innerHTML = `
 <div class="admin-card-head" style="margin-bottom:16px;">
   <div>
@@ -42,6 +54,9 @@ ${loading ? `
 </div>
 ` : `
 <div class="admin-card">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+    ${statusFilterButtons}
+  </div>
   <div class="admin-table-wrap">
     <table class="admin-table">
       <thead>
@@ -60,33 +75,12 @@ ${loading ? `
         <tr>
           <td colspan="7" style="text-align:center;color:#9ca3af;padding:40px 20px;">
             <div>${ICON.promotions}</div>
-            <p style="margin-top:12px;">No promo codes yet. Create your first promo code to get started.</p>
+            <p style="margin-top:12px;">No promo codes found.</p>
           </td>
         </tr>
         ` : promoCodes.map(p => {
-          const now = new Date();
-          const validFrom = p.validFrom ? new Date(p.validFrom) : null;
-          const validUntil = p.validUntil ? new Date(p.validUntil) : null;
-          
-          let status = 'inactive';
-          let statusClass = 'badge-neutral';
-          
-          if (p.isActive) {
-            if (validFrom && validFrom > now) {
-              status = 'scheduled';
-              statusClass = 'badge-blue';
-            } else if (validUntil && validUntil < now) {
-              status = 'expired';
-              statusClass = 'badge-neutral';
-            } else if (p.maxUses && p.usedCount >= p.maxUses) {
-              status = 'used up';
-              statusClass = 'badge-neutral';
-            } else {
-              status = 'active';
-              statusClass = 'badge-green';
-            }
-          }
-          
+          const status = p.status || 'active';
+          const archived = isMarketingArchived(p);
           const discountType = p.discountType === 'percent' ? '%' : 'PKR';
           const usageText = p.maxUses ? `${p.usedCount || 0}/${p.maxUses}` : `${p.usedCount || 0}/∞`;
           
@@ -96,15 +90,19 @@ ${loading ? `
           <td style="font-size:13px;color:#64748b;">${p.discountType === 'percent' ? 'Percentage' : 'Fixed Amount'}</td>
           <td style="font-weight:600;">${p.discountValue}${discountType}</td>
           <td style="font-size:13px;color:#64748b;">${usageText}</td>
-          <td style="font-size:13px;color:#64748b;">${validUntil ? fmtDate(p.validUntil) : '—'}</td>
-          <td><span class="badge ${statusClass}">${status}</span></td>
+          <td style="font-size:13px;color:#64748b;">${p.validUntil ? fmtDate(p.validUntil) : '—'}</td>
+          <td><span class="badge ${promoStatusBadgeClass(status)}">${esc(promoStatusLabel(status))}</span></td>
           <td class="right">
+            ${archived ? `
+            <button class="btn btn-default btn-sm restore-promo-btn" data-id="${p.id}">Restore</button>
+            ` : `
             <button class="btn btn-default-subtle btn-sm edit-promo-btn" data-id="${p.id}" title="Edit">
               ${ICON.edit}
             </button>
-            <button class="btn btn-default-subtle btn-sm delete-promo-btn" data-id="${p.id}" title="Delete">
+            <button class="btn btn-default-subtle btn-sm archive-promo-btn" data-id="${p.id}" title="Archive">
               ${ICON.trash}
             </button>
+            `}
           </td>
         </tr>
         `;
@@ -115,9 +113,14 @@ ${loading ? `
 </div>
 `}`;
 
-  // Attach event listeners
   el.querySelector('#addPromoCodeBtn')?.addEventListener('click', () => {
     openPromoCodeForm(el, null, promotionsStore, showToast);
+  });
+
+  el.querySelectorAll('[data-promo-status-filter]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      await promotionsStore.setPromoStatusFilter(btn.dataset.promoStatusFilter);
+    });
   });
 
   el.querySelectorAll('.edit-promo-btn').forEach(btn => {
@@ -130,20 +133,38 @@ ${loading ? `
     });
   });
 
-  el.querySelectorAll('.delete-promo-btn').forEach(btn => {
+  el.querySelectorAll('.archive-promo-btn').forEach(btn => {
     btn.addEventListener('click', async () => {
       const promoId = Number(btn.dataset.id);
       const promo = promoCodes.find(p => p.id === promoId);
       
-      if (!confirm(`Delete promo code "${promo?.code}"? This action cannot be undone.`)) {
+      if (!confirm(`Archive promo code "${promo?.code}"? It can be restored later.`)) {
         return;
       }
 
       try {
-        await promotionsStore.deletePromoCode(promoId);
-        showToast('Promo code deleted successfully', 'success');
+        await promotionsStore.archivePromoCode(promoId);
+        showToast('Promo code archived successfully', 'success');
       } catch (err) {
-        showToast(err.message || 'Failed to delete promo code', 'error');
+        showToast(err.message || 'Failed to archive promo code', 'error');
+      }
+    });
+  });
+
+  el.querySelectorAll('.restore-promo-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const promoId = Number(btn.dataset.id);
+      const promo = promoCodes.find(p => p.id === promoId);
+
+      if (!confirm(`Restore promo code "${promo?.code}"?`)) {
+        return;
+      }
+
+      try {
+        await promotionsStore.restorePromoCode(promoId);
+        showToast('Promo code restored successfully', 'success');
+      } catch (err) {
+        showToast(err.message || 'Failed to restore promo code', 'error');
       }
     });
   });
@@ -158,6 +179,11 @@ ${loading ? `
  */
 function openPromoCodeForm(el, promoCode, promotionsStore, showToast) {
   const isEdit = !!promoCode;
+
+  if (isEdit && isMarketingArchived(promoCode)) {
+    showToast('Archived promo codes cannot be edited. Restore the promo code first.', 'error');
+    return;
+  }
   
   const formHtml = `
 <div class="modal-overlay" id="promoModal">

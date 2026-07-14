@@ -90,11 +90,7 @@ export const catalogStore = createStore(
         try {
           const response = await api.categories.create(category);
           const newCategory = response.data || response;
-
-          set((state) => ({
-            categories: [...state.categories, newCategory],
-          }), false, 'addCategory');
-
+          await get().loadCategories(true);
           return newCategory;
         } catch (error) {
           set({ error: error.message || 'Failed to add category' }, false, 'addCategory/error');
@@ -106,20 +102,10 @@ export const catalogStore = createStore(
        * Update a category
        */
       updateCategory: async (categoryId, updates) => {
-        const { categories } = get();
-
         try {
           const response = await api.categories.update(categoryId, updates);
           const updatedCategory = response.data || response;
-
-          const updatedCategories = categories.map(c =>
-            Number(c.id) === Number(categoryId)
-              ? { ...c, ...updatedCategory }
-              : c
-          );
-
-          set({ categories: updatedCategories }, false, 'updateCategory');
-
+          await get().loadCategories(true);
           return updatedCategory;
         } catch (error) {
           set({ error: error.message || 'Failed to update category' }, false, 'updateCategory/error');
@@ -214,11 +200,7 @@ export const catalogStore = createStore(
         try {
           const response = await api.brands.create(brand);
           const newBrand = response.data || response;
-
-          set((state) => ({
-            brands: [...state.brands, newBrand],
-          }), false, 'addBrand');
-
+          await get().loadBrands(true);
           return newBrand;
         } catch (error) {
           set({ error: error.message || 'Failed to add brand' }, false, 'addBrand/error');
@@ -230,20 +212,10 @@ export const catalogStore = createStore(
        * Update a brand
        */
       updateBrand: async (brandId, updates) => {
-        const { brands } = get();
-
         try {
           const response = await api.brands.update(brandId, updates);
           const updatedBrand = response.data || response;
-
-          const updatedBrands = brands.map(b =>
-            Number(b.id) === Number(brandId)
-              ? { ...b, ...updatedBrand }
-              : b
-          );
-
-          set({ brands: updatedBrands }, false, 'updateBrand');
-
+          await get().loadBrands(true);
           return updatedBrand;
         } catch (error) {
           set({ error: error.message || 'Failed to update brand' }, false, 'updateBrand/error');

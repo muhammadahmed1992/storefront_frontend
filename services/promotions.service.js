@@ -5,39 +5,29 @@
 import http from './http.js';
 
 const PromotionsService = {
-  /**
-   * Get all promo codes for current tenant
-   */
-  async getAll() {
-    return http.get('/api/promotions');
+  async getAll(status = 'active') {
+    return http.get('/api/promotions', { params: { status } });
   },
 
-  /**
-   * Get promo code by ID
-   */
   async getById(id) {
     return http.get(`/api/promotions/${id}`);
   },
 
-  /**
-   * Create new promo code
-   */
   async create(data) {
     return http.post('/api/promotions', data);
   },
 
-  /**
-   * Update promo code
-   */
   async update(id, data) {
     return http.put(`/api/promotions/${id}`, data);
   },
 
-  /**
-   * Delete promo code
-   */
+  /** Archives the promo code (soft delete). */
   async delete(id) {
     return http.delete(`/api/promotions/${id}`);
+  },
+
+  async restore(id) {
+    return http.post(`/api/promotions/${id}/restore`);
   },
 };
 

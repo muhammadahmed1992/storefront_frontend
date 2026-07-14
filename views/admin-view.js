@@ -57,6 +57,7 @@ import {
   catalogStatusLabel,
   catalogStatusBadgeClass,
   CATALOG_STATUS_FILTERS,
+  CATALOG_BINARY_STATUS_FILTERS,
   isCatalogArchived,
 } from "../utils/catalog-lifecycle.js";
 import { renderCampaigns } from "./admin/tabs/CampaignsTab.js";
@@ -825,17 +826,41 @@ export async function mountAdmin(outlet) {
         renderOrders(content, stores, showToast);
         break;
       case "products":
+        catalogStore.getState().loadCategories(true);
+        catalogStore.getState().loadBrands(true);
         productsStore.getState().loadProducts(true);
         renderProducts(content);
         break;
       case "catalog":
+        catalogStore.getState().loadCategories(true);
+        catalogStore.getState().loadBrands(true);
         renderCatalog(content);
         break;
       case "attrTypes":
         renderAttrTypes(content);
         break;
       case "menu":
-        renderMenu(content);
+        catalogStore.getState().loadBrands(true);
+        catalogStore.getState().loadCategories(true);
+        api.admin
+          .getNavigation()
+          .then((res) => {
+            const items = res?.items;
+            if (Array.isArray(items)) {
+              const validItems = items.filter(
+                (item) =>
+                  item &&
+                  typeof item === 'object' &&
+                  !Array.isArray(item) &&
+                  item.brand_id !== undefined &&
+                  typeof item.brand_id === 'number',
+              );
+              savedMenuCopy = validItems;
+              menuConfig = validItems;
+            }
+          })
+          .catch((e) => console.error('[Admin] Navigation refresh failed:', e))
+          .finally(() => renderMenu(content));
         break;
       case "tenants":
         // Load tenant and feature data, then render
@@ -951,11 +976,15 @@ export async function mountAdmin(outlet) {
                     .join(", ");
                   const status = p.status || 'active';
                   const archived = isCatalogArchived(p);
+                  const variantWarning = p.noActiveVariants
+                    ? `<div style="font-size:11px;color:#d97706;margin-top:2px;">No Active Variants</div>`
+                    : '';
                   return `
           <tr>
             <td>
               <div style="font-weight:600;font-size:13px;">${esc(p.name)}</div>
               ${skuList ? `<div style="font-size:11px;color:#9ca3af;font-family:monospace;">${esc(skuList)}${variants.length > 2 ? ` +${variants.length - 2} more` : ""}</div>` : `<div style="font-size:11px;color:#d1d5db;">no variants yet</div>`}
+              ${variantWarning}
             </td>
             <td><span class="badge badge-neutral">${esc(cat?.name || p.category || "—")}</span></td>
             <td>${esc(brand?.name || p.brand || "—")}</td>
@@ -2197,12 +2226,16 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
   /* ═══════════════════ CATEGORIES & BRANDS ════════════════════ */
   function renderCatalog(el) {
     function renderStatusFilters(currentFilter, prefix) {
-      return CATALOG_STATUS_FILTERS.map((f) => `
+      return CATALOG_BINARY_STATUS_FILTERS.map((f) => `
         <button
           class="btn btn-sm ${currentFilter === f.value ? 'btn-primary' : 'btn-neutral'}"
           data-${prefix}-status-filter="${f.value}"
         >${esc(f.label)}</button>
       `).join('');
+    }
+
+    function catalogDisplayStatus(record) {
+      return isCatalogArchived(record) ? 'deleted' : 'active';
     }
 
     function drawCats() {
@@ -2227,7 +2260,7 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
             ? categories
                 .map((c) => {
                   const parent = categories.find((x) => x.id === (c.parentId ?? c.parent_id));
-                  const status = c.status || 'active';
+                  const status = catalogDisplayStatus(c);
                   const archived = isCatalogArchived(c);
                   return `<tr>
             <td style="font-weight:600;">${esc(c.name)}</td>
@@ -2274,7 +2307,7 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
           brands.length
             ? brands
                 .map((b) => {
-                  const status = b.status || 'active';
+                  const status = catalogDisplayStatus(b);
                   const archived = isCatalogArchived(b);
                   return `<tr>
           <td style="font-weight:600;">${esc(b.name)}</td>
@@ -2467,15 +2500,6 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
       <label>Display Order</label>
       <input type="number" name="displayOrder" value="${esc(cat?.displayOrder ?? "")}">
     </div>
-    <div class="form-group">
-      <label>Is Active</label>
-      <div class="toggle-wrap" style="margin-top:6px;">
-        <label class="toggle">
-          <input type="checkbox" name="isActive" ${cat?.isActive !== false ? "checked" : ""}>
-          <span class="toggle-slider"></span>
-        </label>
-      </div>
-    </div>
   </div>
 </form>`;
       openDrawer(
@@ -2545,7 +2569,6 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
             displayOrder: fd.get("displayOrder")
               ? Number(fd.get("displayOrder"))
               : null,
-            isActive: fd.get("isActive") === "on",
             brandIds: fd
               .getAll("brandIds")
               .map((x) => Number(x))

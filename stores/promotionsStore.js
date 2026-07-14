@@ -9,23 +9,29 @@ import PromotionsService from '../services/promotions.service.js';
 export const promotionsStore = createStore(
   devtools(
     (set, get) => ({
-      // ─── State ───────────────────────────────────────────────────
       promoCodes: [],
       loading: false,
       error: null,
+      promoStatusFilter: 'active',
 
-      // ─── Actions ─────────────────────────────────────────────────
-
-      loadPromoCodes: async () => {
-        set({ loading: true, error: null });
+      loadPromoCodes: async (status) => {
+        const filter = status ?? get().promoStatusFilter ?? 'active';
+        set({ loading: true, error: null, promoStatusFilter: filter });
         try {
-          const response = await PromotionsService.getAll();
+          const response = await PromotionsService.getAll(filter);
           const promoCodes = response?.data || response || [];
-          set({ promoCodes: Array.isArray(promoCodes) ? promoCodes : [], loading: false });
+          set({
+            promoCodes: Array.isArray(promoCodes) ? promoCodes : [],
+            loading: false,
+          });
         } catch (error) {
           console.error('[PromotionsStore] Failed to load promo codes:', error);
           set({ error: error.message, loading: false, promoCodes: [] });
         }
+      },
+
+      setPromoStatusFilter: async (status) => {
+        await get().loadPromoCodes(status);
       },
 
       createPromoCode: async (data) => {
@@ -33,13 +39,7 @@ export const promotionsStore = createStore(
         try {
           const response = await PromotionsService.create(data);
           const newPromoCode = response?.data || response;
-          set((state) => ({
-            promoCodes: [
-              newPromoCode,
-              ...state.promoCodes.filter((p) => Number(p.id) !== Number(newPromoCode?.id)),
-            ],
-            loading: false,
-          }));
+          await get().loadPromoCodes();
           return newPromoCode;
         } catch (error) {
           console.error('[PromotionsStore] Failed to create promo code:', error);
@@ -53,10 +53,7 @@ export const promotionsStore = createStore(
         try {
           const response = await PromotionsService.update(id, data);
           const updated = response?.data || response;
-          set((state) => ({
-            promoCodes: state.promoCodes.map(p => Number(p.id) === Number(id) ? updated : p),
-            loading: false,
-          }));
+          await get().loadPromoCodes();
           return updated;
         } catch (error) {
           console.error('[PromotionsStore] Failed to update promo code:', error);
@@ -65,16 +62,27 @@ export const promotionsStore = createStore(
         }
       },
 
-      deletePromoCode: async (id) => {
+      archivePromoCode: async (id) => {
         set({ loading: true, error: null });
         try {
           await PromotionsService.delete(id);
-          set((state) => ({
-            promoCodes: state.promoCodes.filter(p => Number(p.id) !== Number(id)),
-            loading: false,
-          }));
+          await get().loadPromoCodes();
         } catch (error) {
-          console.error('[PromotionsStore] Failed to delete promo code:', error);
+          console.error('[PromotionsStore] Failed to archive promo code:', error);
+          set({ error: error.message, loading: false });
+          throw error;
+        }
+      },
+
+      restorePromoCode: async (id) => {
+        set({ loading: true, error: null });
+        try {
+          const response = await PromotionsService.restore(id);
+          const restored = response?.data || response;
+          await get().loadPromoCodes();
+          return restored;
+        } catch (error) {
+          console.error('[PromotionsStore] Failed to restore promo code:', error);
           set({ error: error.message, loading: false });
           throw error;
         }
@@ -82,14 +90,16 @@ export const promotionsStore = createStore(
 
       clearError: () => set({ error: null }),
 
-      reset: () => set({
-        promoCodes: [],
-        loading: false,
-        error: null,
-      }),
+      reset: () =>
+        set({
+          promoCodes: [],
+          loading: false,
+          error: null,
+          promoStatusFilter: 'active',
+        }),
     }),
-    { name: 'PromotionsStore' }
-  )
+    { name: 'PromotionsStore' },
+  ),
 );
 
 export const usePromotionsStore = {

@@ -5,39 +5,29 @@
 import http from './http.js';
 
 const CampaignsService = {
-  /**
-   * Get all campaigns for current tenant
-   */
-  async getAll() {
-    return http.get('/api/campaigns');
+  async getAll(status = 'active') {
+    return http.get('/api/campaigns', { params: { status } });
   },
 
-  /**
-   * Get campaign by ID
-   */
   async getById(id) {
     return http.get(`/api/campaigns/${id}`);
   },
 
-  /**
-   * Create new campaign
-   */
   async create(data) {
     return http.post('/api/campaigns', data);
   },
 
-  /**
-   * Update campaign
-   */
   async update(id, data) {
     return http.put(`/api/campaigns/${id}`, data);
   },
 
-  /**
-   * Delete campaign
-   */
+  /** Archives the campaign (soft delete). */
   async delete(id) {
     return http.delete(`/api/campaigns/${id}`);
+  },
+
+  async restore(id) {
+    return http.post(`/api/campaigns/${id}/restore`);
   },
 };
 
