@@ -8,27 +8,23 @@ import {
   productHref,
   resolveBySlug,
   slugify,
-  previewUrl,
   buildPageUrl,
-  paginationHtml,
+  paginationControls,
+  bindPaginationControls,
+  pricingHtml,
+  mapVariantPricing,
 } from '../utils/storefront-catalog.js';
+import { formatCurrency } from '../utils/currency.js';
 
 function productFigureHtml(p) {
   const href = productHref(p);
   const img = p.image || '';
-  const showMrp = p.showMrp === true;
-  const discountEnabled = p.discountEnabled === true;
-  const price = Number(p.price || 0);
-  const mrp = showMrp ? Number(p.mrp || 0) : 0;
-  const hasDiscount = discountEnabled && showMrp && mrp > 0 && price > 0 && price < mrp;
+  const pricing = mapVariantPricing(p.variant, p);
   const purchasable = p.isPurchasable !== false;
 
   return `
 <div>
   <figure class="relative">
-    <button class="absolute top-2 right-2 btn btn-icon btn-default wish-btn" data-id="${p.id}" aria-label="Add to wishlist">
-      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
-    </button>
     <a href="${href}" class="d-block overflow-hidden rounded bg-neutral-200 h-80 max-sm:h-60" data-spa>
       <img src="${img || 'uikit-images/product-basic/1.png'}" class="w-full h-full" style="object-fit:contain;" alt="${p.name}" loading="lazy">
     </a>
@@ -37,16 +33,13 @@ function productFigureHtml(p) {
         <a href="${href}" class="text-initial hover:text-primary text-decoration-none" style="font-size:13px;" data-spa>${p.name}</a>
       </p>
       ${p.brandName ? `<span class="text-secondary" style="font-size:12px;">${p.brandName}</span>` : ''}
-      <p class="mb-2">
-        ${hasDiscount ? `<del class="text-secondary mr-2">$${mrp.toFixed(2)}</del>` : ''}
-        <strong class="text-lg text-primary">$${price.toFixed(2)}</strong>
-      </p>
+      <p class="mb-2">${pricingHtml(pricing, p.currency || 'PKR')}</p>
       ${!purchasable ? '<span class="text-secondary" style="font-size:12px;">Currently unavailable</span>' : ''}
       <button class="btn btn-neutral lg:w-full add-to-cart-btn"
-        data-id="${p.id}" data-name="${String(p.name).replace(/"/g, '&quot;')}"
-        data-price="${price}" data-img="${img}" data-slug="${p.slug || ''}"
+        data-id="${p.id}" data-item-id="${p.variant ? `${p.id}-v${p.variant.id}` : p.id}"
+        data-name="${String(p.name).replace(/"/g, '&quot;')}"
+        data-price="${pricing.finalPrice}" data-img="${img}" data-slug="${p.slug || ''}"
         ${!purchasable ? 'disabled style="opacity:.5"' : ''}>
-        <svg width="18" height="18" viewBox="0 0 21 20" fill="none"><path d="M18.3769 9.58333L18.6089 8.19985C18.7605 7.29524 18.8363 6.84293 18.5935 6.54647C18.3507 6.25 17.9044 6.25 17.0119 6.25L4.65466 6.25C3.76214 6.25 3.31588 6.25 3.07307 6.54647C2.83026 6.84293 2.90609 7.29524 3.05773 8.19985L4.0607 14.1829C4.39314 16.1659 4.55935 17.1574 5.238 17.7454C5.91665 18.3333 6.89492 18.3333 8.85147 18.3333H10.8333" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M12.4999 14.9998L19.1666 14.9998M15.8333 18.3332L15.8333 11.6665" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M15.4166 6.24984C15.4166 3.71853 13.3646 1.6665 10.8333 1.6665C8.30197 1.6665 6.24994 3.71853 6.24994 6.24984" stroke="currentColor" stroke-width="1.5"/></svg>
         Add to cart
       </button>
     </figcaption>
@@ -59,6 +52,7 @@ function listingNavigate(ctx, updates = {}) {
     search: ctx.search || undefined,
     sort: ctx.sort !== 'newest' ? ctx.sort : undefined,
     page: ctx.page > 1 ? ctx.page : undefined,
+    limit: ctx.limit !== DEFAULT_PAGE_SIZE ? ctx.limit : undefined,
     minPrice: ctx.minPrice || undefined,
     maxPrice: ctx.maxPrice || undefined,
     brand: ctx.brandSlug || undefined,
@@ -81,11 +75,12 @@ export async function mountProducts(outlet, params) {
   const categorySlug = params.get('category') || '';
   const brandSlug = params.get('brand') || '';
   const page = Math.max(1, parseInt(params.get('page') || '1', 10) || 1);
+  const limit = Math.max(1, parseInt(params.get('limit') || String(DEFAULT_PAGE_SIZE), 10) || DEFAULT_PAGE_SIZE);
   const sort = params.get('sort') || 'newest';
   const minPrice = params.get('minPrice') || '';
   const maxPrice = params.get('maxPrice') || '';
 
-  const ctx = { search, categorySlug, brandSlug, page, sort, minPrice, maxPrice };
+  const ctx = { search, categorySlug, brandSlug, page, limit, sort, minPrice, maxPrice };
 
   let categoryMeta = null;
   let brandMeta = null;
@@ -233,7 +228,7 @@ export async function mountProducts(outlet, params) {
   try {
     const query = {
       page,
-      limit: DEFAULT_PAGE_SIZE,
+      limit,
       search: search || undefined,
       categoryId: categoryId || undefined,
       brandId: brandId || undefined,
@@ -273,18 +268,25 @@ export async function mountProducts(outlet, params) {
     grid.innerHTML = products.map(productFigureHtml).join('');
   }
 
-  if (pagination && pagination.totalPages > 1) {
-    paginationEl.innerHTML = paginationHtml(pagination, (p) => {
-      const q = {
-        search: search || undefined,
-        sort: sort !== 'newest' ? sort : undefined,
-        minPrice: minPrice || undefined,
-        maxPrice: maxPrice || undefined,
-        page: p,
-      };
-      if (brandSlug && !categorySlug) return buildPageUrl(`/brands/${encodeURIComponent(brandSlug)}`, q);
-      if (categorySlug) return buildPageUrl(`/${encodeURIComponent(categorySlug)}`, q);
-      return buildPageUrl('/products', q);
+  if (pagination) {
+    paginationEl.innerHTML = paginationControls(pagination, {
+      buildHref: (p) => {
+        const q = {
+          search: search || undefined,
+          sort: sort !== 'newest' ? sort : undefined,
+          minPrice: minPrice || undefined,
+          maxPrice: maxPrice || undefined,
+          limit: limit !== DEFAULT_PAGE_SIZE ? limit : undefined,
+          page: p,
+        };
+        if (brandSlug && !categorySlug) return buildPageUrl(`/brands/${encodeURIComponent(brandSlug)}`, q);
+        if (categorySlug) return buildPageUrl(`/${encodeURIComponent(categorySlug)}`, q);
+        return buildPageUrl('/products', q);
+      },
+      limit,
+    });
+    bindPaginationControls(outlet, (nextLimit) => {
+      listingNavigate(ctx, { limit: nextLimit, page: 1 });
     });
   } else {
     paginationEl.innerHTML = '';

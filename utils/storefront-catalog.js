@@ -1,10 +1,11 @@
 /**
  * Storefront catalog helpers — map API shapes for display only.
- * Filtering, sorting, pagination, and lifecycle are server-side.
  */
 import { BASE_URL } from '../services/http.js';
+import { formatCurrency } from './currency.js';
 
 export const DEFAULT_PAGE_SIZE = 12;
+export const PAGE_SIZE_OPTIONS = [12, 24, 48];
 
 export function slugify(value) {
   return String(value || '')
@@ -31,14 +32,11 @@ export function resolveBySlug(records, slug) {
   const needle = slug.toLowerCase();
   return (
     records.find((r) => String(r.slug || '').toLowerCase() === needle) ||
-    records.find(
-      (r) => slugify(r.name) === needle,
-    ) ||
+    records.find((r) => slugify(r.name) === needle) ||
     null
   );
 }
 
-/** Map UI sort keys to backend sort/order params. */
 export function mapSortToApi(sortKey) {
   switch (sortKey) {
     case 'price_asc':
@@ -54,27 +52,52 @@ export function mapSortToApi(sortKey) {
 }
 
 export function pickCheapestVariant(variants = []) {
-  const list = Array.isArray(variants) ? variants : [];
+  const list = (Array.isArray(variants) ? variants : []).filter((v) => v.isActive !== false);
   if (!list.length) return null;
   return list.reduce((best, cur) => {
-    const curPrice = Number(cur.price ?? cur.sellingPrice ?? cur.selling_price ?? Infinity);
-    const bestPrice = Number(best.price ?? best.sellingPrice ?? best.selling_price ?? Infinity);
+    const curPrice = Number(cur.finalPrice ?? cur.price ?? cur.sellingPrice ?? Infinity);
+    const bestPrice = Number(best.finalPrice ?? best.price ?? best.sellingPrice ?? Infinity);
     return curPrice < bestPrice ? cur : best;
   }, list[0]);
 }
 
-/** Normalize a product list item from GET /api/products for card display. */
+export function mapVariantPricing(variant, productFlags = {}) {
+  if (!variant) {
+    return {
+      referencePrice: 0,
+      finalPrice: 0,
+      discountPercent: 0,
+      hasDiscount: false,
+      showReference: false,
+    };
+  }
+  const referencePrice = Number(variant.price ?? variant.sellingPrice ?? variant.selling_price ?? 0);
+  const finalPrice = Number(variant.finalPrice ?? referencePrice);
+  const discountPercent = Number(variant.discountPercent ?? variant.discount_percent ?? 0);
+  const showMrp = productFlags.showMrp === true || productFlags.show_mrp === true;
+  const hasDiscount = Boolean(variant.discountEnabled ?? variant.discount_enabled) && finalPrice < referencePrice;
+  return {
+    referencePrice,
+    finalPrice,
+    discountPercent,
+    hasDiscount,
+    showReference: showMrp && hasDiscount,
+  };
+}
+
 export function mapListProduct(p) {
   const variant = pickCheapestVariant(p.variants);
-  const price = Number(variant?.price ?? variant?.sellingPrice ?? 0);
-  const mrp = Number(variant?.mrp ?? price);
+  const pricing = mapVariantPricing(variant, p);
   const categorySlug = slugify(p.categoryName || p.category_name || '');
   return {
     ...p,
-    price,
-    mrp,
-    showMrp: mrp > price,
-    discountEnabled: mrp > price,
+    price: pricing.finalPrice,
+    finalPrice: pricing.finalPrice,
+    referencePrice: pricing.referencePrice,
+    mrp: pricing.referencePrice,
+    discountPercent: pricing.discountPercent,
+    showMrp: pricing.showReference,
+    discountEnabled: pricing.hasDiscount,
     image: previewUrl(p.primaryImageUrl || p.primary_image_url),
     categorySlug,
     slug: p.slug || String(p.id),
@@ -83,6 +106,22 @@ export function mapListProduct(p) {
     categoryName: p.categoryName || p.category_name || '',
     isPurchasable: p.isPurchasable ?? p.is_purchasable ?? true,
   };
+}
+
+export function pricingBadgeHtml(pricing) {
+  if (!pricing?.hasDiscount || !pricing.discountPercent) return '';
+  return `<span class="bg-red-100 text-red px-2 py-1 rounded-full" style="font-size:11px;">-${Math.round(pricing.discountPercent)}%</span>`;
+}
+
+export function pricingHtml(pricing, currency = 'PKR', { size = 'md' } = {}) {
+  const strongClass = size === 'lg' ? 'text-xl text-primary' : 'text-lg text-primary';
+  if (pricing?.showReference) {
+    return `
+      <del class="text-secondary mr-2">${formatCurrency(pricing.referencePrice, currency)}</del>
+      <strong class="${strongClass}">${formatCurrency(pricing.finalPrice, currency)}</strong>
+      ${pricingBadgeHtml(pricing)}`;
+  }
+  return `<strong class="${strongClass}">${formatCurrency(pricing.finalPrice, currency)}</strong>`;
 }
 
 export function productHref(p) {
@@ -96,6 +135,7 @@ export function buildPageUrl(basePath, params) {
   const sp = new URLSearchParams();
   Object.entries(params).forEach(([k, v]) => {
     if (v != null && v !== '' && !(k === 'page' && Number(v) <= 1)) {
+      if (k === 'limit' && Number(v) === DEFAULT_PAGE_SIZE) return;
       sp.set(k, String(v));
     }
   });
@@ -103,30 +143,56 @@ export function buildPageUrl(basePath, params) {
   return q ? `${basePath}?${q}` : basePath;
 }
 
-export function paginationHtml(pagination, buildHref) {
-  if (!pagination || pagination.totalPages <= 1) return '';
-  const { page, totalPages } = pagination;
-  const pages = [];
-  const windowSize = 5;
-  let start = Math.max(1, page - Math.floor(windowSize / 2));
-  let end = Math.min(totalPages, start + windowSize - 1);
-  start = Math.max(1, end - windowSize + 1);
+export function paginationControls(pagination, { buildHref, limit }) {
+  if (!pagination) return '';
+  const { page, totalPages, total } = pagination;
+  const currentLimit = Number(limit || pagination.limit || DEFAULT_PAGE_SIZE);
 
-  for (let i = start; i <= end; i += 1) {
-    pages.push(i);
-  }
+  const pageNav = totalPages > 1 ? (() => {
+    const pages = [];
+    const windowSize = 5;
+    let start = Math.max(1, page - Math.floor(windowSize / 2));
+    let end = Math.min(totalPages, start + windowSize - 1);
+    start = Math.max(1, end - windowSize + 1);
+    for (let i = start; i <= end; i += 1) pages.push(i);
+    return `
+      <a href="${buildHref(Math.max(1, page - 1))}" class="btn btn-default ${page <= 1 ? 'disabled' : ''}" data-spa ${page <= 1 ? 'aria-disabled="true" style="opacity:.4;pointer-events:none"' : ''}>Prev</a>
+      <nav class="d-flex gap-1 flex-wrap">
+        ${pages.map((n) => `<a href="${buildHref(n)}" class="btn min-w-10 btn-default ${n === page ? 'bg-neutral-300' : ''}" data-spa>${n}</a>`).join('')}
+      </nav>
+      <span class="text-secondary" style="font-size:13px;">Page ${page} of ${totalPages}</span>`;
+  })() : `<span class="text-secondary" style="font-size:13px;">${total || 0} items</span>`;
+
+  const limitOptions = PAGE_SIZE_OPTIONS.map((n) =>
+    `<option value="${n}" ${n === currentLimit ? 'selected' : ''}>${n} / page</option>`,
+  ).join('');
 
   return `
-<div class="d-flex align-items-center gap-2 w-100 flex-wrap">
-  <a href="${buildHref(page - 1)}" class="btn btn-default ${page <= 1 ? 'disabled' : ''}" data-spa ${page <= 1 ? 'aria-disabled="true" style="opacity:.4;pointer-events:none"' : ''}>Prev</a>
-  <nav class="d-flex gap-1 flex-wrap">
-    ${pages
-      .map(
-        (n) =>
-          `<a href="${buildHref(n)}" class="btn min-w-10 btn-default ${n === page ? 'bg-neutral-300' : ''}" data-spa>${n}</a>`,
-      )
-      .join('')}
-  </nav>
-  <span class="text-secondary ml-auto" style="font-size:13px;">Page ${page} of ${totalPages}</span>
+<div class="d-flex align-items-center gap-3 w-100 flex-wrap pagination-controls">
+  ${pageNav}
+  <div class="ml-auto d-flex align-items-center gap-2">
+    <label class="text-secondary" style="font-size:13px;">Show</label>
+    <select class="form-select form-select-sm page-size-select" style="width:auto;min-width:110px;">
+      ${limitOptions}
+    </select>
+  </div>
 </div>`;
+}
+
+export function paginationHtml(pagination, buildHref) {
+  return paginationControls(pagination, { buildHref, limit: pagination?.limit });
+}
+
+export function bindPaginationControls(root, onLimitChange) {
+  root.querySelectorAll('.page-size-select').forEach((select) => {
+    select.addEventListener('change', () => {
+      const nextLimit = Number(select.value) || DEFAULT_PAGE_SIZE;
+      if (typeof onLimitChange === 'function') onLimitChange(nextLimit);
+    });
+  });
+}
+
+export function navCacheKey() {
+  const host = window.location.hostname || 'localhost';
+  return `storefront_nav:${host.split(':')[0].toLowerCase()}`;
 }

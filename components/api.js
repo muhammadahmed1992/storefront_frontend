@@ -20,6 +20,7 @@ import AttributeTypesService from '../services/attribute-types.service.js';
 import AdminService          from '../services/admin.service.js';
 import UploadsService        from '../services/uploads.service.js';
 import AuthService           from '../services/auth.service.js';
+import StorefrontService     from '../services/storefront.service.js';
 import { BASE_URL }          from '../services/http.js';
 
 /* ── Legacy-shaped objects so old call-sites keep working ─────────────────── */
@@ -117,37 +118,56 @@ const auth = {
 
 export const api = {
   products, categories, brands, orders, users, ingredients, attributeTypes, admin, uploads, auth,
+  storefront: StorefrontService,
   BASE_URL,
 };
 
 /* ─── Cart store (localStorage-based) ─────────────────────────────────────── */
 const CART_KEY = 'pharma_cart';
+const PROMO_KEY = 'pharma_promo';
+
 function loadCart() {
   try { return JSON.parse(localStorage.getItem(CART_KEY)) || []; }
   catch { return []; }
 }
+
+function loadPromo() {
+  try { return JSON.parse(localStorage.getItem(PROMO_KEY)) || null; }
+  catch { return null; }
+}
+
 function saveCart(items) {
   localStorage.setItem(CART_KEY, JSON.stringify(items));
   window.dispatchEvent(new CustomEvent('cart:updated', { detail: { items } }));
 }
 
+function savePromo(promo) {
+  if (promo) localStorage.setItem(PROMO_KEY, JSON.stringify(promo));
+  else localStorage.removeItem(PROMO_KEY);
+  window.dispatchEvent(new CustomEvent('cart:updated', { detail: { promo } }));
+}
+
 export const cartStore = {
   items: loadCart(),
+  promo: loadPromo(),
 
   add(product, quantity = 1, variant = null) {
-    const itemId   = variant ? `${product.id}-v${variant.id}` : String(product.id);
-    const existing = this.items.find(i => i.itemId === itemId);
+    const itemId = variant ? `${product.id}-v${variant.id}` : String(product.id);
+    const existing = this.items.find((i) => i.itemId === itemId);
 
-    const sellingPrice = Number(
-      variant?.price
-      ?? variant?.mrp
+    const unitPrice = Number(
+      variant?.finalPrice
+      ?? variant?.price
+      ?? product?.finalPrice
       ?? product?.price
-      ?? product?.salePrice
-      ?? product?.mrp
-      ?? product?.basePrice
-      ?? 0
+      ?? 0,
     );
-
+    const referencePrice = Number(
+      variant?.price
+      ?? variant?.sellingPrice
+      ?? product?.referencePrice
+      ?? unitPrice,
+    );
     const stock = variant?.stockQuantity ?? variant?.stock_quantity ?? product.stockQuantity ?? 99;
 
     if (existing) {
@@ -155,15 +175,15 @@ export const cartStore = {
     } else {
       this.items.push({
         itemId,
-        id:            product.id,
-        variantId:     variant?.id ?? null,
-        variantSku:    variant?.sku ?? null,
-        name:          product.name,
-        sku:           variant?.sku ?? product.sku,
-        price:         sellingPrice,
-        mrp:           variant?.mrp ?? variant?.price ?? product.mrp ?? sellingPrice,
-        currency:      product.currency || 'PKR',
-        image:         product.primaryImageUrl || product.images?.[0]?.imageUrl || null,
+        id: product.id,
+        variantId: variant?.id ?? null,
+        variantSku: variant?.sku ?? null,
+        name: variant?.displayName || product.name,
+        sku: variant?.sku ?? product.sku,
+        price: unitPrice,
+        referencePrice,
+        currency: product.currency || 'PKR',
+        image: product.primaryImageUrl || product.image || product.images?.[0]?.imageUrl || null,
         stockQuantity: stock,
         quantity,
       });
@@ -172,22 +192,54 @@ export const cartStore = {
   },
 
   remove(itemId) {
-    this.items = this.items.filter(i => i.itemId !== String(itemId) && i.id !== itemId);
+    this.items = this.items.filter((i) => i.itemId !== String(itemId) && String(i.id) !== String(itemId));
     saveCart(this.items);
   },
 
   updateQty(itemId, quantity) {
-    const item = this.items.find(i => i.itemId === String(itemId) || i.id === itemId);
+    const item = this.items.find((i) => i.itemId === String(itemId) || String(i.id) === String(itemId));
     if (!item) return;
     if (quantity <= 0) { this.remove(itemId); return; }
-    item.quantity = quantity;
+    const stock = item.stockQuantity ?? 99;
+    item.quantity = Math.min(quantity, stock);
     saveCart(this.items);
   },
 
-  clear()   { this.items = []; saveCart(this.items); },
-  get count()  { return this.items.reduce((s, i) => s + i.quantity, 0); },
-  get total()  { return this.items.reduce((s, i) => s + i.price * i.quantity, 0); },
-  get isEmpty(){ return this.items.length === 0; },
+  async applyPromo(code) {
+    const subtotal = this.subtotal;
+    const result = await StorefrontService.validatePromo(code, subtotal);
+    this.promo = {
+      code: result.code,
+      discountType: result.discountType,
+      discountValue: result.discountValue,
+      discountAmount: Number(result.discountAmount || 0),
+      subtotal: Number(result.subtotal || subtotal),
+      totalAfterDiscount: Number(result.totalAfterDiscount || subtotal),
+    };
+    savePromo(this.promo);
+    return this.promo;
+  },
+
+  clearPromo() {
+    this.promo = null;
+    savePromo(null);
+  },
+
+  clear() {
+    this.items = [];
+    this.promo = null;
+    saveCart(this.items);
+    savePromo(null);
+  },
+
+  get count() { return this.items.reduce((s, i) => s + i.quantity, 0); },
+  get subtotal() { return this.items.reduce((s, i) => s + i.price * i.quantity, 0); },
+  get discount() { return Number(this.promo?.discountAmount || 0); },
+  get total() {
+    const afterPromo = Math.max(0, this.subtotal - this.discount);
+    return afterPromo;
+  },
+  get isEmpty() { return this.items.length === 0; },
 };
 
 /* ─── Wishlist store (localStorage-based) ─────────────────────────────────── */

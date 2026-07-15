@@ -12,6 +12,7 @@
 import { cartStore } from './api.js';
 import { SPA } from './nav-catalog.js';
 import { navigate } from './spa-router.js';
+import { formatCurrency } from '../utils/currency.js';
 
 class CartDrawer extends HTMLElement {
   connectedCallback() {
@@ -358,12 +359,12 @@ class CartDrawer extends HTMLElement {
         ${!cartStore.isEmpty ? `
           <div class="drawer__foot">
             <div class="promo-row">
-              <input class="promo-input" type="text" placeholder="Promo code" aria-label="Promo code" />
-              <button class="promo-apply">Apply</button>
+              <input class="promo-input" id="drawerPromoInput" type="text" placeholder="Promo code" aria-label="Promo code" value="${cartStore.promo?.code || ''}" />
+              <button class="promo-apply" id="drawerPromoApply" type="button">Apply</button>
             </div>
-            <div class="summary-row"><span>Subtotal</span><span>${cartStore.total.toFixed(2)}</span></div>
-            <div class="summary-row"><span>Shipping</span><span>Calculated at checkout</span></div>
-            <div class="summary-row summary-row--total"><span>Total</span><span>${cartStore.total.toFixed(2)}</span></div>
+            <div class="summary-row"><span>Subtotal</span><span>${formatCurrency(cartStore.subtotal)}</span></div>
+            ${cartStore.discount > 0 ? `<div class="summary-row"><span>Promo</span><span>-${formatCurrency(cartStore.discount)}</span></div>` : ''}
+            <div class="summary-row summary-row--total"><span>Total</span><span>${formatCurrency(cartStore.total)}</span></div>
             <div class="footer-btns">
               <a class="checkout-btn" href="/checkout">
                 Checkout
@@ -382,6 +383,23 @@ class CartDrawer extends HTMLElement {
       this.close();
       navigate('cart');
     });
+    this.shadowRoot.getElementById('drawerPromoApply')?.addEventListener('click', async () => {
+      const input = this.shadowRoot.getElementById('drawerPromoInput');
+      const code = input?.value?.trim();
+      try {
+        if (!code) {
+          cartStore.clearPromo();
+        } else {
+          await cartStore.applyPromo(code);
+        }
+        this._render();
+      } catch (err) {
+        cartStore.clearPromo();
+        window.dispatchEvent(new CustomEvent('toast:show', {
+          detail: { message: err.message || 'Invalid promo code', type: 'error' },
+        }));
+      }
+    });
   }
 
   _renderItems() {
@@ -397,7 +415,7 @@ class CartDrawer extends HTMLElement {
     }
 
     return cartStore.items.map(item => `
-      <div class="cart-item" data-id="${item.id}">
+      <div class="cart-item" data-id="${item.itemId}">
         ${item.image
           ? `<img class="item-img" src="${item.image}" alt="${item.name}" loading="lazy" />`
           : `<div class="item-img-placeholder">🛍️</div>`}
@@ -406,12 +424,12 @@ class CartDrawer extends HTMLElement {
           ${item.sku ? `<div class="item-sku">SKU: ${item.sku}</div>` : ''}
           <div class="item-controls">
             <div class="qty-ctrl">
-              <button class="qty-btn" data-action="dec" data-id="${item.id}" aria-label="Decrease quantity">−</button>
+              <button class="qty-btn" data-action="dec" data-id="${item.itemId}" aria-label="Decrease quantity">−</button>
               <span class="qty-val">${item.quantity}</span>
-              <button class="qty-btn" data-action="inc" data-id="${item.id}" aria-label="Increase quantity">+</button>
+              <button class="qty-btn" data-action="inc" data-id="${item.itemId}" aria-label="Increase quantity">+</button>
             </div>
-            <span class="item-price">${(item.price * item.quantity).toFixed(2)} ${item.currency}</span>
-            <button class="remove-btn" data-action="remove" data-id="${item.id}" aria-label="Remove item">
+            <span class="item-price">${formatCurrency(item.price * item.quantity, item.currency)}</span>
+            <button class="remove-btn" data-action="remove" data-id="${item.itemId}" aria-label="Remove item">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
                 <path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
@@ -432,13 +450,14 @@ class CartDrawer extends HTMLElement {
     // Re-bind qty/remove events
     this.shadowRoot.querySelectorAll('[data-action]').forEach(btn => {
       btn.addEventListener('click', (e) => {
-        const id     = parseInt(e.currentTarget.dataset.id);
+        const id = e.currentTarget.dataset.id;
         const action = e.currentTarget.dataset.action;
-        const item   = cartStore.items.find(i => i.id === id);
+        const item = cartStore.items.find(i => i.itemId === id);
         if (!item) return;
-        if (action === 'inc')    cartStore.updateQty(id, item.quantity + 1);
-        if (action === 'dec')    cartStore.updateQty(id, item.quantity - 1);
+        if (action === 'inc') cartStore.updateQty(id, item.quantity + 1);
+        if (action === 'dec') cartStore.updateQty(id, item.quantity - 1);
         if (action === 'remove') cartStore.remove(id);
+        this._render();
       });
     });
   }

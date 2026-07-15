@@ -1,4 +1,4 @@
-import { navigate } from '../components/spa-router.js';
+import { formatCurrency } from '../utils/currency.js';
 
 export async function mountConfirmation(outlet) {
   document.title = 'Order Confirmed — StoreFront';
@@ -8,7 +8,7 @@ export async function mountConfirmation(outlet) {
 
   const orderId = order?.orderId || 'ORD-UNKNOWN';
   const name    = order?.customerName || 'Customer';
-  const total   = order?.totalAmount ? `$${Number(order.totalAmount).toFixed(2)}` : '';
+  const total   = order?.totalAmount ? formatCurrency(Number(order.totalAmount)) : '';
 
   outlet.innerHTML = `
 <section class="py-10">
@@ -45,7 +45,7 @@ export async function mountConfirmation(outlet) {
         ${order?.paymentMethod ? `
         <div class="d-flex justify-content-between mb-3">
           <span class="text-secondary">Payment</span>
-          <span>${order.paymentMethod === 'cod' ? 'Cash on delivery' : order.paymentMethod === 'bank' ? 'Bank transfer' : 'EasyPaisa / JazzCash'}</span>
+          <span>${order.paymentMethod === 'cod' ? 'Cash on delivery' : order.paymentMethod}</span>
         </div>` : ''}
         ${order?.address ? `
         <div class="d-flex justify-content-between">

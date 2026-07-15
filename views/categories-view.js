@@ -2,12 +2,14 @@ import { api } from '../components/api.js';
 import { navigate } from '../components/spa-router.js';
 import {
   buildPageUrl,
-  paginationHtml,
+  paginationControls,
+  bindPaginationControls,
+  DEFAULT_PAGE_SIZE,
   previewUrl,
   slugify,
 } from '../utils/storefront-catalog.js';
 
-const PAGE_SIZE = 24;
+const PAGE_SIZE = DEFAULT_PAGE_SIZE;
 
 function sortToApi(sortKey) {
   switch (sortKey) {
@@ -47,6 +49,7 @@ export async function mountCategories(outlet, params) {
   const search = params.get('search') || '';
   const sort = params.get('sort') || 'name_asc';
   const page = Math.max(1, parseInt(params.get('page') || '1', 10) || 1);
+  const limit = Math.max(1, parseInt(params.get('limit') || String(PAGE_SIZE), 10) || PAGE_SIZE);
 
   outlet.innerHTML = `
 <section class="py-10">
@@ -90,7 +93,7 @@ export async function mountCategories(outlet, params) {
   try {
     const res = await api.categories.list({
       page,
-      limit: PAGE_SIZE,
+      limit,
       search: search || undefined,
       sort: sortApi.sort,
       order: sortApi.order,
@@ -119,10 +122,24 @@ export async function mountCategories(outlet, params) {
     grid.innerHTML = categories.map(categoryCard).join('');
   }
 
-  if (pagination && pagination.totalPages > 1) {
-    paginationEl.innerHTML = paginationHtml(pagination, (p) =>
-      buildPageUrl('/categories', { search: search || undefined, sort: sort !== 'name_asc' ? sort : undefined, page: p }),
-    );
+  if (pagination) {
+    paginationEl.innerHTML = paginationControls(pagination, {
+      buildHref: (p) => buildPageUrl('/categories', {
+        search: search || undefined,
+        sort: sort !== 'name_asc' ? sort : undefined,
+        limit: limit !== PAGE_SIZE ? limit : undefined,
+        page: p,
+      }),
+      limit,
+    });
+    bindPaginationControls(outlet, (nextLimit) => {
+      navigate('categories', {
+        search: search || undefined,
+        sort: sort !== 'name_asc' ? sort : undefined,
+        limit: nextLimit,
+        page: 1,
+      });
+    });
   }
 
   outlet.querySelector('#searchForm')?.addEventListener('submit', (e) => {

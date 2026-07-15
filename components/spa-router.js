@@ -84,11 +84,12 @@ export function buildUrl(view, extra = {}) {
   if (view === 'admin')        return '/admin';
 
   if (view === 'categories') {
-    const { search, sort, page, order, ...rest } = extra;
+    const { search, sort, order, page, limit, ...rest } = extra;
     const sp = new URLSearchParams();
     if (search) sp.set('search', search);
     if (sort) sp.set('sort', sort);
     if (order) sp.set('order', order);
+    if (limit && Number(limit) !== 12) sp.set('limit', String(limit));
     if (page && Number(page) > 1) sp.set('page', String(page));
     Object.entries(rest).forEach(([k, v]) => {
       if (k !== 'view' && v != null && v !== '') sp.set(k, String(v));
@@ -100,13 +101,14 @@ export function buildUrl(view, extra = {}) {
   // /brands/:slug
   if (view === 'brands' || view === 'brand') {
     const slug = extra.brand || extra.slug || '';
-    const { search, sort, order, page, minPrice, maxPrice, ...rest } = extra;
+    const { search, sort, order, page, minPrice, maxPrice, limit, ...rest } = extra;
     const sp = new URLSearchParams();
     if (search) sp.set('search', search);
     if (sort) sp.set('sort', sort);
     if (order) sp.set('order', order);
     if (minPrice != null && minPrice !== '') sp.set('minPrice', String(minPrice));
     if (maxPrice != null && maxPrice !== '') sp.set('maxPrice', String(maxPrice));
+    if (limit && Number(limit) !== 12) sp.set('limit', String(limit));
     if (page && Number(page) > 1) sp.set('page', String(page));
     Object.entries(rest).forEach(([k, v]) => {
       if (!['view', 'brand', 'slug'].includes(k) && v != null && v !== '') sp.set(k, String(v));
@@ -118,7 +120,7 @@ export function buildUrl(view, extra = {}) {
 
   // /products  (all-products hub, filters as query params)
   if (view === 'products') {
-    const { brand, category, search, sort, order, page, minPrice, maxPrice, ...rest } = extra;
+    const { brand, category, search, sort, order, page, minPrice, maxPrice, limit, ...rest } = extra;
     const sp = new URLSearchParams();
     if (brand)    sp.set('brand',    brand);
     if (category) sp.set('category', category);
@@ -127,6 +129,7 @@ export function buildUrl(view, extra = {}) {
     if (order)    sp.set('order',    order);
     if (minPrice != null && minPrice !== '') sp.set('minPrice', String(minPrice));
     if (maxPrice != null && maxPrice !== '') sp.set('maxPrice', String(maxPrice));
+    if (limit && Number(limit) !== 12) sp.set('limit', String(limit));
     if (page && Number(page) > 1) sp.set('page', String(page));
     Object.entries(rest).forEach(([k, v]) => {
       if (k !== 'view' && v != null && v !== '') sp.set(k, String(v));
@@ -147,6 +150,7 @@ export function buildUrl(view, extra = {}) {
     if (order)  sp.set('order',  order);
     if (minPrice != null && minPrice !== '') sp.set('minPrice', String(minPrice));
     if (maxPrice != null && maxPrice !== '') sp.set('maxPrice', String(maxPrice));
+    if (limit && Number(limit) !== 12) sp.set('limit', String(limit));
     if (page && Number(page) > 1) sp.set('page', String(page));
     Object.entries(rest).forEach(([k, v]) => {
       if (k !== 'view' && v != null && v !== '') sp.set(k, String(v));

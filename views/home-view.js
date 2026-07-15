@@ -1,6 +1,7 @@
 import { api } from '../components/api.js';
 import { cartStore } from '../components/api.js';
-import { mapListProduct, productHref } from '../utils/storefront-catalog.js';
+import { mapListProduct, productHref, pricingHtml, mapVariantPricing } from '../utils/storefront-catalog.js';
+import { formatCurrency } from '../utils/currency.js';
 
 function productCardHtml(p) {
   const price = Number(p.price ?? 0);
@@ -18,8 +19,8 @@ function productCardHtml(p) {
     </div>
     <div class="p-4 d-grid gap-2">
       <div>
-        ${hasDiscount ? `<del class="text-secondary mr-2">$${mrp.toFixed(2)}</del>` : ''}
-        <strong>$${price.toFixed(2)}</strong>
+        ${hasDiscount ? `<del class="text-secondary mr-2">${formatCurrency(mrp)}</del>` : ''}
+        <strong>${formatCurrency(price)}</strong>
       </div>
       <p class="text-secondary" style="font-size:13px;">${p.name}</p>
     </div>
@@ -80,7 +81,19 @@ export async function mountHome(outlet) {
   </div>
 </section>
 
-<!-- DEALS SECTION -->
+<!-- CAMPAIGNS -->
+<section class="pb-5" id="campaignsSection">
+  <div class="container">
+    <header class="mb-4 d-flex align-items-center">
+      <h4 class="mb-0">Active campaigns</h4>
+    </header>
+    <div class="row row-cols-1 md:row-cols-2 lg:row-cols-3 gap-4" id="campaignsGrid">
+      <div class="col-12 text-secondary">Loading campaigns…</div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURED PRODUCTS -->
 <section class="pb-5">
   <div class="container">
     <div class="card overflow-hidden">
@@ -186,14 +199,38 @@ export async function mountHome(outlet) {
   let categories = [];
 
   try {
-    const [prodRes, catRes] = await Promise.all([
+    const [prodRes, catRes, campaignRes] = await Promise.all([
       api.products.list({ limit: 20, sort: 'created_at', order: 'desc', purchasable: true }),
       api.categories.list({ limit: 8, sort: 'display_order', order: 'asc' }),
+      api.storefront.listCampaigns({ limit: 6 }).catch(() => ({ data: [] })),
     ]);
     allProducts = (prodRes.data || []).map(mapListProduct);
     categories = catRes.data || [];
+    renderCampaigns(campaignRes.data || []);
   } catch (err) {
     console.error('[home-view] load failed:', err);
+  }
+
+  function renderCampaigns(campaigns) {
+    const grid = outlet.querySelector('#campaignsGrid');
+    const section = outlet.querySelector('#campaignsSection');
+    if (!grid) return;
+    if (!campaigns.length) {
+      section?.remove();
+      return;
+    }
+    grid.innerHTML = campaigns.map((c) => `
+<div class="col">
+  <article class="card p-4 h-full">
+    <h5 class="mb-2">${c.title}</h5>
+    ${c.description ? `<p class="text-secondary mb-3" style="font-size:13px;">${c.description}</p>` : ''}
+    <p class="mb-0">
+      ${c.discountType === 'percent'
+        ? `<strong class="text-primary">${Number(c.discountValue)}% off</strong>`
+        : `<strong class="text-primary">${formatCurrency(Number(c.discountValue))} off</strong>`}
+    </p>
+  </article>
+</div>`).join('');
   }
 
   const dealsRow = outlet.querySelector('#dealsRow');
@@ -216,7 +253,7 @@ export async function mountHome(outlet) {
     <a href="${href}" class="d-block" data-spa><img class="rounded" src="${img}" alt="${p.name}" style="height:100px;width:100%;object-fit:contain;"></a>
     <div class="px-2 py-3 text-center">
       <p class="mb-2" style="font-size:12px;"><a href="${href}" class="text-secondary" data-spa>${p.name.slice(0, 30)}${p.name.length > 30 ? '…' : ''}</a></p>
-      ${discount > 0 ? `<span class="bg-red-100 text-red px-3 py-1 d-inline-block rounded-full">-${discount}%</span>` : `<span class="text-primary">$${price.toFixed(2)}</span>`}
+      ${discount > 0 ? `<span class="bg-red-100 text-red px-3 py-1 d-inline-block rounded-full">-${discount}%</span>` : `<span class="text-primary">${formatCurrency(price)}</span>`}
     </div>
   </figure>
 </div>`;

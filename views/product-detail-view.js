@@ -6,7 +6,10 @@ import {
   previewUrl,
   productHref,
   slugify,
+  mapVariantPricing,
+  pricingHtml,
 } from '../utils/storefront-catalog.js';
+import { formatCurrency } from '../utils/currency.js';
 
 function relatedCardHtml(p) {
   const href = productHref(p);
@@ -121,11 +124,7 @@ export async function mountProduct(outlet, params) {
     : [previewUrl(product.primaryImageUrl || product.primary_image_url) || 'uikit-images/product-basic/1.png'];
 
   function updateVariantUI() {
-    const price = Number(selectedVariant?.price ?? selectedVariant?.sellingPrice ?? 0);
-    const showMrp = product.showMrp === true;
-    const discountEnabled = selectedVariant?.discountEnabled === true;
-    const mrp = showMrp ? Number(selectedVariant?.mrp ?? price) : 0;
-    const hasDiscount = discountEnabled && showMrp && mrp > price;
+    const pricing = mapVariantPricing(selectedVariant, product);
     const stock = selectedVariant?.stockQuantity ?? selectedVariant?.stock_quantity ?? 0;
     const purchasable = product.isPurchasable !== false && selectedVariant?.isActive !== false && stock > 0;
     const displayTitle = selectedVariant?.displayName || product.name;
@@ -134,7 +133,6 @@ export async function mountProduct(outlet, params) {
     outlet.querySelector('#breadProduct').textContent = displayTitle.slice(0, 40) + (displayTitle.length > 40 ? '…' : '');
 
     const priceEl = outlet.querySelector('#priceDisplay');
-    const mrpEl = outlet.querySelector('#mrpDisplay');
     const saveEl = outlet.querySelector('#saveDisplay');
     const stockEl = outlet.querySelector('#stockDisplay');
     const titleEl = outlet.querySelector('#productTitle');
@@ -142,16 +140,12 @@ export async function mountProduct(outlet, params) {
     const buyBtn = outlet.querySelector('#buyNowBtn');
 
     if (titleEl) titleEl.textContent = displayTitle;
-    if (priceEl) priceEl.textContent = `$${price.toFixed(2)}`;
-    if (mrpEl) {
-      mrpEl.textContent = hasDiscount ? `$${mrp.toFixed(2)}` : '';
-      mrpEl.style.display = hasDiscount ? '' : 'none';
-    }
+    if (priceEl) priceEl.innerHTML = pricingHtml(pricing, 'PKR', { size: 'lg' });
     if (saveEl) {
-      saveEl.textContent = hasDiscount
-        ? `You save $${(mrp - price).toFixed(2)} (${Math.round(((mrp - price) / mrp) * 100)}% off)`
+      saveEl.textContent = pricing.hasDiscount
+        ? `You save ${formatCurrency(pricing.referencePrice - pricing.finalPrice)} (${Math.round(pricing.discountPercent)}% off)`
         : '';
-      saveEl.style.display = hasDiscount ? '' : 'none';
+      saveEl.style.display = pricing.hasDiscount ? '' : 'none';
     }
     if (stockEl) {
       stockEl.className = purchasable ? 'text-green d-flex align-items-center mb-3' : 'text-secondary d-flex align-items-center mb-3';
@@ -162,11 +156,7 @@ export async function mountProduct(outlet, params) {
   }
 
   const mainImg = imageUrls[0];
-  const initialPrice = Number(selectedVariant?.price ?? selectedVariant?.sellingPrice ?? 0);
-  const initialShowMrp = product.showMrp === true;
-  const initialDiscount = selectedVariant?.discountEnabled === true;
-  const initialMrp = initialShowMrp ? Number(selectedVariant?.mrp ?? initialPrice) : 0;
-  const initialHasDiscount = initialDiscount && initialShowMrp && initialMrp > initialPrice;
+  const initialPricing = mapVariantPricing(selectedVariant, product);
   const initialStock = selectedVariant?.stockQuantity ?? selectedVariant?.stock_quantity ?? 0;
   const initialPurchasable = product.isPurchasable !== false && selectedVariant?.isActive !== false && initialStock > 0;
   const displayTitle = selectedVariant?.displayName || product.name;
@@ -239,11 +229,8 @@ export async function mountProduct(outlet, params) {
 
   <aside class="lg:col-3 md:col-6">
     <div class="card p-4 border-primary border-width-2">
-      <div class="mb-1">
-        <strong class="text-xl" id="priceDisplay">$${initialPrice.toFixed(2)}</strong>
-        <del class="text-muted text-lg ml-2" id="mrpDisplay" ${initialHasDiscount ? '' : 'style="display:none"'}>${initialHasDiscount ? `$${initialMrp.toFixed(2)}` : ''}</del>
-      </div>
-      <p class="text-green text-sm mb-3" id="saveDisplay" ${initialHasDiscount ? '' : 'style="display:none"'}>${initialHasDiscount ? `You save $${(initialMrp - initialPrice).toFixed(2)} (${Math.round(((initialMrp - initialPrice) / initialMrp) * 100)}% off)` : ''}</p>
+      <div class="mb-1" id="priceDisplay">${pricingHtml(initialPricing, 'PKR', { size: 'lg' })}</div>
+      <p class="text-green text-sm mb-3" id="saveDisplay" ${initialPricing.hasDiscount ? '' : 'style="display:none"'}>${initialPricing.hasDiscount ? `You save ${formatCurrency(initialPricing.referencePrice - initialPricing.finalPrice)} (${Math.round(initialPricing.discountPercent)}% off)` : ''}</p>
       <p class="text-sm text-secondary mb-4">Price per piece, includes VAT</p>
 
       <div class="d-grid gap-2">
@@ -315,14 +302,14 @@ export async function mountProduct(outlet, params) {
     if (!purchasable) return;
     const qty = parseInt(qtyInput?.value || '1', 10) || 1;
     const lineName = selectedVariant?.displayName || product.name;
-    const price = Number(selectedVariant?.price ?? selectedVariant?.sellingPrice ?? 0);
-    const mrp = product.showMrp ? Number(selectedVariant?.mrp ?? price) : 0;
+    const pricing = mapVariantPricing(selectedVariant, product);
     cartStore.add(
       {
         id: product.id,
         name: lineName,
-        price,
-        mrp,
+        price: pricing.finalPrice,
+        finalPrice: pricing.finalPrice,
+        referencePrice: pricing.referencePrice,
         primaryImageUrl: mainImg,
         stockQuantity: stock,
       },
