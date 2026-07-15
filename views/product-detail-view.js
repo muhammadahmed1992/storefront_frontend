@@ -1,22 +1,79 @@
 import { api } from '../components/api.js';
 import { cartStore } from '../components/api.js';
-import { navigate } from '../components/spa-router.js';
+import { navigate, silentReplace } from '../components/spa-router.js';
+import {
+  mapListProduct,
+  previewUrl,
+  productHref,
+  slugify,
+} from '../utils/storefront-catalog.js';
 
-const MOCK_PRODUCTS = {
-  'pharmaceris-h-shampoo': { id:1, name:'Pharmaceris H Strengthening Shampoo 250ml', price:18.99, image:'uikit-images/product-basic/1.png', brand:'Pharmaceris', category:'pharmaceris', rating:4.5, slug:'pharmaceris-h-shampoo', description:'Pharmacological shampoo with active ingredients that strengthen hair structure from the roots. Ideal for weakened, thinning and falling hair.', details:[['Volume','250 ml'],['Skin Type','All types'],['Brand','Pharmaceris H'],['Usage','Daily']] },
-  'rivaj-foundation': { id:2, name:'Rivaj UK Makeup Foundation SPF30', price:12.50, image:'uikit-images/product-basic/2.png', brand:'Rivaj', category:'rivaj', rating:4.0, slug:'rivaj-foundation', description:'Lightweight full-coverage foundation with SPF 30 protection. Provides a natural, flawless finish all day long.', details:[['Coverage','Full'],['Finish','Matte'],['SPF','30'],['Brand','Rivaj UK']] },
-};
+function relatedCardHtml(p) {
+  const href = productHref(p);
+  const img = p.image || 'uikit-images/product-basic/1.png';
+  return `
+<div>
+  <figure class="relative">
+    <a href="${href}" class="d-block overflow-hidden rounded bg-neutral-200 h-80 max-sm:h-60" data-spa>
+      <img src="${img}" class="w-full h-full" style="object-fit:contain;" alt="${p.name}" loading="lazy">
+    </a>
+    <figcaption class="py-3 d-grid gap-1">
+      <p class="mb-1" style="height:40px;overflow:hidden;font-size:13px;">
+        <a href="${href}" class="text-initial hover:text-primary text-decoration-none" data-spa>${p.name}</a>
+      </p>
+      <p class="mb-2"><strong class="text-lg text-primary">$${Number(p.price || 0).toFixed(2)}</strong></p>
+      <button class="btn btn-neutral w-full add-related-btn"
+        data-id="${p.id}" data-name="${String(p.name).replace(/"/g, '&quot;')}"
+        data-price="${p.price}" data-img="${img}"
+        ${p.isPurchasable === false ? 'disabled style="opacity:.5"' : ''}>Add to cart</button>
+    </figcaption>
+  </figure>
+</div>`;
+}
 
-const RELATED_MOCK = [
-  { id:3, name:'Pharmaceris T Face Wash 190ml', price:15.99, image:'uikit-images/product-basic/3.png', rating:4.8, slug:'pharmaceris-t-face-wash' },
-  { id:4, name:'Rivaj Eye Liner Black', price:5.99, image:'uikit-images/product-basic/4.png', rating:4.2, slug:'rivaj-eye-liner' },
-  { id:5, name:'Premium Notebook A5', price:8.99, image:'uikit-images/product-basic/5.png', rating:4.6, slug:'notebook-a5' },
-  { id:6, name:'Pharmaceris W Day Cream', price:22.00, image:'uikit-images/product-basic/6.png', rating:4.7, slug:'pharmaceris-w-cream' },
-];
+async function resolveProduct(params) {
+  const id = params.get('id');
+  const slug = params.get('slug');
+
+  if (id && /^\d+$/.test(id)) {
+    return api.products.get(id);
+  }
+
+  if (slug) {
+    const res = await api.products.list({ search: slug, limit: 50, purchasable: true });
+    const items = res.data || [];
+    const match = items.find((p) => String(p.slug || '').toLowerCase() === slug.toLowerCase())
+      || items.find((p) => slugify(p.name) === slug.toLowerCase());
+    if (match) {
+      return api.products.get(match.id);
+    }
+  }
+
+  throw new Error('Product not found');
+}
+
+function pickVariant(product, skuParam) {
+  const variants = Array.isArray(product.variants) ? product.variants : [];
+  if (!variants.length) return null;
+  if (skuParam) {
+    const bySku = variants.find((v) => String(v.sku || '').toLowerCase() === skuParam.toLowerCase());
+    if (bySku) return bySku;
+  }
+  return variants.find((v) => v.isActive !== false) || variants[0];
+}
+
+function variantLabel(v) {
+  const attrs = v.attributes || v.attrs || [];
+  if (attrs.length) {
+    return attrs.map((a) => a.attributeValue || a.value).filter(Boolean).join(' / ');
+  }
+  return v.sku || `Variant ${v.id}`;
+}
 
 export async function mountProduct(outlet, params) {
-  const id   = params.get('id');
-  const slug = params.get('slug');
+  const categorySlug = params.get('category') || '';
+  const slug = params.get('slug') || '';
+  const skuParam = params.get('sku') || '';
 
   outlet.innerHTML = `
 <section class="bg-neutral-100 py-4">
@@ -35,89 +92,139 @@ export async function mountProduct(outlet, params) {
 </section>
 `;
 
-  let product = null;
-
+  let product;
   try {
-    const res = id ? await api.products.get(id) : null;
-    if (!res) throw new Error('not found');
-    const d = res.data || res;
-    const selectedVariant = Array.isArray(d.variants) && d.variants.length ? d.variants[0] : null;
-    const price = Number(selectedVariant?.price ?? selectedVariant?.mrp ?? d.price ?? d.basePrice ?? 0);
-    const showMrp = (d.showMrp ?? d.show_mrp) === true;
-    const discountEnabled = (d.discountEnabled ?? d.discount_enabled) === true;
-    const mrp = showMrp ? Number(selectedVariant?.mrp ?? selectedVariant?.price ?? d.mrp ?? 0) : 0;
-    const displayTitle = selectedVariant?.displayName
-      ?? selectedVariant?.display_name
-      ?? d.name;
-    product = {
-      ...d,
-      price,
-      mrp,
-      showMrp,
-      discountEnabled,
-      image: d.primaryImage || d.image || '',
-      slug: d.slug || String(d.id),
-      rating: d.rating || 4.5,
-      description: d.description || '',
-      details: [],
-      displayTitle,
-      selectedVariant,
-    };
-  } catch {
-    const key = slug || id;
-    product = MOCK_PRODUCTS[key] || Object.values(MOCK_PRODUCTS)[0];
+    product = await resolveProduct(params);
+  } catch (err) {
+    console.error('[product-detail] load failed:', err);
+    outlet.querySelector('#productContent').innerHTML = `
+<div class="py-10 text-center">
+  <h5 class="mb-3">Product not found</h5>
+  <p class="text-secondary mb-4">This product may be unavailable or the link is incorrect.</p>
+  <a href="/products" class="btn btn-primary" data-spa>Browse products</a>
+</div>`;
+    outlet.querySelector('#breadProduct').textContent = 'Not found';
+    return;
   }
 
-  const titleName = product.displayTitle || product.name;
-  document.title = `${titleName} — StoreFront`;
-  outlet.querySelector('#breadProduct').textContent = titleName.slice(0, 30) + (titleName.length > 30 ? '…' : '');
+  const catSlug = categorySlug || slugify(product.categoryName || product.category_name || '');
+  const catHref = catSlug ? `/${encodeURIComponent(catSlug)}` : '/products';
 
-  const stars = '⭐'.repeat(Math.round(product.rating));
-  const img   = product.image || 'uikit-images/product-basic/1.png';
+  let selectedVariant = pickVariant(product, skuParam);
+  const images = (product.images || []).slice().sort((a, b) => {
+    if (a.isPrimary && !b.isPrimary) return -1;
+    if (!a.isPrimary && b.isPrimary) return 1;
+    return (a.displayOrder ?? 0) - (b.displayOrder ?? 0);
+  });
+  const imageUrls = images.length
+    ? images.map((img) => previewUrl(img.imageUrl || img.image_url))
+    : [previewUrl(product.primaryImageUrl || product.primary_image_url) || 'uikit-images/product-basic/1.png'];
+
+  function updateVariantUI() {
+    const price = Number(selectedVariant?.price ?? selectedVariant?.sellingPrice ?? 0);
+    const showMrp = product.showMrp === true;
+    const discountEnabled = selectedVariant?.discountEnabled === true;
+    const mrp = showMrp ? Number(selectedVariant?.mrp ?? price) : 0;
+    const hasDiscount = discountEnabled && showMrp && mrp > price;
+    const stock = selectedVariant?.stockQuantity ?? selectedVariant?.stock_quantity ?? 0;
+    const purchasable = product.isPurchasable !== false && selectedVariant?.isActive !== false && stock > 0;
+    const displayTitle = selectedVariant?.displayName || product.name;
+
+    document.title = `${displayTitle} — StoreFront`;
+    outlet.querySelector('#breadProduct').textContent = displayTitle.slice(0, 40) + (displayTitle.length > 40 ? '…' : '');
+
+    const priceEl = outlet.querySelector('#priceDisplay');
+    const mrpEl = outlet.querySelector('#mrpDisplay');
+    const saveEl = outlet.querySelector('#saveDisplay');
+    const stockEl = outlet.querySelector('#stockDisplay');
+    const titleEl = outlet.querySelector('#productTitle');
+    const addBtn = outlet.querySelector('#addToCartBtn');
+    const buyBtn = outlet.querySelector('#buyNowBtn');
+
+    if (titleEl) titleEl.textContent = displayTitle;
+    if (priceEl) priceEl.textContent = `$${price.toFixed(2)}`;
+    if (mrpEl) {
+      mrpEl.textContent = hasDiscount ? `$${mrp.toFixed(2)}` : '';
+      mrpEl.style.display = hasDiscount ? '' : 'none';
+    }
+    if (saveEl) {
+      saveEl.textContent = hasDiscount
+        ? `You save $${(mrp - price).toFixed(2)} (${Math.round(((mrp - price) / mrp) * 100)}% off)`
+        : '';
+      saveEl.style.display = hasDiscount ? '' : 'none';
+    }
+    if (stockEl) {
+      stockEl.className = purchasable ? 'text-green d-flex align-items-center mb-3' : 'text-secondary d-flex align-items-center mb-3';
+      stockEl.innerHTML = `${purchasable ? 'In stock' : (stock <= 0 ? 'Out of stock' : 'Currently unavailable')}${selectedVariant?.sku ? `<span class="text-muted ml-2">• SKU: ${selectedVariant.sku}</span>` : ''}`;
+    }
+    if (addBtn) addBtn.disabled = !purchasable;
+    if (buyBtn) buyBtn.disabled = !purchasable;
+  }
+
+  const mainImg = imageUrls[0];
+  const initialPrice = Number(selectedVariant?.price ?? selectedVariant?.sellingPrice ?? 0);
+  const initialShowMrp = product.showMrp === true;
+  const initialDiscount = selectedVariant?.discountEnabled === true;
+  const initialMrp = initialShowMrp ? Number(selectedVariant?.mrp ?? initialPrice) : 0;
+  const initialHasDiscount = initialDiscount && initialShowMrp && initialMrp > initialPrice;
+  const initialStock = selectedVariant?.stockQuantity ?? selectedVariant?.stock_quantity ?? 0;
+  const initialPurchasable = product.isPurchasable !== false && selectedVariant?.isActive !== false && initialStock > 0;
+  const displayTitle = selectedVariant?.displayName || product.name;
+
+  document.title = `${displayTitle} — StoreFront`;
+  outlet.querySelector('#breadProduct').textContent = displayTitle.slice(0, 40) + (displayTitle.length > 40 ? '…' : '');
 
   outlet.querySelector('#productContent').innerHTML = `
 <div class="row">
 
-  <!-- Gallery -->
   <aside class="lg:col-5 md:col-6">
     <figure class="gallery-wrap mb-5 lg:mb-0">
-      <a href="${img}" class="d-block bg-neutral-200 rounded" style="height:450px;">
-        <img src="${img}" alt="${product.displayTitle || product.name}" class="w-full h-full rounded" style="object-fit:contain;" id="mainImg">
+      <a href="${mainImg}" class="d-block bg-neutral-200 rounded" style="height:450px;">
+        <img src="${mainImg}" alt="${displayTitle}" class="w-full h-full rounded" style="object-fit:contain;" id="mainImg">
       </a>
+      ${imageUrls.length > 1 ? `
       <div class="my-3 gap-1 overflow-auto whitespace-nowrap scrollbar-thin text-center">
-        ${[img,'uikit-images/product-basic/2.png','uikit-images/product-basic/3.png'].map((src,i) => `
+        ${imageUrls.map((src, i) => `
         <a href="#" class="item-thumb hover:opacity-80 thumb-btn" data-src="${src}">
-          <img class="rounded" height="70" src="${src}" alt="Thumb ${i+1}" style="object-fit:contain;">
+          <img class="rounded" height="70" src="${src}" alt="Thumb ${i + 1}" style="object-fit:contain;">
         </a>`).join('')}
-      </div>
+      </div>` : ''}
     </figure>
   </aside>
 
-  <!-- Product Info -->
   <main class="lg:col-4 md:col-6">
     <article>
-      <h5 class="mt-2">${product.displayTitle || product.name}</h5>
-      <div class="d-flex gap-2 my-3">
-        <span class="text-orange">${stars} ${product.rating.toFixed(1)}</span>
-        <b class="text-muted">•</b>
-        <span class="text-secondary">💬 ${Math.floor(Math.random()*50+10)} reviews</span>
-        <b class="text-muted">•</b>
-        <span class="text-green">🛒 ${Math.floor(Math.random()*200+20)} orders</span>
-      </div>
-      <p class="text-green d-flex align-items-center">
-        <svg class="mr-2" width="18" height="18" viewBox="0 0 20 21" fill="none">
-          <path d="M18.3333 10.4999C18.3333 5.89754 14.6024 2.16658 10 2.16658C5.39763 2.16658 1.66667 5.89754 1.66667 10.4999C1.66667 15.1023 5.39763 18.8333 10 18.8333C14.6024 18.8333 18.3333 15.1023 18.3333 10.4999Z" stroke="#00A81C" stroke-width="1.5"/>
-          <path d="M6.66667 10.9167L8.75 13L13.3333 8" stroke="#00A81C" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        In stock
+      <h5 class="mt-2" id="productTitle">${displayTitle}</h5>
+      ${product.brandName ? `<p class="text-secondary mb-2"><a href="/brands/${encodeURIComponent(slugify(product.brandName))}" data-spa>${product.brandName}</a></p>` : ''}
+      ${product.categoryName ? `<p class="text-secondary mb-2"><a href="${catHref}" data-spa>${product.categoryName}</a></p>` : ''}
+
+      <p id="stockDisplay" class="${initialPurchasable ? 'text-green' : 'text-secondary'} d-flex align-items-center mb-3">
+        ${initialPurchasable ? 'In stock' : (initialStock <= 0 ? 'Out of stock' : 'Currently unavailable')}
+        ${selectedVariant?.sku ? `<span class="text-muted ml-2">• SKU: ${selectedVariant.sku}</span>` : ''}
       </p>
 
       ${product.description ? `<p class="my-4 text-secondary">${product.description}</p>` : ''}
 
-      ${product.details?.length ? `
+      ${(product.variants || []).length > 1 ? `
+      <div class="mb-4">
+        <p class="form-label font-semibold mb-2">Variant</p>
+        <select class="form-select" id="variantSelect">
+          ${product.variants.map((v) => `<option value="${v.id}" ${v.id === selectedVariant?.id ? 'selected' : ''}>${variantLabel(v)} — $${Number(v.price ?? 0).toFixed(2)}</option>`).join('')}
+        </select>
+      </div>` : ''}
+
+      ${(product.attributes || []).length ? `
       <ul class="my-4 list-style-disc list-postion-inside d-flex flex-col gap-1">
-        ${product.details.map(([k,v]) => `<li><strong>${k}:</strong> ${v}</li>`).join('')}
+        ${product.attributes.map((a) => `<li><strong>${a.attributeTypeName || a.name || 'Attribute'}:</strong> ${a.attributeValue || a.valueString || a.value || '—'}</li>`).join('')}
       </ul>` : ''}
+
+      ${(product.ingredients || []).length ? `
+      <div class="mb-4">
+        <p class="form-label font-semibold mb-2">Ingredients</p>
+        <ul class="list-style-disc list-postion-inside">
+          ${product.ingredients.map((ing) => `<li>${ing.name}${ing.concentration ? ` (${ing.concentration})` : ''}</li>`).join('')}
+        </ul>
+      </div>` : ''}
 
       <div class="mb-5">
         <p class="form-label font-semibold mb-3">Quantity:</p>
@@ -130,34 +237,19 @@ export async function mountProduct(outlet, params) {
     </article>
   </main>
 
-  <!-- Order card -->
   <aside class="lg:col-3 md:col-6">
     <div class="card p-4 border-primary border-width-2">
       <div class="mb-1">
-        <strong class="text-xl">$${product.price.toFixed(2)}</strong>
-        ${(product.discountEnabled && product.showMrp && product.mrp > product.price)
-          ? `<del class="text-muted text-lg ml-2">$${product.mrp.toFixed(2)}</del>`
-          : ''}
+        <strong class="text-xl" id="priceDisplay">$${initialPrice.toFixed(2)}</strong>
+        <del class="text-muted text-lg ml-2" id="mrpDisplay" ${initialHasDiscount ? '' : 'style="display:none"'}>${initialHasDiscount ? `$${initialMrp.toFixed(2)}` : ''}</del>
       </div>
-      ${(product.discountEnabled && product.showMrp && product.mrp > product.price)
-        ? `<p class="text-green text-sm mb-3">You save $${(product.mrp - product.price).toFixed(2)} (${Math.round(((product.mrp - product.price) / product.mrp) * 100)}% off)</p>`
-        : ''}
+      <p class="text-green text-sm mb-3" id="saveDisplay" ${initialHasDiscount ? '' : 'style="display:none"'}>${initialHasDiscount ? `You save $${(initialMrp - initialPrice).toFixed(2)} (${Math.round(((initialMrp - initialPrice) / initialMrp) * 100)}% off)` : ''}</p>
       <p class="text-sm text-secondary mb-4">Price per piece, includes VAT</p>
 
       <div class="d-grid gap-2">
-        <button class="btn btn-primary" id="addToCartBtn">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21.0524 11.5L21.3307 9.83981C21.5126 8.75428 21.6036 8.21152 21.3123 7.85576C21.0209 7.5 20.4854 7.5 19.4144 7.5H4.58564C3.51461 7.5 2.9791 7.5 2.68773 7.85576C2.39637 8.21152 2.48735 8.75428 2.66933 9.83981L3.87289 17.0194C4.27181 19.3991 4.47127 20.5889 5.28565 21.2945C6.10003 22 7.27396 22 9.62182 22H12" stroke-linecap="round"/><path d="M14 18H22M18 22L18 14" stroke-linecap="round"/><path d="M17.5 7.5C17.5 4.46243 15.0376 2 12 2C8.96243 2 6.5 4.46243 6.5 7.5"/></svg>
-          Add to cart
-        </button>
-        <button class="btn btn-primary-subtle" id="buyNowBtn">Buy now</button>
-        <button class="btn btn-neutral">Add to wishlist</button>
+        <button class="btn btn-primary" id="addToCartBtn" ${!initialPurchasable ? 'disabled' : ''}>Add to cart</button>
+        <button class="btn btn-primary-subtle" id="buyNowBtn" ${!initialPurchasable ? 'disabled' : ''}>Buy now</button>
       </div>
-      <hr>
-      <ul class="list-check">
-        <li>✈️ Worldwide shipping</li>
-        <li>🔒 Secure payment</li>
-        <li>📝 Easy returns</li>
-      </ul>
     </div>
   </aside>
 
@@ -165,94 +257,80 @@ export async function mountProduct(outlet, params) {
 
 <hr class="mt-8">
 
-<!-- Details & Reviews -->
 <div class="row pt-8">
-  <div class="lg:col-8">
-    <article class="article-wrap lg:mr-5">
+  <div class="lg:col-12">
+    <article class="article-wrap">
       <h5 class="mb-2">Detailed information</h5>
-      <p class="text-secondary">${product.description || 'High-quality product from a trusted brand. Suitable for daily use.'}</p>
-      ${product.details?.length ? `
+      <p class="text-secondary">${product.description || 'No additional details available.'}</p>
+      ${(product.attributes || []).length ? `
       <table class="table border-top mt-4">
-        ${product.details.map(([k,v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}
+        ${product.attributes.map((a) => `<tr><th>${a.attributeTypeName || a.name || 'Attribute'}</th><td>${a.attributeValue || a.valueString || a.value || '—'}</td></tr>`).join('')}
+      </table>` : ''}
+      ${(product.ingredients || []).length ? `
+      <h6 class="mt-4 mb-2">Ingredients</h6>
+      <table class="table border-top">
+        ${product.ingredients.map((ing) => `<tr><th>${ing.name}</th><td>${ing.concentration || '—'}</td></tr>`).join('')}
       </table>` : ''}
     </article>
   </div>
-  <aside class="lg:col-4">
-    <h6 class="text-muted mb-4">Reviews</h6>
-    ${[
-      { name: 'Ahmed K.', text: 'Excellent product! Highly recommend.', rating: '⭐⭐⭐⭐⭐' },
-      { name: 'Sara M.', text: 'Good quality, fast delivery.', rating: '⭐⭐⭐⭐' },
-    ].map(r => `
-    <blockquote class="d-flex mb-4 border p-4 rounded shadow-sm">
-      <div class="flex-shrink-0 mr-4"><img src="uikit-images/avatar.png" class="avatar avatar-lg" alt="${r.name}"></div>
-      <div>
-        <h6>${r.name}</h6>
-        <p class="text-muted mb-2">${r.rating} • <span class="text-green">Verified buyer</span></p>
-        <p>${r.text}</p>
-      </div>
-    </blockquote>`).join('')}
-    <a href="#" class="btn btn-neutral w-full">View all reviews</a>
-  </aside>
 </div>
 
 <br>
 
-<!-- Related Products -->
-<div>
+<div id="relatedSection">
   <h5 class="mb-5 text-xl">You may also like</h5>
-  <div class="row row-cols-2 lg:row-cols-4 gap-rows-8 max-sm:gap-1">
-    ${RELATED_MOCK.map(p => {
-      const href = `/product/${p.slug||p.id}`;
-      const stars = '⭐'.repeat(Math.round(p.rating||4));
-      return `
-    <div>
-      <figure class="relative">
-        <a href="${href}" class="d-block overflow-hidden rounded bg-neutral-200 h-80 max-sm:h-60" data-spa>
-          <img src="${p.image}" class="w-full h-full" style="object-fit:contain;" alt="${p.name}" loading="lazy">
-        </a>
-        <figcaption class="py-3 d-grid gap-1">
-          <p class="mb-1" style="height:40px;overflow:hidden;font-size:13px;">
-            <a href="${href}" class="text-initial hover:text-primary text-decoration-none" data-spa>${p.name}</a>
-          </p>
-          <span class="text-orange" style="font-size:12px;">${stars} ${p.rating.toFixed(1)}</span>
-          <p class="mb-2"><strong class="text-lg text-primary">$${p.price.toFixed(2)}</strong></p>
-          <button class="btn btn-neutral w-full add-related-btn" data-id="${p.id}" data-name="${p.name.replace(/"/g,'&quot;')}" data-price="${p.price}" data-img="${p.image}">Add to cart</button>
-        </figcaption>
-      </figure>
-    </div>`;
-    }).join('')}
+  <div class="row row-cols-2 lg:row-cols-4 gap-rows-8 max-sm:gap-1" id="relatedGrid">
+    <div class="col-12 text-secondary">Loading related products…</div>
   </div>
 </div>
 `;
 
-  /* ── Qty controls ────────────────────────────────────────────── */
-  const qtyInput = outlet.querySelector('#qtyInput');
-  outlet.querySelector('#qtyMinus')?.addEventListener('click', () => {
-    qtyInput.value = Math.max(1, (parseInt(qtyInput.value)||1) - 1);
-  });
-  outlet.querySelector('#qtyPlus')?.addEventListener('click', () => {
-    qtyInput.value = Math.min(99, (parseInt(qtyInput.value)||1) + 1);
-  });
-
-  /* ── Thumbnail switching ─────────────────────────────────────── */
-  outlet.querySelectorAll('.thumb-btn').forEach(btn => {
+  outlet.querySelectorAll('.thumb-btn').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       outlet.querySelector('#mainImg').src = btn.dataset.src;
     });
   });
 
-  /* ── Add to cart ─────────────────────────────────────────────── */
+  const qtyInput = outlet.querySelector('#qtyInput');
+  outlet.querySelector('#qtyMinus')?.addEventListener('click', () => {
+    qtyInput.value = Math.max(1, (parseInt(qtyInput.value, 10) || 1) - 1);
+  });
+  outlet.querySelector('#qtyPlus')?.addEventListener('click', () => {
+    qtyInput.value = Math.min(99, (parseInt(qtyInput.value, 10) || 1) + 1);
+  });
+
+  outlet.querySelector('#variantSelect')?.addEventListener('change', (e) => {
+    const vid = parseInt(e.target.value, 10);
+    selectedVariant = product.variants.find((v) => v.id === vid) || selectedVariant;
+    if (selectedVariant?.sku && catSlug && slug) {
+      silentReplace('product', { category: catSlug, slug, sku: selectedVariant.sku });
+    }
+    updateVariantUI();
+  });
+
   function doAddToCart() {
-    const qty = parseInt(qtyInput?.value || '1') || 1;
-    const lineName = product.displayTitle || product.name;
+    const stock = selectedVariant?.stockQuantity ?? selectedVariant?.stock_quantity ?? 0;
+    const purchasable = product.isPurchasable !== false && selectedVariant?.isActive !== false && stock > 0;
+    if (!purchasable) return;
+    const qty = parseInt(qtyInput?.value || '1', 10) || 1;
+    const lineName = selectedVariant?.displayName || product.name;
+    const price = Number(selectedVariant?.price ?? selectedVariant?.sellingPrice ?? 0);
+    const mrp = product.showMrp ? Number(selectedVariant?.mrp ?? price) : 0;
     cartStore.add(
-      { id: product.id, name: lineName, price: product.price, mrp: product.mrp, primaryImageUrl: img, stockQuantity: 99 },
+      {
+        id: product.id,
+        name: lineName,
+        price,
+        mrp,
+        primaryImageUrl: mainImg,
+        stockQuantity: stock,
+      },
       qty,
-      product.selectedVariant || null
+      selectedVariant,
     );
     window.dispatchEvent(new CustomEvent('toast:show', {
-      detail: { message: `${lineName.slice(0, 30)} added to cart!`, type: 'success' }
+      detail: { message: `${lineName.slice(0, 30)} added to cart!`, type: 'success' },
     }));
   }
 
@@ -262,14 +340,64 @@ export async function mountProduct(outlet, params) {
     navigate('cart');
   });
 
-  /* ── Related product add to cart ─────────────────────────────── */
-  outlet.addEventListener('click', (e) => {
-    const btn = e.target.closest('.add-related-btn');
-    if (!btn) return;
-    const { id, name, price, img: rImg } = btn.dataset;
-    cartStore.add({ id: parseInt(id)||0, name, basePrice: parseFloat(price)||0, primaryImage: rImg, stockQuantity: 99 });
-    window.dispatchEvent(new CustomEvent('toast:show', {
-      detail: { message: `${name.slice(0,30)} added to cart!`, type: 'success' }
-    }));
-  });
+  try {
+    const relatedQuery = {
+      limit: 8,
+      purchasable: true,
+      categoryId: product.categoryId || product.category_id || undefined,
+    };
+    const relatedRes = await api.products.list(relatedQuery);
+    let related = (relatedRes.data || [])
+      .filter((p) => p.id !== product.id)
+      .map(mapListProduct);
+
+    if (related.length < 4 && product.brandId) {
+      const brandRes = await api.products.list({
+        limit: 8,
+        purchasable: true,
+        brandId: product.brandId || product.brand_id,
+      });
+      const brandRelated = (brandRes.data || [])
+        .filter((p) => p.id !== product.id && !related.some((r) => r.id === p.id))
+        .map(mapListProduct);
+      related = [...related, ...brandRelated].slice(0, 8);
+    }
+
+    const relatedGrid = outlet.querySelector('#relatedGrid');
+    if (!relatedGrid) return;
+
+    if (!related.length) {
+      outlet.querySelector('#relatedSection').innerHTML = '';
+      return;
+    }
+
+    relatedGrid.innerHTML = related.map(relatedCardHtml).join('');
+
+    relatedGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('.add-related-btn');
+      if (!btn || btn.disabled) return;
+      const { id, name, price, img } = btn.dataset;
+      const item = related.find((p) => String(p.id) === String(id));
+      cartStore.add(
+        {
+          id: parseInt(id, 10) || 0,
+          name,
+          price: parseFloat(price) || 0,
+          primaryImageUrl: img,
+          stockQuantity: item?.variant?.stockQuantity ?? 99,
+        },
+        1,
+        item?.variant || null,
+      );
+      window.dispatchEvent(new CustomEvent('toast:show', {
+        detail: { message: `${name.slice(0, 30)} added to cart!`, type: 'success' },
+      }));
+    });
+  } catch (err) {
+    console.error('[product-detail] related products failed:', err);
+    const relatedGrid = outlet.querySelector('#relatedGrid');
+    if (relatedGrid) {
+      relatedGrid.innerHTML = '<div class="col-12 text-secondary">Could not load related products.</div>';
+    }
+  }
 }

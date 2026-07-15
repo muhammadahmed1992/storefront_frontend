@@ -3,6 +3,8 @@ import './components/thumbnail.js';
 import { mountHome }         from './views/home-view.js';
 import { mountProducts }     from './views/products-view.js';
 import { mountProduct }      from './views/product-detail-view.js';
+import { mountCategories }   from './views/categories-view.js';
+import { mountBrands }       from './views/brands-view.js';
 import { mountCart }         from './views/cart-view.js';
 import { mountCheckout }     from './views/checkout-view.js';
 import { mountConfirmation } from './views/confirmation-view.js';
@@ -23,6 +25,8 @@ import {
 registerView('home',         mountHome);
 registerView('products',     mountProducts);
 registerView('product',      mountProduct);
+registerView('categories',   mountCategories);
+registerView('brands',       mountBrands);
 registerView('cart',         mountCart);
 registerView('checkout',     mountCheckout);
 registerView('confirmation', mountConfirmation);

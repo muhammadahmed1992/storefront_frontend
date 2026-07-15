@@ -2,13 +2,14 @@
  * services/brands.service.js
  * Full CRUD for /api/brands
  */
-import http from './http.js';
+import http, { fetchPaginated } from './http.js';
 
 const BrandsService = {
 
-  /** GET /api/brands */
+  /** GET /api/brands — returns { data, pagination } */
   list(params = {}) {
-    return http.get('/api/brands', { params });
+    const query = { status: 'active', sort: 'name', order: 'asc', ...params };
+    return fetchPaginated('/api/brands', query);
   },
 
   /** GET /api/brands (alias for list) */

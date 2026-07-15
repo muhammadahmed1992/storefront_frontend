@@ -32,6 +32,8 @@ const products = {
   bulkCreate:    (items)       => ProductsService.bulkCreate(items),
   update:        (id, d)       => ProductsService.update(id, d),
   delete:        (id)          => ProductsService.delete(id),
+  archive:       (id)          => ProductsService.archive(id),
+  restore:       (id)          => ProductsService.restore(id),
   getVariants:   (pid)         => ProductsService.getVariants(pid),
   addVariant:    (pid, d)      => ProductsService.createVariant(pid, d),
   updateVariant: (pid, vid, d) => ProductsService.updateVariant(pid, vid, d),
@@ -39,21 +41,25 @@ const products = {
 };
 
 const categories = {
-  list:   (p)     => CategoriesService.list(p),
-  getAll: (p)     => CategoriesService.getAll(p),
-  get:    (id)    => CategoriesService.get(id),
-  create: (d)     => CategoriesService.create(d),
-  update: (id, d) => CategoriesService.update(id, d),
-  delete: (id)    => CategoriesService.delete(id),
+  list:    (p)     => CategoriesService.list(p),
+  getAll:  (p)     => CategoriesService.getAll(p),
+  get:     (id)    => CategoriesService.get(id),
+  create:  (d)     => CategoriesService.create(d),
+  update:  (id, d) => CategoriesService.update(id, d),
+  delete:  (id)    => CategoriesService.delete(id),
+  archive: (id)    => CategoriesService.archive(id),
+  restore: (id)    => CategoriesService.restore(id),
 };
 
 const brands = {
-  list:   ()      => BrandsService.list(),
-  getAll: ()      => BrandsService.getAll(),
-  get:    (id)    => BrandsService.get(id),
-  create: (d)     => BrandsService.create(d),
-  update: (id, d) => BrandsService.update(id, d),
-  delete: (id)    => BrandsService.delete(id),
+  list:    (p)           => BrandsService.list(p),
+  getAll:  (p)           => BrandsService.getAll(p),
+  get:     (id)          => BrandsService.get(id),
+  create:  (d, opts)    => BrandsService.create(d, opts),
+  update:  (id, d, opts) => BrandsService.update(id, d, opts),
+  delete:  (id)          => BrandsService.delete(id),
+  archive: (id)          => BrandsService.archive(id),
+  restore: (id)          => BrandsService.restore(id),
 };
 
 const orders = {

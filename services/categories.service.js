@@ -2,16 +2,17 @@
  * services/categories.service.js
  * Full CRUD for /api/categories
  */
-import http from './http.js';
+import http, { fetchPaginated } from './http.js';
 
 const CategoriesService = {
 
   /**
-   * GET /api/categories
-   * @param {Object} params — { includeInactive?: boolean }
+   * GET /api/categories — returns { data, pagination }
+   * @param {Object} params — { page, limit, sort, order, search, status }
    */
   list(params = {}) {
-    return http.get('/api/categories', { params });
+    const query = { status: 'active', sort: 'display_order', order: 'asc', ...params };
+    return fetchPaginated('/api/categories', query);
   },
 
   /**

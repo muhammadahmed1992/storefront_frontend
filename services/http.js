@@ -62,6 +62,38 @@ http.interceptors.request.use(config => {
   return config;
 });
 
+/**
+ * GET with full paginated envelope — use for list endpoints that return meta.pagination.
+ * Does not pass through the data-only response interceptor.
+ */
+export async function fetchPaginated(path, params = {}) {
+  const token = localStorage.getItem('pharma_token');
+  const headers = {
+    'Content-Type': 'application/json',
+    'x-tenant-domain': tenantDomainHeader(),
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const cleanParams = { ...params };
+  Object.keys(cleanParams).forEach(
+    (k) => (cleanParams[k] == null || cleanParams[k] === '') && delete cleanParams[k],
+  );
+
+  const response = await axios.get(path, {
+    baseURL: BASE_URL,
+    params: cleanParams,
+    headers,
+    withCredentials: true,
+    timeout: 15_000,
+  });
+
+  const body = response.data ?? {};
+  return {
+    data: Array.isArray(body.data) ? body.data : [],
+    pagination: body.meta?.pagination ?? null,
+  };
+}
+
 // ── response interceptor — unwrap envelope & normalise errors ─────────────────
 http.interceptors.response.use(
   response => {

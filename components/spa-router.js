@@ -3,6 +3,8 @@
  *
  *   /                                   → Home
  *   /products                           → All-products listing (+ ?search= ?sort= ?brand= ?category=)
+ *   /categories                         → Categories index
+ *   /brands                             → Brands index
  *   /brands/:brandSlug                  → Brand landing page
  *   /:categorySlug                      → Category listing   (+ ?brand= ?search= ?sort=)
  *   /:categorySlug/:productSlug         → Product detail page
@@ -12,7 +14,7 @@
  *   /admin[/*]                          → Admin dashboard
  *
  * Reserved path segments (cannot be used as category/product slugs):
- *   products, brands, cart, checkout, confirmation,
+ *   products, brands, categories, cart, checkout, confirmation,
  *   login, signup, saved, admin, product (legacy)
  */
 
@@ -22,7 +24,7 @@ const LAST_SPA_ROUTE_KEY = 'spa:lastRoute';
 
 /** Segments that are reserved and must not be treated as category slugs */
 const RESERVED = new Set([
-  'products', 'brands', 'cart', 'checkout', 'confirmation',
+  'products', 'brands', 'categories', 'cart', 'checkout', 'confirmation',
   'login', 'signup', 'saved', 'admin', 'product',
 ]);
 
@@ -81,21 +83,50 @@ export function buildUrl(view, extra = {}) {
   if (view === 'saved')        return '/saved';
   if (view === 'admin')        return '/admin';
 
+  if (view === 'categories') {
+    const { search, sort, page, order, ...rest } = extra;
+    const sp = new URLSearchParams();
+    if (search) sp.set('search', search);
+    if (sort) sp.set('sort', sort);
+    if (order) sp.set('order', order);
+    if (page && Number(page) > 1) sp.set('page', String(page));
+    Object.entries(rest).forEach(([k, v]) => {
+      if (k !== 'view' && v != null && v !== '') sp.set(k, String(v));
+    });
+    const q = sp.toString();
+    return q ? `/categories?${q}` : '/categories';
+  }
+
   // /brands/:slug
   if (view === 'brands' || view === 'brand') {
     const slug = extra.brand || extra.slug || '';
-    return slug ? `/brands/${enc(slug)}` : '/products';
+    const { search, sort, order, page, minPrice, maxPrice, ...rest } = extra;
+    const sp = new URLSearchParams();
+    if (search) sp.set('search', search);
+    if (sort) sp.set('sort', sort);
+    if (order) sp.set('order', order);
+    if (minPrice != null && minPrice !== '') sp.set('minPrice', String(minPrice));
+    if (maxPrice != null && maxPrice !== '') sp.set('maxPrice', String(maxPrice));
+    if (page && Number(page) > 1) sp.set('page', String(page));
+    Object.entries(rest).forEach(([k, v]) => {
+      if (!['view', 'brand', 'slug'].includes(k) && v != null && v !== '') sp.set(k, String(v));
+    });
+    const q = sp.toString();
+    if (!slug) return q ? `/brands?${q}` : '/brands';
+    return q ? `/brands/${enc(slug)}?${q}` : `/brands/${enc(slug)}`;
   }
 
   // /products  (all-products hub, filters as query params)
   if (view === 'products') {
-    const { brand, category, search, sort, deals, page, ...rest } = extra;
+    const { brand, category, search, sort, order, page, minPrice, maxPrice, ...rest } = extra;
     const sp = new URLSearchParams();
     if (brand)    sp.set('brand',    brand);
     if (category) sp.set('category', category);
     if (search)   sp.set('search',   search);
     if (sort)     sp.set('sort',     sort);
-    if (deals)    sp.set('deals',    deals);
+    if (order)    sp.set('order',    order);
+    if (minPrice != null && minPrice !== '') sp.set('minPrice', String(minPrice));
+    if (maxPrice != null && maxPrice !== '') sp.set('maxPrice', String(maxPrice));
     if (page && Number(page) > 1) sp.set('page', String(page));
     Object.entries(rest).forEach(([k, v]) => {
       if (k !== 'view' && v != null && v !== '') sp.set(k, String(v));
@@ -106,14 +137,16 @@ export function buildUrl(view, extra = {}) {
 
   // /:category  (category listing, optional query filters)
   if (view === 'category') {
-    const { category, brand, search, sort, deals, page, ...rest } = extra;
+    const { category, brand, search, sort, order, page, minPrice, maxPrice, ...rest } = extra;
     if (!category || RESERVED.has(category)) return '/products';
     const base = `/${enc(category)}`;
     const sp = new URLSearchParams();
     if (brand)  sp.set('brand',  brand);
     if (search) sp.set('search', search);
     if (sort)   sp.set('sort',   sort);
-    if (deals)  sp.set('deals',  deals);
+    if (order)  sp.set('order',  order);
+    if (minPrice != null && minPrice !== '') sp.set('minPrice', String(minPrice));
+    if (maxPrice != null && maxPrice !== '') sp.set('maxPrice', String(maxPrice));
     if (page && Number(page) > 1) sp.set('page', String(page));
     Object.entries(rest).forEach(([k, v]) => {
       if (k !== 'view' && v != null && v !== '') sp.set(k, String(v));
@@ -146,6 +179,8 @@ export function parseRoute() {
   /* Exact reserved paths */
   if (path === '/')             return { view: 'home',         params: new URLSearchParams(), url: u };
   if (path === '/products')     return { view: 'products',     params: u.searchParams,        url: u };
+  if (path === '/categories')   return { view: 'categories',   params: u.searchParams,        url: u };
+  if (path === '/brands')       return { view: 'brands',       params: u.searchParams,        url: u };
   if (path === '/cart')         return { view: 'cart',         params: u.searchParams,        url: u };
   if (path === '/checkout')     return { view: 'checkout',     params: u.searchParams,        url: u };
   if (path === '/confirmation') return { view: 'confirmation', params: u.searchParams,        url: u };
@@ -230,7 +265,7 @@ function isSpaHref(href) {
     const path = normalizePathname(u.pathname);
 
     /* Exact reserved + known prefixes */
-    if (['/', '/products', '/cart', '/checkout', '/confirmation',
+    if (['/', '/products', '/categories', '/brands', '/cart', '/checkout', '/confirmation',
          '/login', '/signup', '/saved', '/admin'].includes(path)) return true;
     if (path.startsWith('/admin/'))  return true;
     if (path.startsWith('/brands/')) return true;
@@ -252,6 +287,8 @@ function hrefToView(urlStr) {
   const path = normalizePathname(u.pathname);
 
   if (path === '/products')     return { view: 'products',     params: new URLSearchParams(u.searchParams) };
+  if (path === '/categories')   return { view: 'categories',   params: new URLSearchParams(u.searchParams) };
+  if (path === '/brands')       return { view: 'brands',       params: new URLSearchParams(u.searchParams) };
   if (path === '/cart')         return { view: 'cart',         params: new URLSearchParams() };
   if (path === '/checkout')     return { view: 'checkout',     params: new URLSearchParams() };
   if (path === '/confirmation') return { view: 'confirmation', params: new URLSearchParams() };

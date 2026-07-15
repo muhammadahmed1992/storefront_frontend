@@ -2,21 +2,29 @@
  * services/products.service.js
  * Full CRUD + variants sub-resource for /api/products
  */
-import http from './http.js';
+import http, { fetchPaginated } from './http.js';
 
 const ProductsService = {
 
   // ── listing / search ────────────────────────────────────────────────────────
 
   /**
-   * GET /api/products
-   * @param {Object} filter — { search, categoryId, brandId, minPrice, maxPrice, isActive, page, pageSize }
+   * GET /api/products — returns { data, pagination }
+   * @param {Object} filter — { search, categoryId, brandId, minPrice, maxPrice, sort, order, page, limit, purchasable, status }
    */
   list(filter = {}) {
-    const params = { isActive: true, page: 1, pageSize: 24, ...filter };
-    // strip falsy keys so the query-string stays clean
-    Object.keys(params).forEach(k => (params[k] == null || params[k] === '') && delete params[k]);
-    return http.get('/api/products', { params });
+    const params = {
+      status: 'active',
+      page: 1,
+      limit: 24,
+      ...filter,
+    };
+    if (params.pageSize != null) {
+      params.limit = params.pageSize;
+      delete params.pageSize;
+    }
+    delete params.isActive;
+    return fetchPaginated('/api/products', params);
   },
 
   /**
