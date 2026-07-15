@@ -50,15 +50,25 @@ export const productsStore = createStore(
           set({ loading: true, error: null, productStatusFilter: filter }, false, 'loadProducts/start');
 
           try {
-            const response = await api.products.getAll({
-              pageSize: 500,
-              status: filter,
-            });
-            const products = normalizeList(response);
-            console.log('[ProductsStore] Loaded products:', products.length);
+            const allProducts = [];
+            let page = 1;
+            let totalPages = 1;
+
+            do {
+              const response = await api.products.getAll({
+                page,
+                limit: 100,
+                status: filter,
+              });
+              allProducts.push(...normalizeList(response));
+              totalPages = response.pagination?.totalPages ?? 1;
+              page += 1;
+            } while (page <= totalPages);
+
+            console.log('[ProductsStore] Loaded products:', allProducts.length);
 
             set({
-              products,
+              products: allProducts,
               loading: false,
               lastFetch: Date.now(),
             }, false, 'loadProducts/success');
