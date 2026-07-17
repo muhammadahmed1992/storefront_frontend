@@ -3,6 +3,15 @@
  */
 import { BASE_URL } from '../services/http.js';
 import { formatCurrency } from './currency.js';
+import { hasFeature, getTenantFeatures, FEATURES } from './features.js';
+
+function isStorefrontDiscountsAllowed() {
+  const tenantFeatures = getTenantFeatures();
+  if (tenantFeatures !== null) {
+    return tenantFeatures.includes(FEATURES.DISCOUNTS);
+  }
+  return hasFeature(FEATURES.DISCOUNTS);
+}
 
 export const DEFAULT_PAGE_SIZE = 12;
 export const PAGE_SIZE_OPTIONS = [12, 24, 48];
@@ -72,10 +81,20 @@ export function mapVariantPricing(variant, productFlags = {}) {
     };
   }
   const referencePrice = Number(variant.price ?? variant.sellingPrice ?? variant.selling_price ?? 0);
-  const finalPrice = Number(variant.finalPrice ?? referencePrice);
-  const discountPercent = Number(variant.discountPercent ?? variant.discount_percent ?? 0);
+  const discountsAllowed = isStorefrontDiscountsAllowed();
+  let finalPrice = Number(variant.finalPrice ?? referencePrice);
+  let discountPercent = Number(variant.discountPercent ?? variant.discount_percent ?? 0);
   const showMrp = productFlags.showMrp === true || productFlags.show_mrp === true;
-  const hasDiscount = Boolean(variant.discountEnabled ?? variant.discount_enabled) && finalPrice < referencePrice;
+
+  if (!discountsAllowed) {
+    finalPrice = referencePrice;
+    discountPercent = 0;
+  }
+
+  const hasDiscount =
+    discountsAllowed
+    && Boolean(variant.discountEnabled ?? variant.discount_enabled)
+    && finalPrice < referencePrice;
   return {
     referencePrice,
     finalPrice,

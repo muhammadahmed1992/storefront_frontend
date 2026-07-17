@@ -15,6 +15,7 @@ import { mountSaved }        from './views/saved-view.js';
 import { cartStore }         from './components/api.js';
 import { MEGA_CATEGORIES, hydrateMegaMenuFromApi } from './components/nav-catalog.js';
 import AuthService from './services/auth.service.js';
+import { loadTenantFeatures } from './utils/tenant-features.js';
 import {
   getAuthUser,
   canAccessAdmin,
@@ -427,7 +428,7 @@ async function restoreAuthSession() {
 /* ── Bootstrap: sync mega-menu from API, then paint header + router ── */
 (async function bootstrap() {
   await restoreAuthSession();
-  await hydrateMegaMenuFromApi();
+  await Promise.all([hydrateMegaMenuFromApi(), loadTenantFeatures()]);
   mountHeader();
   window.addEventListener('mega-menu:updated', () => {
     refreshHeader();
@@ -435,7 +436,10 @@ async function restoreAuthSession() {
   });
 
   window.addEventListener('cart:updated', updateCartBadge);
-  window.addEventListener('auth:changed', refreshHeader);
+  window.addEventListener('auth:changed', () => {
+    refreshHeader();
+    loadTenantFeatures();
+  });
 
   initSpaRouter();
 })();

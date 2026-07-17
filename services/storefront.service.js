@@ -8,6 +8,10 @@ const StorefrontService = {
     return http.get('/api/storefront/navigation');
   },
 
+  getFeatures() {
+    return http.get('/api/storefront/features');
+  },
+
   listCampaigns(params = {}) {
     return fetchPaginated('/api/storefront/campaigns', {
       page: 1,

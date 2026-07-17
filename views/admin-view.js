@@ -1229,9 +1229,6 @@ export async function mountAdmin(outlet) {
         const skuPreview = previewVariantSku(slug || "prd", v.attrs);
         const showDiscountField = hasFeature('discounts');
         
-        console.log('[DEBUG] variantCardHtml - hasFeature("discounts"):', showDiscountField);
-        console.log('[DEBUG] variantCardHtml - user:', getAuthUser());
-        
         return `
         <div class="variant-card" data-vidx="${idx}">
           <div class="variant-card-head">
@@ -1855,7 +1852,9 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
               ? Number(v.trade_price)
               : null,
           discountPercent:
-            v.discount_percent !== "" && v.discount_percent != null
+            hasFeature('discounts')
+            && v.discount_percent !== ""
+            && v.discount_percent != null
               ? Number(v.discount_percent)
               : null,
           stockQuantity: Number(v.stock_quantity || 0),

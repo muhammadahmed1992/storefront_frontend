@@ -11,35 +11,49 @@ export const FEATURES = {
   PROMOTIONS: 'promotions',
 };
 
+/** Tenant features loaded from GET /api/storefront/features (public storefront). */
+let cachedTenantFeatures = null;
+
 /**
- * Check if a feature is enabled for the current user's tenant
- * Super admins always have access to all features
+ * Store enabled feature slugs for the current tenant domain (storefront).
+ * @param {string[]|null} features
+ */
+export function setTenantFeatures(features) {
+  cachedTenantFeatures = Array.isArray(features) ? features : null;
+}
+
+/**
+ * @returns {string[]|null}
+ */
+export function getTenantFeatures() {
+  return cachedTenantFeatures;
+}
+
+/**
+ * Resolve enabled features: storefront cache, then JWT for logged-in users.
+ * @returns {string[]}
+ */
+function resolveEnabledFeatures() {
+  const user = getAuthUser();
+
+  if (user?.isPlatformAdmin) {
+    return Object.values(FEATURES);
+  }
+
+  if (cachedTenantFeatures !== null) {
+    return cachedTenantFeatures;
+  }
+
+  return user?.enabledFeatures || [];
+}
+
+/**
+ * Check if a feature is enabled for the current tenant
  * @param {string} featureSlug - Feature slug from FEATURES constant
  * @returns {boolean}
  */
 export function hasFeature(featureSlug) {
-  const user = getAuthUser();
-  
-  console.log(`[DEBUG] hasFeature("${featureSlug}") - user:`, user);
-  
-  if (!user) {
-    console.log(`[DEBUG] hasFeature("${featureSlug}") - NO USER - returning false`);
-    return false;
-  }
-
-  // Super admins have access to all features
-  if (user.isPlatformAdmin) {
-    console.log(`[DEBUG] hasFeature("${featureSlug}") - SUPER ADMIN - returning true`);
-    return true;
-  }
-
-  // Check enabled features array
-  const enabledFeatures = user.enabledFeatures || [];
-  const result = enabledFeatures.includes(featureSlug);
-  
-  console.log(`[DEBUG] hasFeature("${featureSlug}") - enabledFeatures:`, enabledFeatures, '- result:', result);
-  
-  return result;
+  return resolveEnabledFeatures().includes(featureSlug);
 }
 
 /**
@@ -61,17 +75,9 @@ export function hasAllFeatures(featureSlugs) {
 }
 
 /**
- * Get all enabled features for the current user
+ * Get all enabled features for the current tenant
  * @returns {string[]}
  */
 export function getEnabledFeatures() {
-  const user = getAuthUser();
-  if (!user) return [];
-  
-  // Super admins get all features
-  if (user.isPlatformAdmin) {
-    return Object.values(FEATURES);
-  }
-
-  return user.enabledFeatures || [];
+  return resolveEnabledFeatures();
 }
