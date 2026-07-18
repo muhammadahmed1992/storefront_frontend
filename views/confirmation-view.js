@@ -1,4 +1,5 @@
 import { formatCurrency } from '../utils/currency.js';
+import { renderCheckoutTotalsHtml, previewTotal } from '../utils/checkout-totals.js';
 
 export async function mountConfirmation(outlet) {
   document.title = 'Order Confirmed — StoreFront';
@@ -7,15 +8,15 @@ export async function mountConfirmation(outlet) {
   try { order = JSON.parse(localStorage.getItem('StoreFront_last_order')); } catch {}
 
   const orderId = order?.orderId || 'ORD-UNKNOWN';
-  const name    = order?.customerName || 'Customer';
-  const total   = order?.totalAmount ? formatCurrency(Number(order.totalAmount)) : '';
+  const name = order?.customerName || 'Customer';
+  const preview = order?.pricing || null;
+  const total = preview ? formatCurrency(previewTotal(preview)) : (order?.totalAmount ? formatCurrency(Number(order.totalAmount)) : '');
 
   outlet.innerHTML = `
 <section class="py-10">
   <div class="container">
     <div class="card p-8 max-w-200" style="max-width:700px;margin:0 auto;text-align:center;">
 
-      <!-- Success icon -->
       <div style="width:80px;height:80px;background:var(--green-100,#d1fae5);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 1.5rem;">
         <svg width="40" height="40" viewBox="0 0 24 24" fill="none">
           <path d="M20 6L9 17l-5-5" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -32,15 +33,16 @@ export async function mountConfirmation(outlet) {
           <span class="text-secondary">Order ID</span>
           <strong class="text-primary">${orderId}</strong>
         </div>
+        ${preview ? `
+        <ul class="text-secondary mb-3" style="list-style:none;padding:0;">
+          ${renderCheckoutTotalsHtml(preview)}
+        </ul>
+        <hr>
+        ` : ''}
         ${total ? `
         <div class="d-flex justify-content-between mb-3">
           <span class="text-secondary">Total paid</span>
           <strong>${total}</strong>
-        </div>` : ''}
-        ${order?.deliveryType ? `
-        <div class="d-flex justify-content-between mb-3">
-          <span class="text-secondary">Delivery</span>
-          <span>${order.deliveryType === 'express' ? 'Express (1-2 days)' : order.deliveryType === 'pickup' ? 'Self pick-up' : 'Standard (5-7 days)'}</span>
         </div>` : ''}
         ${order?.paymentMethod ? `
         <div class="d-flex justify-content-between mb-3">

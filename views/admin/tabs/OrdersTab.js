@@ -29,10 +29,8 @@ export function renderOrders(el, stores, showToast) {
     
     return orders.filter((o) => {
       const statusId = Number(o.status_id || o.statusId || 1);
-      const sLabel =
-        ORDER_STATUSES.find((s) => s.id === statusId)?.label.toLowerCase() ||
-        "";
-      const matchStatus = filterStatus === "all" || sLabel === filterStatus;
+      const statusMeta = ORDER_STATUSES.find((s) => s.id === statusId);
+      const matchStatus = filterStatus === 'all' || statusMeta?.value === filterStatus;
       const q = search.toLowerCase();
       const matchSearch =
         !q ||
@@ -61,7 +59,7 @@ export function renderOrders(el, stores, showToast) {
   </div>
   <div style="padding:10px 14px;border-bottom:1px solid #e6e8ec;">
     <div class="tab-bar" id="orderTabBar">
-      ${["all", "pending", "confirmed", "shipped", "delivered", "rejected"]
+      ${['all', 'pending', 'processing', 'delivered', 'cancelled']
         .map(
           (s) =>
             `<button class="tab-pill${filterStatus === s ? " active" : ""}" data-status="${s}">${s.charAt(0).toUpperCase() + s.slice(1)}</button>`,

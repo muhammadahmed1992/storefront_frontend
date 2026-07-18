@@ -14,6 +14,11 @@ const OrdersService = {
     return http.post('/api/orders', payload);
   },
 
+  /** POST /api/orders/preview — server-calculated checkout totals */
+  preview(payload) {
+    return http.post('/api/orders/preview', payload);
+  },
+
   /** GET /api/orders/:id */
   get(id) {
     return http.get(`/api/orders/${id}`);

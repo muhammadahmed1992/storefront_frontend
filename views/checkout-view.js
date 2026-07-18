@@ -1,15 +1,12 @@
 import { cartStore, api } from '../components/api.js';
 import { navigate } from '../components/spa-router.js';
 import { formatCurrency } from '../utils/currency.js';
+import { renderCheckoutTotalsHtml, previewTotal } from '../utils/checkout-totals.js';
 
 export async function mountCheckout(outlet) {
   document.title = 'Checkout — StoreFront';
 
   const items = cartStore.items;
-  const subtotal = cartStore.subtotal;
-  const discount = cartStore.discount;
-  const total = cartStore.total;
-
   if (items.length === 0) {
     outlet.innerHTML = `
 <div class="container py-10 text-center">
@@ -20,6 +17,15 @@ export async function mountCheckout(outlet) {
 </div>`;
     return;
   }
+
+  try {
+    await cartStore.refreshPricingPreview();
+  } catch (err) {
+    console.error('[checkout] pricing preview failed:', err);
+  }
+
+  const preview = cartStore.pricingPreview;
+  const total = previewTotal(preview);
 
   outlet.innerHTML = `
 <section class="overflow-hidden">
@@ -111,8 +117,7 @@ export async function mountCheckout(outlet) {
           }).join('')}
           <hr class="my-6">
           <ul class="text-secondary">
-            <li class="d-flex justify-content-between mb-2"><label>Subtotal:</label><var>${formatCurrency(subtotal)}</var></li>
-            ${discount > 0 ? `<li class="d-flex justify-content-between mb-2 text-green"><label>Promo (${cartStore.promo?.code}):</label><var>-${formatCurrency(discount)}</var></li>` : ''}
+            ${renderCheckoutTotalsHtml(preview)}
           </ul>
           <hr>
           <dl class="d-flex justify-content-between">
@@ -159,11 +164,13 @@ export async function mountCheckout(outlet) {
 
     try {
       const created = await api.orders.create(orderPayload);
+      const confirmedTotal = Number(created.totalAmount ?? created.total_amount ?? total);
       localStorage.setItem('StoreFront_last_order', JSON.stringify({
         orderId: created.orderNumber || created.order_number,
         id: created.id,
         customerName: orderPayload.customerName,
-        totalAmount: created.totalAmount ?? created.total_amount ?? total,
+        totalAmount: confirmedTotal,
+        pricing: cartStore.pricingPreview,
         paymentMethod: 'cod',
         address: `${addressLine}, ${city}, ${country}`,
         createdAt: created.createdAt || created.created_at || new Date().toISOString(),

@@ -250,15 +250,15 @@ function renderHeader() {
       <!-- Action icons -->
       <div class="d-flex align-items-center gap-2" style="flex-shrink:0;">
 
-        <!-- Orders -->
+        <!-- Admin (tenant / platform admins only) -->
+        ${canAccessAdmin(user) ? `
         <a href="/admin" class="hdr-action-item btn btn-default btn-icon" data-spa
-          style="border-radius:50%;width:40px;height:40px;" title="My orders">
+          style="border-radius:50%;width:40px;height:40px;" title="Admin dashboard">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none">
-            <path d="M20.198 3H3.802C3.05 3 2.68 3 2.42 3.18C2.29 3.27 2.18 3.38 2.11 3.52C1.95 3.79 1.99 4.16 2.06 4.9C2.19 6.13 2.25 6.74 2.58 7.18C2.74 7.4 2.95 7.59 3.18 7.72C3.66 8 4.29 8 5.54 8H18.46C19.71 8 20.34 8 20.82 7.72C21.05 7.59 21.26 7.4 21.42 7.18C21.75 6.74 21.81 6.13 21.94 4.9C22.01 4.16 22.05 3.79 21.89 3.52C21.82 3.38 21.71 3.27 21.58 3.18C21.32 3 20.95 3 20.2 3Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M3 8L3 13.04C3 16.79 3 18.67 4.17 19.83C5.34 21 7.23 21 11 21H13C16.77 21 18.66 21 19.83 19.83C21 18.67 21 16.79 21 13.04V8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M10 11H14" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M12 2L2 7l10 5 10-5-10-5z" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M2 17l10 5 10-5M2 12l10 5 10-5" stroke-width="1.5" stroke-linejoin="round"/>
           </svg>
-        </a>
+        </a>` : ''}
 
         <!-- Saved / Wishlist -->
         <a href="/saved" class="hdr-action-item btn btn-default btn-icon" data-spa

@@ -1,6 +1,8 @@
 import { cartStore } from '../components/api.js';
 import { navigate } from '../components/spa-router.js';
 import { formatCurrency } from '../utils/currency.js';
+import { renderCheckoutTotalsHtml, previewTotal } from '../utils/checkout-totals.js';
+import { mapVariantPricing, pricingHtml } from '../utils/storefront-catalog.js';
 
 export async function mountCart(outlet) {
   document.title = 'Your Cart — StoreFront';
@@ -8,8 +10,11 @@ export async function mountCart(outlet) {
   function renderPromoMessage() {
     const el = outlet.querySelector('#promoMessage');
     if (!el) return;
-    if (cartStore.promo?.code) {
-      el.innerHTML = `<span class="text-green">Promo <strong>${cartStore.promo.code}</strong> applied (${formatCurrency(cartStore.discount)} off)</span>`;
+    const preview = cartStore.pricingPreview;
+    if (preview?.discountSource === 'campaign' && preview.campaignDiscount > 0) {
+      el.innerHTML = `<span class="text-green">Campaign <strong>${preview.appliedCampaignTitle || 'discount'}</strong> applied (${formatCurrency(preview.campaignDiscount)} off)</span>`;
+    } else if (preview?.discountSource === 'promo' && preview.appliedPromoCode) {
+      el.innerHTML = `<span class="text-green">Promo <strong>${preview.appliedPromoCode}</strong> applied (${formatCurrency(preview.promoDiscount)} off)</span>`;
     } else if (el.dataset.error) {
       el.innerHTML = `<span class="text-red">${el.dataset.error}</span>`;
     } else {
@@ -17,12 +22,19 @@ export async function mountCart(outlet) {
     }
   }
 
-  function render() {
+  async function render() {
+    if (cartStore.items.length) {
+      try {
+        await cartStore.refreshPricingPreview();
+      } catch (err) {
+        console.error('[cart] pricing preview failed:', err);
+      }
+    }
+
     const items = cartStore.items;
     const count = cartStore.count;
-    const subtotal = cartStore.subtotal;
-    const discount = cartStore.discount;
-    const total = cartStore.total;
+    const preview = cartStore.pricingPreview;
+    const total = previewTotal(preview);
 
     outlet.innerHTML = `
 <section class="py-8">
@@ -50,6 +62,10 @@ export async function mountCart(outlet) {
             const img = item.image || 'uikit-images/product-basic/1.png';
             const itemTotal = item.price * item.quantity;
             const maxQty = Math.max(1, item.stockQuantity ?? 10);
+            const linePricing = mapVariantPricing(
+              { price: item.referencePrice ?? item.price, finalPrice: item.price, discountPercent: item.discountPercent },
+              { showMrp: item.showMrp },
+            );
             return `
           <article class="d-flex max-sm:flex-wrap gap-2 mb-5 pb-5 border-bottom">
             <div class="mr-2 flex-shrink-0 w-25 h-25 bg-neutral-200 rounded overflow-hidden">
@@ -57,7 +73,7 @@ export async function mountCart(outlet) {
             </div>
             <div class="flex flex-grow py-1">
               <h5 class="mb-1 font-medium text-lg">${item.name}</h5>
-              <p class="text-secondary" style="font-size:13px;">Unit price: ${formatCurrency(item.price, item.currency)}</p>
+              <p class="text-secondary" style="font-size:13px;">Unit: ${pricingHtml(linePricing, item.currency || 'PKR')}</p>
             </div>
             <div class="py-1 max-sm:w-full max-sm:d-flex max-sm:align-items-center">
               <p class="sm:mb-4 sm:text-right max-sm:mr-10 max-sm:flex-grow">
@@ -86,8 +102,7 @@ export async function mountCart(outlet) {
           </form>
           <div id="promoMessage" class="mb-4" style="font-size:13px;"></div>
           <ul>
-            <li class="d-flex justify-content-between mb-2"><label>${count} items:</label><var>${formatCurrency(subtotal)}</var></li>
-            ${discount > 0 ? `<li class="d-flex justify-content-between mb-2 text-green"><label>Promo discount:</label><var>-${formatCurrency(discount)}</var></li>` : ''}
+            ${renderCheckoutTotalsHtml(preview)}
           </ul>
           <hr>
           <dl class="d-flex justify-content-between">
@@ -109,21 +124,21 @@ export async function mountCart(outlet) {
     renderPromoMessage();
 
     outlet.querySelectorAll('.qty-select').forEach((sel) => {
-      sel.addEventListener('change', () => {
+      sel.addEventListener('change', async () => {
         cartStore.updateQty(sel.dataset.id, parseInt(sel.value, 10));
-        render();
+        await render();
       });
     });
     outlet.querySelectorAll('.remove-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         cartStore.remove(btn.dataset.id);
-        render();
+        await render();
       });
     });
-    outlet.querySelector('#clearCartBtn')?.addEventListener('click', () => {
+    outlet.querySelector('#clearCartBtn')?.addEventListener('click', async () => {
       if (confirm('Remove all items from cart?')) {
         cartStore.clear();
-        render();
+        await render();
       }
     });
     outlet.querySelector('.checkout-btn')?.addEventListener('click', () => navigate('checkout'));
@@ -134,23 +149,24 @@ export async function mountCart(outlet) {
       if (!code) {
         cartStore.clearPromo();
         msg.dataset.error = '';
-        render();
+        await render();
         return;
       }
       try {
         await cartStore.applyPromo(code);
         msg.dataset.error = '';
-        render();
+        await render();
         window.dispatchEvent(new CustomEvent('toast:show', {
-          detail: { message: `Promo ${cartStore.promo.code} applied`, type: 'success' },
+          detail: { message: 'Discount updated', type: 'success' },
         }));
       } catch (err) {
         cartStore.clearPromo();
         msg.dataset.error = err.message || 'Invalid promo code';
+        await render();
         renderPromoMessage();
       }
     });
   }
 
-  render();
+  await render();
 }

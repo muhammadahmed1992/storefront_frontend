@@ -60,14 +60,26 @@ export function mapSortToApi(sortKey) {
   }
 }
 
+export function variantStock(variant) {
+  return Number(variant?.stockQuantity ?? variant?.stock_quantity ?? 0);
+}
+
+export function isPurchasableVariant(variant) {
+  return variant?.isActive !== false && variantStock(variant) > 0;
+}
+
+/** Default variant for display: single active, else first in-stock active, else first active. */
+export function pickDefaultVariant(variants = []) {
+  const active = (Array.isArray(variants) ? variants : []).filter((v) => v.isActive !== false);
+  if (active.length === 1) return active[0];
+  const inStock = active.filter((v) => variantStock(v) > 0);
+  if (inStock.length) return inStock[0];
+  return active[0] || null;
+}
+
+/** @deprecated Use pickDefaultVariant */
 export function pickCheapestVariant(variants = []) {
-  const list = (Array.isArray(variants) ? variants : []).filter((v) => v.isActive !== false);
-  if (!list.length) return null;
-  return list.reduce((best, cur) => {
-    const curPrice = Number(cur.finalPrice ?? cur.price ?? cur.sellingPrice ?? Infinity);
-    const bestPrice = Number(best.finalPrice ?? best.price ?? best.sellingPrice ?? Infinity);
-    return curPrice < bestPrice ? cur : best;
-  }, list[0]);
+  return pickDefaultVariant(variants);
 }
 
 export function mapVariantPricing(variant, productFlags = {}) {
@@ -105,7 +117,7 @@ export function mapVariantPricing(variant, productFlags = {}) {
 }
 
 export function mapListProduct(p) {
-  const variant = pickCheapestVariant(p.variants);
+  const variant = pickDefaultVariant(p.variants);
   const pricing = mapVariantPricing(variant, p);
   const categorySlug = slugify(p.categoryName || p.category_name || '');
   return {

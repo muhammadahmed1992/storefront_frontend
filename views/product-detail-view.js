@@ -8,6 +8,9 @@ import {
   slugify,
   mapVariantPricing,
   pricingHtml,
+  pickDefaultVariant,
+  isPurchasableVariant,
+  variantStock,
 } from '../utils/storefront-catalog.js';
 import { formatCurrency } from '../utils/currency.js';
 
@@ -24,7 +27,7 @@ function relatedCardHtml(p) {
       <p class="mb-1" style="height:40px;overflow:hidden;font-size:13px;">
         <a href="${href}" class="text-initial hover:text-primary text-decoration-none" data-spa>${p.name}</a>
       </p>
-      <p class="mb-2"><strong class="text-lg text-primary">$${Number(p.price || 0).toFixed(2)}</strong></p>
+      <p class="mb-2">${pricingHtml(mapVariantPricing(p.variant, p), 'PKR')}</p>
       <button class="btn btn-neutral w-full add-related-btn"
         data-id="${p.id}" data-name="${String(p.name).replace(/"/g, '&quot;')}"
         data-price="${p.price}" data-img="${img}"
@@ -55,14 +58,18 @@ async function resolveProduct(params) {
   throw new Error('Product not found');
 }
 
+function activeVariants(product) {
+  return (product.variants || []).filter((v) => v.isActive !== false);
+}
+
 function pickVariant(product, skuParam) {
-  const variants = Array.isArray(product.variants) ? product.variants : [];
+  const variants = activeVariants(product);
   if (!variants.length) return null;
   if (skuParam) {
     const bySku = variants.find((v) => String(v.sku || '').toLowerCase() === skuParam.toLowerCase());
     if (bySku) return bySku;
   }
-  return variants.find((v) => v.isActive !== false) || variants[0];
+  return pickDefaultVariant(variants);
 }
 
 function variantLabel(v) {
@@ -114,19 +121,27 @@ export async function mountProduct(outlet, params) {
   const catHref = catSlug ? `/${encodeURIComponent(catSlug)}` : '/products';
 
   let selectedVariant = pickVariant(product, skuParam);
-  const images = (product.images || []).slice().sort((a, b) => {
+  let galleryUrls = [];
+  const productImages = (product.images || []).slice().sort((a, b) => {
     if (a.isPrimary && !b.isPrimary) return -1;
     if (!a.isPrimary && b.isPrimary) return 1;
     return (a.displayOrder ?? 0) - (b.displayOrder ?? 0);
   });
-  const imageUrls = images.length
-    ? images.map((img) => previewUrl(img.imageUrl || img.image_url))
-    : [previewUrl(product.primaryImageUrl || product.primary_image_url) || 'uikit-images/product-basic/1.png'];
+
+  function resolveGalleryUrls() {
+    const urls = productImages.length
+      ? productImages.map((img) => previewUrl(img.imageUrl || img.image_url))
+      : [previewUrl(product.primaryImageUrl || product.primary_image_url) || 'uikit-images/product-basic/1.png'];
+    return urls.filter(Boolean);
+  }
+
+  galleryUrls = resolveGalleryUrls();
 
   function updateVariantUI() {
+    if (!selectedVariant) return;
     const pricing = mapVariantPricing(selectedVariant, product);
-    const stock = selectedVariant?.stockQuantity ?? selectedVariant?.stock_quantity ?? 0;
-    const purchasable = product.isPurchasable !== false && selectedVariant?.isActive !== false && stock > 0;
+    const stock = variantStock(selectedVariant);
+    const purchasable = product.isPurchasable !== false && isPurchasableVariant(selectedVariant);
     const displayTitle = selectedVariant?.displayName || product.name;
 
     document.title = `${displayTitle} — StoreFront`;
@@ -138,6 +153,8 @@ export async function mountProduct(outlet, params) {
     const titleEl = outlet.querySelector('#productTitle');
     const addBtn = outlet.querySelector('#addToCartBtn');
     const buyBtn = outlet.querySelector('#buyNowBtn');
+    const mainImgEl = outlet.querySelector('#mainImg');
+    const variantSelect = outlet.querySelector('#variantSelect');
 
     if (titleEl) titleEl.textContent = displayTitle;
     if (priceEl) priceEl.innerHTML = pricingHtml(pricing, 'PKR', { size: 'lg' });
@@ -153,12 +170,19 @@ export async function mountProduct(outlet, params) {
     }
     if (addBtn) addBtn.disabled = !purchasable;
     if (buyBtn) buyBtn.disabled = !purchasable;
+    if (variantSelect && selectedVariant?.id) {
+      variantSelect.value = String(selectedVariant.id);
+    }
+    if (mainImgEl && galleryUrls[0]) {
+      mainImgEl.src = galleryUrls[0];
+      mainImgEl.alt = displayTitle;
+    }
   }
 
-  const mainImg = imageUrls[0];
+  const mainImg = galleryUrls[0];
   const initialPricing = mapVariantPricing(selectedVariant, product);
-  const initialStock = selectedVariant?.stockQuantity ?? selectedVariant?.stock_quantity ?? 0;
-  const initialPurchasable = product.isPurchasable !== false && selectedVariant?.isActive !== false && initialStock > 0;
+  const initialStock = variantStock(selectedVariant);
+  const initialPurchasable = product.isPurchasable !== false && isPurchasableVariant(selectedVariant);
   const displayTitle = selectedVariant?.displayName || product.name;
 
   document.title = `${displayTitle} — StoreFront`;
@@ -172,9 +196,9 @@ export async function mountProduct(outlet, params) {
       <a href="${mainImg}" class="d-block bg-neutral-200 rounded" style="height:450px;">
         <img src="${mainImg}" alt="${displayTitle}" class="w-full h-full rounded" style="object-fit:contain;" id="mainImg">
       </a>
-      ${imageUrls.length > 1 ? `
+      ${galleryUrls.length > 1 ? `
       <div class="my-3 gap-1 overflow-auto whitespace-nowrap scrollbar-thin text-center">
-        ${imageUrls.map((src, i) => `
+        ${galleryUrls.map((src, i) => `
         <a href="#" class="item-thumb hover:opacity-80 thumb-btn" data-src="${src}">
           <img class="rounded" height="70" src="${src}" alt="Thumb ${i + 1}" style="object-fit:contain;">
         </a>`).join('')}
@@ -195,11 +219,11 @@ export async function mountProduct(outlet, params) {
 
       ${product.description ? `<p class="my-4 text-secondary">${product.description}</p>` : ''}
 
-      ${(product.variants || []).length > 1 ? `
+      ${activeVariants(product).length > 1 ? `
       <div class="mb-4">
-        <p class="form-label font-semibold mb-2">Variant</p>
-        <select class="form-select" id="variantSelect">
-          ${product.variants.map((v) => `<option value="${v.id}" ${v.id === selectedVariant?.id ? 'selected' : ''}>${variantLabel(v)} — $${Number(v.price ?? 0).toFixed(2)}</option>`).join('')}
+        <p class="form-label font-semibold mb-2">Variant <span class="text-danger">*</span></p>
+        <select class="form-select" id="variantSelect" required>
+          ${activeVariants(product).map((v) => `<option value="${v.id}" ${v.id === selectedVariant?.id ? 'selected' : ''}>${variantLabel(v)} — ${formatCurrency(Number(mapVariantPricing(v, product).finalPrice))}</option>`).join('')}
         </select>
       </div>` : ''}
 
@@ -297,11 +321,12 @@ export async function mountProduct(outlet, params) {
   });
 
   function doAddToCart() {
-    const stock = selectedVariant?.stockQuantity ?? selectedVariant?.stock_quantity ?? 0;
-    const purchasable = product.isPurchasable !== false && selectedVariant?.isActive !== false && stock > 0;
+    if (!selectedVariant) return;
+    const stock = variantStock(selectedVariant);
+    const purchasable = product.isPurchasable !== false && isPurchasableVariant(selectedVariant);
     if (!purchasable) return;
     const qty = parseInt(qtyInput?.value || '1', 10) || 1;
-    const lineName = selectedVariant?.displayName || product.name;
+    const lineName = selectedVariant.displayName || product.name;
     const pricing = mapVariantPricing(selectedVariant, product);
     cartStore.add(
       {
@@ -312,6 +337,7 @@ export async function mountProduct(outlet, params) {
         referencePrice: pricing.referencePrice,
         primaryImageUrl: mainImg,
         stockQuantity: stock,
+        showMrp: product.showMrp ?? product.show_mrp,
       },
       qty,
       selectedVariant,

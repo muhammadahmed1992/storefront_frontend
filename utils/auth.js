@@ -52,7 +52,8 @@ export function isTenantAdmin(user = getAuthUser()) {
 }
 
 export function canAccessAdmin(user = getAuthUser()) {
-  return isTenantAdmin(user);
+  if (!user) return false;
+  return user.role === ROLES.TENANT_ADMIN || isSuperAdmin(user);
 }
 
 export function isSuperAdmin(user = getAuthUser()) {

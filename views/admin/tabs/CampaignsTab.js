@@ -327,6 +327,34 @@ async function openCampaignForm(el, campaign, stores, showToast) {
 
       <div class="form-grid">
         <div class="form-group">
+          <label>Discount Type <span style="color:#dc2626;">*</span></label>
+          <select name="discount_type" required>
+            <option value="percent" ${(campaign?.discountType || 'percent') === 'percent' ? 'selected' : ''}>Percentage</option>
+            <option value="fixed_amount" ${campaign?.discountType === 'fixed_amount' ? 'selected' : ''}>Fixed Amount</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Discount Value <span style="color:#dc2626;">*</span></label>
+          <input type="number" name="discount_value" min="0.01" step="0.01" required
+            value="${esc(String(campaign?.discountValue ?? ''))}" placeholder="e.g. 10 or 500">
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Minimum Order Amount</label>
+          <input type="number" name="min_order_amount" min="0" step="0.01"
+            value="${esc(String(campaign?.minOrderAmount ?? 0))}" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>Maximum Discount Cap</label>
+          <input type="number" name="max_discount_amount" min="0" step="0.01"
+            value="${campaign?.maxDiscountAmount != null ? esc(String(campaign.maxDiscountAmount)) : ''}" placeholder="Optional">
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
           <label>Start Date</label>
           <input type="datetime-local" name="start_date" value="${campaign?.validFrom ? new Date(campaign.validFrom).toISOString().slice(0, 16) : ''}">
         </div>
@@ -442,10 +470,12 @@ async function openCampaignForm(el, campaign, stores, showToast) {
     const data = {
       title: formData.get('name'),
       description: formData.get('description') || null,
-      discountType: 'percent',
-      discountValue: 0,
-      minOrderAmount: 0,
-      maxDiscountAmount: null,
+      discountType: formData.get('discount_type') || 'percent',
+      discountValue: Number(formData.get('discount_value')),
+      minOrderAmount: Number(formData.get('min_order_amount') || 0),
+      maxDiscountAmount: formData.get('max_discount_amount')
+        ? Number(formData.get('max_discount_amount'))
+        : null,
       validFrom: formData.get('start_date') ? new Date(formData.get('start_date')) : new Date(),
       validUntil: formData.get('end_date')
         ? new Date(formData.get('end_date'))

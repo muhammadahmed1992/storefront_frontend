@@ -223,15 +223,27 @@ export function validateVariantAttributesBeforeSave(variantRows, attrTypes, toas
 /* ─── Order utilities ──────────────────────────────────────────── */
 
 export const ORDER_STATUSES = [
-  { value: "pending", label: "Pending", color: "orange" },
-  { value: "confirmed", label: "Confirmed", color: "blue" },
-  { value: "shipped", label: "Shipped", color: "blue" },
-  { value: "delivered", label: "Delivered", color: "green" },
-  { value: "cancelled", label: "Cancelled", color: "red" },
+  { id: 1, value: 'pending', label: 'Pending', color: 'orange' },
+  { id: 2, value: 'processing', label: 'Processing', color: 'blue' },
+  { id: 4, value: 'delivered', label: 'Completed', color: 'green' },
+  { id: 5, value: 'cancelled', label: 'Cancelled', color: 'red' },
 ];
 
-export function statusBadge(status) {
-  const s = ORDER_STATUSES.find((x) => x.value === status) || ORDER_STATUSES[0];
+export function statusBadge(statusOrId, statusName) {
+  let s;
+  const numericId = Number(statusOrId);
+  if (Number.isInteger(numericId) && numericId > 0) {
+    s = ORDER_STATUSES.find((x) => x.id === numericId);
+  }
+  if (!s && statusName) {
+    s = ORDER_STATUSES.find(
+      (x) => x.value === String(statusName).toLowerCase() || x.label.toLowerCase() === String(statusName).toLowerCase(),
+    );
+  }
+  if (!s && typeof statusOrId === 'string') {
+    s = ORDER_STATUSES.find((x) => x.value === statusOrId.toLowerCase());
+  }
+  s = s || ORDER_STATUSES[0];
   return `<span class="badge badge-${s.color}">${esc(s.label)}</span>`;
 }
 

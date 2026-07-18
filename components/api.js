@@ -65,6 +65,7 @@ const brands = {
 
 const orders = {
   create:       (d)          => OrdersService.create(d),
+  preview:      (d)          => OrdersService.preview(d),
   get:          (id)         => OrdersService.get(id),
   list:         (p)          => OrdersService.list(p),
   byUser:       (uid)        => OrdersService.byUser(uid),
@@ -147,9 +148,71 @@ function savePromo(promo) {
   window.dispatchEvent(new CustomEvent('cart:updated', { detail: { promo } }));
 }
 
+function buildPreviewPayload(items, promoCode) {
+  return {
+    items: items.map((i) => ({
+      productId: i.id,
+      variantId: i.variantId || undefined,
+      quantity: i.quantity,
+    })),
+    promoCode: promoCode || undefined,
+  };
+}
+
+function syncCartPricesFromPreview(items, preview) {
+  if (!preview?.lineItems?.length) return;
+  for (const line of preview.lineItems) {
+    const cartItem = items.find(
+      (i) =>
+        Number(i.id) === Number(line.productId)
+        && Number(i.variantId || 0) === Number(line.variantId || 0),
+    );
+    if (cartItem) {
+      cartItem.price = Number(line.unitPrice);
+      cartItem.referencePrice = Number(line.referencePrice);
+    }
+  }
+}
+
 export const cartStore = {
   items: loadCart(),
   promo: loadPromo(),
+  pricingPreview: null,
+  pricingPreviewLoading: false,
+
+  async refreshPricingPreview(promoCode) {
+    if (!this.items.length) {
+      this.pricingPreview = null;
+      return null;
+    }
+
+    this.pricingPreviewLoading = true;
+    try {
+      const code = promoCode !== undefined ? promoCode : this.promo?.code;
+      const preview = await OrdersService.preview(buildPreviewPayload(this.items, code));
+      this.pricingPreview = preview;
+      syncCartPricesFromPreview(this.items, preview);
+      saveCart(this.items);
+
+      if (preview.discountSource === 'promo' && preview.appliedPromoCode) {
+        this.promo = {
+          code: preview.appliedPromoCode,
+          discountAmount: preview.promoDiscount,
+          subtotal: preview.subtotal,
+          totalAfterDiscount: preview.total,
+        };
+        savePromo(this.promo);
+      } else if (code && preview.discountSource !== 'promo') {
+        this.promo = null;
+        savePromo(null);
+      }
+
+      window.dispatchEvent(new CustomEvent('cart:pricing-updated', { detail: { preview } }));
+      return preview;
+    } finally {
+      this.pricingPreviewLoading = false;
+    }
+  },
 
   add(product, quantity = 1, variant = null) {
     const itemId = variant ? `${product.id}-v${variant.id}` : String(product.id);
@@ -189,11 +252,13 @@ export const cartStore = {
       });
     }
     saveCart(this.items);
+    this.refreshPricingPreview().catch(() => {});
   },
 
   remove(itemId) {
     this.items = this.items.filter((i) => i.itemId !== String(itemId) && String(i.id) !== String(itemId));
     saveCart(this.items);
+    this.refreshPricingPreview().catch(() => {});
   },
 
   updateQty(itemId, quantity) {
@@ -203,42 +268,44 @@ export const cartStore = {
     const stock = item.stockQuantity ?? 99;
     item.quantity = Math.min(quantity, stock);
     saveCart(this.items);
+    this.refreshPricingPreview().catch(() => {});
   },
 
   async applyPromo(code) {
-    const subtotal = this.subtotal;
-    const result = await StorefrontService.validatePromo(code, subtotal);
-    this.promo = {
-      code: result.code,
-      discountType: result.discountType,
-      discountValue: result.discountValue,
-      discountAmount: Number(result.discountAmount || 0),
-      subtotal: Number(result.subtotal || subtotal),
-      totalAfterDiscount: Number(result.totalAfterDiscount || subtotal),
-    };
-    savePromo(this.promo);
-    return this.promo;
+    try {
+      const preview = await this.refreshPricingPreview(code);
+      return preview;
+    } catch (err) {
+      this.promo = null;
+      savePromo(null);
+      throw err;
+    }
   },
 
   clearPromo() {
     this.promo = null;
     savePromo(null);
+    this.refreshPricingPreview().catch(() => {});
   },
 
   clear() {
     this.items = [];
     this.promo = null;
+    this.pricingPreview = null;
     saveCart(this.items);
     savePromo(null);
   },
 
   get count() { return this.items.reduce((s, i) => s + i.quantity, 0); },
-  get subtotal() { return this.items.reduce((s, i) => s + i.price * i.quantity, 0); },
-  get discount() { return Number(this.promo?.discountAmount || 0); },
-  get total() {
-    const afterPromo = Math.max(0, this.subtotal - this.discount);
-    return afterPromo;
+  get subtotal() { return Number(this.pricingPreview?.subtotal ?? 0); },
+  get campaignDiscount() { return Number(this.pricingPreview?.campaignDiscount ?? 0); },
+  get discount() {
+    const preview = this.pricingPreview;
+    if (!preview) return 0;
+    return Number(preview.promoDiscount || preview.campaignDiscount || 0);
   },
+  get shipping() { return Number(this.pricingPreview?.shipping ?? 0); },
+  get total() { return Number(this.pricingPreview?.total ?? 0); },
   get isEmpty() { return this.items.length === 0; },
 };
 
