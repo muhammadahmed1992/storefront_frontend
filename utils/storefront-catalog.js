@@ -6,7 +6,7 @@ import { formatCurrency } from './currency.js';
 import { hasFeature, getTenantFeatures, FEATURES } from './features.js';
 import { Routes } from './routing/routes.js';
 import { appendQuery } from './routing/query-builder.js';
-import { compositeToApiSort } from './routing/sort-mapper.js';
+import { compositeToCanonical } from './routing/sort-mapper.js';
 
 function isStorefrontDiscountsAllowed() {
   const tenantFeatures = getTenantFeatures();
@@ -50,7 +50,7 @@ export function resolveBySlug(records, slug) {
 }
 
 export function mapSortToApi(sortKey) {
-  return compositeToApiSort(sortKey);
+  return compositeToCanonical(sortKey);
 }
 
 export function variantStock(variant) {

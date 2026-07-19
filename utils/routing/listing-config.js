@@ -21,7 +21,7 @@ export const PAGE_RESET_FIELDS = Object.freeze([
   'pageSize',
 ]);
 
-/** Canonical query parameter order (must match Part 5 spec). */
+/** Canonical query parameter order. */
 export const LISTING_QUERY_ORDER = Object.freeze([
   'search',
   'sortBy',
@@ -41,20 +41,7 @@ export function isProductListingPath(pathname) {
   if (path === '/products') return true;
   if (path.startsWith('/categories/') && path !== '/categories') return true;
   if (path.startsWith('/brands/') && path !== '/brands') return true;
-  return isLegacyCategoryPath(path);
-}
-
-/** Whether pathname uses legacy single-segment category URL. */
-export function isLegacyCategoryPath(pathname) {
-  const path = pathname || '/';
-  const catM = path.match(/^\/([^/]+)$/);
-  if (!catM) return false;
-  const seg = decodeURIComponent(catM[1]);
-  const reserved = new Set([
-    'products', 'brands', 'categories', 'cart', 'checkout', 'confirmation',
-    'login', 'signup', 'saved', 'admin', 'product',
-  ]);
-  return !reserved.has(seg);
+  return false;
 }
 
 /** Detect primary context from pathname-derived path params. */

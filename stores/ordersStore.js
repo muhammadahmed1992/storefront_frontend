@@ -41,7 +41,7 @@ export const ordersStore = createStore(
           set({ loading: true, error: null }, false, 'loadOrders/start');
 
           try {
-            const response = await api.orders.list({ page: 1, limit: 100 });
+            const response = await api.orders.list({ page: 1, pageSize: 100 });
             const orders = normalizeList(response);
             
             set({

@@ -57,7 +57,7 @@ export const productsStore = createStore(
             do {
               const response = await api.products.getAll({
                 page,
-                limit: 100,
+                pageSize: 100,
                 status: filter,
               });
               allProducts.push(...normalizeList(response));

@@ -9,12 +9,12 @@ import {
   buildProductListingPageHref,
   buildListingBreadcrumbs,
   renderBreadcrumbsHtml,
-  compositeToApiSort,
   getCategorySlug,
   getBrandSlug,
   getSortComposite,
   LISTING_PRIMARY,
 } from '../utils/routing/navigation.js';
+import { productListFilter } from '../services/list-query.js';
 import {
   DEFAULT_PAGE_SIZE,
   mapListProduct,
@@ -64,7 +64,7 @@ export async function mountProducts(outlet, params) {
   const search = ctx.filters.search || '';
   const minPrice = ctx.filters.minPrice || '';
   const maxPrice = ctx.filters.maxPrice || '';
-  const { page, pageSize: limit } = ctx;
+  const { page, pageSize } = ctx;
   const sort = getSortComposite(ctx);
 
   let categoryMeta = null;
@@ -75,8 +75,8 @@ export async function mountProducts(outlet, params) {
 
   try {
     const [catRes, brandRes] = await Promise.all([
-      api.categories.list({ limit: 100 }),
-      api.brands.list({ limit: 100 }),
+      api.categories.list({ pageSize: 100 }),
+      api.brands.list({ pageSize: 100 }),
     ]);
     allCategories = catRes.data || [];
     allBrands = brandRes.data || [];
@@ -217,22 +217,25 @@ export async function mountProducts(outlet, params) {
     return;
   }
 
-  const sortApi = compositeToApiSort(sort);
   let listError = null;
   let products = [];
   let pagination = null;
 
   try {
-    const query = {
-      page,
-      limit,
-      search: search || undefined,
+    const filter = productListFilter({
       categoryId: categoryId || undefined,
       brandId: brandId || undefined,
-      minPrice: minPrice ? Number(minPrice) : undefined,
-      maxPrice: maxPrice ? Number(maxPrice) : undefined,
-      sort: sortApi.sort,
-      order: sortApi.order,
+      minPrice: minPrice || undefined,
+      maxPrice: maxPrice || undefined,
+    });
+
+    const query = {
+      page,
+      pageSize,
+      sortBy: ctx.sortBy,
+      sortDir: ctx.sortDir,
+      search: search || undefined,
+      filter: Object.keys(filter).length ? filter : undefined,
       purchasable: true,
     };
 
@@ -268,7 +271,7 @@ export async function mountProducts(outlet, params) {
   if (pagination) {
     paginationEl.innerHTML = paginationControls(pagination, {
       buildHref: (p) => buildProductListingPageHref(ctx, p),
-      limit,
+      limit: pageSize,
     });
     bindPaginationControls(outlet, (nextLimit) => {
       goToProductListing(ctx, { pageSize: nextLimit });

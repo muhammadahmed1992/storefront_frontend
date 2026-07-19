@@ -1,5 +1,5 @@
 /**
- * Sort translation — UI composite keys ↔ canonical sortBy/sortDir ↔ legacy params.
+ * Sort translation — UI composite keys ↔ canonical sortBy/sortDir.
  */
 import { LISTING_DEFAULTS } from './query-params.js';
 
@@ -47,11 +47,12 @@ export function canonicalToComposite(sortBy, sortDir, schema = 'productListing')
   if (sortBy === 'name' && sortDir === 'desc') return UI_SORT_KEYS.NAME_DESC;
   if (sortBy === 'selling_price' && sortDir === 'asc') return UI_SORT_KEYS.PRICE_ASC;
   if (sortBy === 'selling_price' && sortDir === 'desc') return UI_SORT_KEYS.PRICE_DESC;
+  if (sortBy === 'display_order' && sortDir === 'asc') return UI_SORT_KEYS.NAME_ASC;
 
   return schema === 'index' ? UI_SORT_KEYS.NAME_ASC : UI_SORT_KEYS.NEWEST;
 }
 
-/** Parse sort from URL params (canonical + legacy) into UI composite key. */
+/** Parse sort from canonical URL params into UI composite key. */
 export function parseSortFromParams(params, schema = 'productListing') {
   const defaults = schema === 'index'
     ? LISTING_DEFAULTS.categoriesIndex
@@ -61,15 +62,6 @@ export function parseSortFromParams(params, schema = 'productListing') {
   const sortDir = params.get('sortDir');
   if (sortBy) {
     return canonicalToComposite(sortBy, sortDir || defaults.sortDir, schema);
-  }
-
-  const legacyComposite = params.get('sort');
-  if (legacyComposite) {
-    if (legacyComposite.includes('_') || legacyComposite === UI_SORT_KEYS.NEWEST) {
-      return legacyComposite;
-    }
-    const legacyOrder = params.get('order') || defaults.sortDir;
-    return canonicalToComposite(legacyComposite, legacyOrder, schema);
   }
 
   return schema === 'index' ? UI_SORT_KEYS.NAME_ASC : UI_SORT_KEYS.NEWEST;
@@ -89,21 +81,4 @@ export function sortCompositeToQuery(composite, schema = 'productListing') {
   }
 
   return out;
-}
-
-/** Map UI composite sort to backend API sort/order (unchanged business logic). */
-export function compositeToApiSort(composite) {
-  switch (composite) {
-    case UI_SORT_KEYS.PRICE_ASC:
-      return { sort: 'selling_price', order: 'asc' };
-    case UI_SORT_KEYS.PRICE_DESC:
-      return { sort: 'selling_price', order: 'desc' };
-    case UI_SORT_KEYS.NAME_ASC:
-      return { sort: 'name', order: 'asc' };
-    case UI_SORT_KEYS.NAME_DESC:
-      return { sort: 'name', order: 'desc' };
-    case UI_SORT_KEYS.NEWEST:
-    default:
-      return { sort: 'created_at', order: 'desc' };
-  }
 }

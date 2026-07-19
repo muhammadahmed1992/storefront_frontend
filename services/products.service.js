@@ -3,6 +3,7 @@
  * Full CRUD + variants sub-resource for /api/products
  */
 import http, { fetchPaginated } from './http.js';
+import { buildListQueryParams, productListFilter } from './list-query.js';
 
 const ProductsService = {
 
@@ -10,21 +11,31 @@ const ProductsService = {
 
   /**
    * GET /api/products — returns { data, pagination }
-   * @param {Object} filter — { search, categoryId, brandId, minPrice, maxPrice, sort, order, page, limit, purchasable, status }
+   * @param {Object} filter — { search, sortBy, sortDir, page, pageSize, filter, status, purchasable, categoryId, brandId, minPrice, maxPrice }
    */
   list(filter = {}) {
-    const params = {
+    const {
+      categoryId,
+      brandId,
+      minPrice,
+      maxPrice,
+      filter: explicitFilter,
+      isActive: _isActive,
+      ...rest
+    } = filter;
+
+    const mergedFilter = {
+      ...productListFilter({ categoryId, brandId, minPrice, maxPrice }),
+      ...(explicitFilter || {}),
+    };
+
+    return fetchPaginated('/api/products', buildListQueryParams({
       status: 'active',
       page: 1,
-      limit: 24,
-      ...filter,
-    };
-    if (params.pageSize != null) {
-      params.limit = params.pageSize;
-      delete params.pageSize;
-    }
-    delete params.isActive;
-    return fetchPaginated('/api/products', params);
+      pageSize: 24,
+      ...rest,
+      filter: Object.keys(mergedFilter).length ? mergedFilter : undefined,
+    }));
   },
 
   /**

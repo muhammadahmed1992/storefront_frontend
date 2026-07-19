@@ -2,7 +2,7 @@
 
 export const DEFAULT_PAGE_SIZE = 12;
 
-/** Canonical URL query keys — use these when building URLs. */
+/** Canonical URL query keys. */
 export const QUERY_PARAMS = Object.freeze({
   PAGE: 'page',
   PAGE_SIZE: 'pageSize',
@@ -14,13 +14,6 @@ export const QUERY_PARAMS = Object.freeze({
   MIN_PRICE: 'minPrice',
   MAX_PRICE: 'maxPrice',
   SKU: 'sku',
-});
-
-/** Legacy query keys — parsed for backward compatibility, never emitted. */
-export const LEGACY_QUERY_PARAMS = Object.freeze({
-  LIMIT: 'limit',
-  SORT: 'sort',
-  ORDER: 'order',
 });
 
 /** Internal path-segment keys used during parse/merge. */

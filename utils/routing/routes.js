@@ -4,13 +4,8 @@
 import { QUERY_PARAMS, PATH_PARAMS } from './query-params.js';
 import { buildQueryString, stripNonQueryParams, ROUTE_INPUT_KEYS } from './query-builder.js';
 import { sortCompositeToQuery } from './sort-mapper.js';
-import {
-  parseListingContext,
-  listingContextToHref,
-} from './listing-context.js';
-import { isProductListingPath } from './listing-config.js';
 
-export { QUERY_PARAMS, LEGACY_QUERY_PARAMS, LISTING_DEFAULTS, DEFAULT_PAGE_SIZE } from './query-params.js';
+export { QUERY_PARAMS, LISTING_DEFAULTS, DEFAULT_PAGE_SIZE } from './query-params.js';
 
 export const VIEWS = Object.freeze({
   HOME: 'home',
@@ -67,7 +62,7 @@ function buildListingQuery(extra, pathSlot = {}) {
   const {
     category, brand, categorySlug, brandSlug,
     view: _v, primary: _p, setPrimary: _s, slug: _sl, id: _id,
-    sort, limit, pageSize,
+    sort, pageSize,
     ...rest
   } = extra;
 
@@ -76,8 +71,7 @@ function buildListingQuery(extra, pathSlot = {}) {
   if (sort && !normalized.sortBy) {
     Object.assign(normalized, sortCompositeToQuery(sort, 'productListing'));
   }
-  const size = pageSize ?? limit;
-  if (size != null && normalized.pageSize == null) normalized.pageSize = size;
+  if (pageSize != null && normalized.pageSize == null) normalized.pageSize = pageSize;
 
   if (pathSlot.category) {
     const secondaryBrand = brand || brandSlug;
@@ -217,75 +211,7 @@ export function parsePath(pathname) {
     }
   }
 
-  const catM = path.match(/^\/([^/]+)$/);
-  if (catM) {
-    const catSeg = decodeURIComponent(catM[1]);
-    if (!RESERVED_SEGMENTS.has(catSeg)) {
-      return {
-        view: VIEWS.PRODUCTS,
-        pathParams: { [PATH_PARAMS.CATEGORY]: catSeg },
-      };
-    }
-  }
-
   return { view: VIEWS.HOME, pathParams: {} };
-}
-
-function mergePathParamsForCanonical(searchParams, pathParams = {}) {
-  const merged = new URLSearchParams(searchParams);
-  if (pathParams[PATH_PARAMS.CATEGORY]) {
-    merged.set(PATH_PARAMS.CATEGORY, pathParams[PATH_PARAMS.CATEGORY]);
-  }
-  if (pathParams[PATH_PARAMS.BRAND]) {
-    merged.set(PATH_PARAMS.BRAND, pathParams[PATH_PARAMS.BRAND]);
-  }
-  return merged;
-}
-
-/** Build canonical URL from current location (resource-oriented upgrade). */
-export function buildCanonicalUrl(pathname, searchParams, pathParams = {}) {
-  const path = pathname || '/';
-  const { view } = parsePath(path);
-
-  if (isProductListingPath(path) || view === VIEWS.PRODUCTS) {
-    const merged = mergePathParamsForCanonical(searchParams, pathParams);
-    const normalizedPathParams = {
-      category: pathParams[PATH_PARAMS.CATEGORY] || pathParams.category || '',
-      brand: pathParams[PATH_PARAMS.BRAND] || pathParams.brand || '',
-    };
-    const ctx = parseListingContext(merged, normalizedPathParams);
-    return listingContextToHref(ctx);
-  }
-
-  const merged = new URLSearchParams(searchParams);
-
-  if (pathParams[PATH_PARAMS.CATEGORY]) {
-    merged.set(PATH_PARAMS.CATEGORY, pathParams[PATH_PARAMS.CATEGORY]);
-  }
-  if (pathParams[PATH_PARAMS.BRAND]) {
-    merged.set(PATH_PARAMS.BRAND, pathParams[PATH_PARAMS.BRAND]);
-  }
-
-  const entries = Object.fromEntries(merged.entries());
-
-  if (view === VIEWS.CATEGORIES) {
-    return buildRoute(VIEWS.CATEGORIES, entries);
-  }
-
-  if (view === VIEWS.BRANDS) {
-    return buildRoute(VIEWS.BRANDS, entries);
-  }
-
-  if (view === VIEWS.PRODUCT) {
-    return buildRoute(VIEWS.PRODUCT, {
-      category: pathParams[PATH_PARAMS.CATEGORY] || entries.category,
-      slug: pathParams[PATH_PARAMS.SLUG] || entries.slug,
-      id: pathParams[PATH_PARAMS.ID] || entries.id,
-      sku: entries[QUERY_PARAMS.SKU] || entries.sku,
-    });
-  }
-
-  return buildRoute(view, entries);
 }
 
 /* ─── Routes shorthand (href generation) ────────────────────────── */
@@ -323,7 +249,7 @@ export function isSpaPath(pathname) {
   if (/^\/product\/.+/.test(path)) return true;
 
   const segs = path.slice(1).split('/').filter(Boolean);
-  if ((segs.length === 1 || segs.length === 2) && !RESERVED_SEGMENTS.has(segs[0])) return true;
+  if (segs.length === 2 && !RESERVED_SEGMENTS.has(segs[0])) return true;
 
   return false;
 }

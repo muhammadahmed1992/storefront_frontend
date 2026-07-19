@@ -2,6 +2,7 @@
  * Public storefront API helpers
  */
 import http, { fetchPaginated } from '../services/http.js';
+import { buildListQueryParams } from './list-query.js';
 
 const StorefrontService = {
   getNavigation() {
@@ -13,11 +14,11 @@ const StorefrontService = {
   },
 
   listCampaigns(params = {}) {
-    return fetchPaginated('/api/storefront/campaigns', {
+    return fetchPaginated('/api/storefront/campaigns', buildListQueryParams({
       page: 1,
-      limit: 12,
+      pageSize: 12,
       ...params,
-    });
+    }));
   },
 
   validatePromo(code, subtotal) {

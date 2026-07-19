@@ -6,10 +6,8 @@ export { normalizePathname, parseRoute } from '../../components/spa-router.js';
 export {
   Routes,
   buildRoute,
-  buildCanonicalUrl,
   VIEWS,
   QUERY_PARAMS,
-  LEGACY_QUERY_PARAMS,
   RESERVED_SEGMENTS,
   isSpaPath,
   categoryListingPath,
@@ -29,12 +27,9 @@ export {
   mergePathParams,
   productListingToParams,
   indexListingToParams,
-  hasLegacyQueryParams,
-  isLegacyCategoryPath,
   isProductListingPath,
 } from './query-parser.js';
 export {
-  compositeToApiSort,
   compositeToCanonical,
   parseSortFromParams,
   sortCompositeToQuery,
@@ -151,7 +146,7 @@ export function clearProductListingFilters(ctx) {
   });
 }
 
-/** Legacy SPA shorthand — prefer Routes.* or compose helpers. */
+/** SPA route shorthand — prefer Routes.* or compose helpers. */
 export const SPA = {
   home: () => Routes.home(),
   products: (params = {}) => Routes.products(params),

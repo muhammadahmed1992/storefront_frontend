@@ -3,13 +3,18 @@
  * Full CRUD for /api/brands
  */
 import http, { fetchPaginated } from './http.js';
+import { buildListQueryParams } from './list-query.js';
 
 const BrandsService = {
 
   /** GET /api/brands — returns { data, pagination } */
   list(params = {}) {
-    const query = { status: 'active', sort: 'name', order: 'asc', ...params };
-    return fetchPaginated('/api/brands', query);
+    return fetchPaginated('/api/brands', buildListQueryParams({
+      status: 'active',
+      sortBy: 'name',
+      sortDir: 'asc',
+      ...params,
+    }));
   },
 
   /** GET /api/brands (alias for list) */

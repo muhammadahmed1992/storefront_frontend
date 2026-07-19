@@ -4,12 +4,11 @@
  *   /                                   → Home
  *   /products                           → All-products listing (+ query filters)
  *   /categories                         → Categories index
- *   /categories/:categorySlug           → Category product listing (canonical)
+ *   /categories/:categorySlug           → Category product listing
  *   /brands                             → Brands index
  *   /brands/:brandSlug                  → Brand product listing
  *   /:categorySlug/:productSlug         → Product detail page
  *   /:categorySlug/:productSlug?sku=XYZ → Specific variant selected
- *   /:categorySlug                      → Legacy category listing (still resolves)
  *   /cart  /checkout  /confirmation     → Utility pages
  *   /login  /signup  /saved             → Auth / account pages
  *   /admin[/*]                          → Admin dashboard
@@ -17,15 +16,11 @@
 
 import {
   buildRoute,
-  buildCanonicalUrl,
   parsePath,
   isSpaPath,
 } from '../utils/routing/routes.js';
-import {
-  mergePathParams,
-  hasLegacyQueryParams,
-} from '../utils/routing/query-parser.js';
-import { isLegacyCategoryPath, isProductListingPath } from '../utils/routing/listing-config.js';
+import { mergePathParams } from '../utils/routing/query-parser.js';
+import { isProductListingPath } from '../utils/routing/listing-config.js';
 import {
   isProductListingNavigateView,
   resolveListingNavigationFromLocation,
@@ -132,7 +127,6 @@ function hrefToView(urlStr) {
   const { view, pathParams } = parsePath(path);
   const params = mergePathParams(u.searchParams, pathParams);
 
-  /* Legacy .html files */
   const file = u.pathname.split('/').pop() || '';
   if (file === 'products.html') return { view: 'products', params: new URLSearchParams(u.searchParams) };
   if (file === 'product.html') return { view: 'product', params: new URLSearchParams(u.searchParams) };
@@ -146,35 +140,6 @@ function hrefToView(urlStr) {
   }
 
   return { view, params };
-}
-
-function upgradeLegacyQueryRouting() {
-  const u = new URL(window.location.href);
-  if (!u.searchParams.has('view')) return;
-  const v = u.searchParams.get('view') || 'home';
-  const extra = Object.fromEntries(
-    [...u.searchParams.entries()].filter(([k]) => k !== 'view'),
-  );
-  const target = resolveNavigateTarget(v, extra);
-  history.replaceState(history.state, '', target.url);
-}
-
-/** Upgrade non-canonical listing URLs (legacy + resource promotion) without re-render. */
-function canonicalizeListingUrl() {
-  const u = new URL(window.location.href);
-  const path = normalizePathname(u.pathname);
-  const { pathParams } = parsePath(path);
-
-  const isListing = isProductListingPath(path);
-  const hasLegacy = hasLegacyQueryParams(u.searchParams) || isLegacyCategoryPath(path);
-
-  if (!isListing && !hasLegacy) return;
-
-  const canonical = buildCanonicalUrl(path, u.searchParams, pathParams);
-  const current = `${path}${u.search || ''}`;
-  if (canonical !== current) {
-    history.replaceState(history.state, '', canonical);
-  }
 }
 
 export async function renderCurrent() {
@@ -219,8 +184,6 @@ export function onRoute(cb) { _onRoute = cb; }
 
 export function initSpaRouter() {
   restoreLastRouteAfterFallback();
-  upgradeLegacyQueryRouting();
-  canonicalizeListingUrl();
 
   document.addEventListener(
     'click',

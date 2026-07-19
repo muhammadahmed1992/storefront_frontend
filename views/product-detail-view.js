@@ -11,7 +11,7 @@ import {
   isPurchasableVariant,
   variantStock,
 } from '../utils/storefront-catalog.js';
-import { formatCurrency } from '../utils/currency.js';
+import { productListFilter } from '../services/list-query.js';
 
 function relatedCardHtml(p) {
   const href = Routes.productFromCatalog(p);
@@ -45,7 +45,7 @@ async function resolveProduct(params) {
   }
 
   if (slug) {
-    const res = await api.products.list({ search: slug, limit: 50, purchasable: true });
+    const res = await api.products.list({ search: slug, pageSize: 50, purchasable: true });
     const items = res.data || [];
     const match = items.find((p) => String(p.slug || '').toLowerCase() === slug.toLowerCase())
       || items.find((p) => slugify(p.name) === slug.toLowerCase());
@@ -372,9 +372,11 @@ export async function mountProduct(outlet, params) {
 
   try {
     const relatedQuery = {
-      limit: 8,
+      pageSize: 8,
       purchasable: true,
-      categoryId: product.categoryId || product.category_id || undefined,
+      filter: productListFilter({
+        categoryId: product.categoryId || product.category_id || undefined,
+      }),
     };
     const relatedRes = await api.products.list(relatedQuery);
     let related = (relatedRes.data || [])
@@ -383,9 +385,11 @@ export async function mountProduct(outlet, params) {
 
     if (related.length < 4 && product.brandId) {
       const brandRes = await api.products.list({
-        limit: 8,
+        pageSize: 8,
         purchasable: true,
-        brandId: product.brandId || product.brand_id,
+        filter: productListFilter({
+          brandId: product.brandId || product.brand_id,
+        }),
       });
       const brandRelated = (brandRes.data || [])
         .filter((p) => p.id !== product.id && !related.some((r) => r.id === p.id))

@@ -165,7 +165,7 @@ export function parseListingContext(params, pathParams = {}) {
   const sortComposite = parseSortFromParams(params, 'productListing');
   const { sortBy, sortDir } = compositeToCanonical(sortComposite, 'productListing');
   const pageSize = parseIntParam(
-    params.get(QUERY_PARAMS.PAGE_SIZE) || params.get('limit'),
+    params.get(QUERY_PARAMS.PAGE_SIZE),
     defaults.pageSize,
   );
 
@@ -450,7 +450,6 @@ export function listingContextToViewState(ctx) {
     sort: getSortComposite(ctx),
     page: ctx.page,
     pageSize: ctx.pageSize,
-    limit: ctx.pageSize,
     offset: (ctx.page - 1) * ctx.pageSize,
   };
 }

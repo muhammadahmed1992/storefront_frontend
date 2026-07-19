@@ -3,16 +3,21 @@
  * Full CRUD for /api/categories
  */
 import http, { fetchPaginated } from './http.js';
+import { buildListQueryParams } from './list-query.js';
 
 const CategoriesService = {
 
   /**
    * GET /api/categories — returns { data, pagination }
-   * @param {Object} params — { page, limit, sort, order, search, status }
+   * @param {Object} params — { page, pageSize, sortBy, sortDir, search, status }
    */
   list(params = {}) {
-    const query = { status: 'active', sort: 'display_order', order: 'asc', ...params };
-    return fetchPaginated('/api/categories', query);
+    return fetchPaginated('/api/categories', buildListQueryParams({
+      status: 'active',
+      sortBy: 'display_order',
+      sortDir: 'asc',
+      ...params,
+    }));
   },
 
   /**

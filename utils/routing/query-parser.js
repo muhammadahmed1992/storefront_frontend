@@ -4,16 +4,14 @@
  */
 import {
   QUERY_PARAMS,
-  LEGACY_QUERY_PARAMS,
   PATH_PARAMS,
   LISTING_DEFAULTS,
   DEFAULT_PAGE_SIZE,
 } from './query-params.js';
-import { LISTING_PRIMARY, detectPrimaryFromPath } from './listing-config.js';
+import { LISTING_PRIMARY } from './listing-config.js';
 import { parseSortFromParams, sortCompositeToQuery } from './sort-mapper.js';
 import {
   parseListingContext,
-  listingContextToViewState,
   listingContextToQueryParams,
 } from './listing-context.js';
 
@@ -22,22 +20,35 @@ function parseIntParam(value, fallback) {
   return Number.isFinite(n) && n > 0 ? n : fallback;
 }
 
-/** Parse pagination from URLSearchParams (canonical + legacy limit). */
+/** Parse pagination from URLSearchParams. */
 export function parsePagination(params, defaultPageSize = DEFAULT_PAGE_SIZE) {
   const pageSize = parseIntParam(
-    params.get(QUERY_PARAMS.PAGE_SIZE) || params.get(LEGACY_QUERY_PARAMS.LIMIT),
+    params.get(QUERY_PARAMS.PAGE_SIZE),
     defaultPageSize,
   );
   return {
     page: parseIntParam(params.get(QUERY_PARAMS.PAGE), 1),
     pageSize,
-    limit: pageSize,
   };
 }
 
-/** Parse product listing query state (legacy flat shape — prefer parseListingContext). */
+/** Parse product listing query state (prefer parseListingContext). */
 export function parseProductListingState(params, pathParams = {}) {
-  return listingContextToViewState(parseListingContext(params, pathParams));
+  const ctx = parseListingContext(params, pathParams);
+  return {
+    primary: ctx.primary,
+    primarySlug: ctx.primarySlug,
+    categorySlug: ctx.primary === LISTING_PRIMARY.CATEGORY ? ctx.primarySlug : ctx.filters.category,
+    brandSlug: ctx.primary === LISTING_PRIMARY.BRAND ? ctx.primarySlug : ctx.filters.brand,
+    search: ctx.filters.search,
+    minPrice: ctx.filters.minPrice,
+    maxPrice: ctx.filters.maxPrice,
+    sortBy: ctx.sortBy,
+    sortDir: ctx.sortDir,
+    sort: parseSortFromParams(params, 'productListing'),
+    page: ctx.page,
+    pageSize: ctx.pageSize,
+  };
 }
 
 /** Parse categories/brands index listing state. */
@@ -51,7 +62,6 @@ export function parseIndexListingState(params, kind = 'categoriesIndex') {
     sort,
     page,
     pageSize,
-    limit: pageSize,
   };
 }
 
@@ -111,7 +121,6 @@ export function productListingToParams(state) {
 export function indexListingToParams(state, updates = {}, kind = 'categoriesIndex') {
   const defaults = LISTING_DEFAULTS[kind] || LISTING_DEFAULTS.categoriesIndex;
   const next = { ...state, ...updates };
-  if (next.limit != null && next.pageSize == null) next.pageSize = next.limit;
   const params = {};
 
   if (next.search) params[QUERY_PARAMS.SEARCH] = next.search;
@@ -125,12 +134,4 @@ export function indexListingToParams(state, updates = {}, kind = 'categoriesInde
   return params;
 }
 
-/** Detect legacy query params. */
-export function hasLegacyQueryParams(searchParams) {
-  return searchParams.has(LEGACY_QUERY_PARAMS.LIMIT)
-    || searchParams.has(LEGACY_QUERY_PARAMS.SORT)
-    || searchParams.has(LEGACY_QUERY_PARAMS.ORDER);
-}
-
-/** Whether pathname uses legacy single-segment category URL. */
-export { isLegacyCategoryPath, isProductListingPath } from './listing-config.js';
+export { isProductListingPath } from './listing-config.js';

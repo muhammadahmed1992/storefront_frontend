@@ -201,9 +201,9 @@ export async function mountHome(outlet) {
 
   try {
     const [prodRes, catRes, campaignRes] = await Promise.all([
-      api.products.list({ limit: 20, sort: 'created_at', order: 'desc', purchasable: true }),
-      api.categories.list({ limit: 8, sort: 'display_order', order: 'asc' }),
-      api.storefront.listCampaigns({ limit: 6 }).catch(() => ({ data: [] })),
+      api.products.list({ pageSize: 20, sortBy: 'created_at', sortDir: 'desc', purchasable: true }),
+      api.categories.list({ pageSize: 8, sortBy: 'display_order', sortDir: 'asc' }),
+      api.storefront.listCampaigns({ pageSize: 6 }).catch(() => ({ data: [] })),
     ]);
     allProducts = (prodRes.data || []).map(mapListProduct);
     categories = catRes.data || [];

@@ -4,7 +4,7 @@ import {
   goToIndexListing,
   createIndexListingContext,
   buildIndexListingPageHref,
-  compositeToApiSort,
+  compositeToCanonical,
   VIEWS,
 } from '../utils/routing/navigation.js';
 import {
@@ -18,7 +18,7 @@ import {
 const PAGE_SIZE = DEFAULT_PAGE_SIZE;
 
 function sortToApi(sortKey) {
-  return compositeToApiSort(sortKey);
+  return compositeToCanonical(sortKey, 'index');
 }
 
 function categoryCard(c) {
@@ -45,7 +45,7 @@ export async function mountCategories(outlet, params) {
   document.title = 'Categories — StoreFront';
 
   const state = createIndexListingContext(params, 'categoriesIndex');
-  const { search, sort, page, limit } = state;
+  const { search, sort, page, pageSize } = state;
 
   outlet.innerHTML = `
 <section class="py-10">
@@ -89,10 +89,10 @@ export async function mountCategories(outlet, params) {
   try {
     const res = await api.categories.list({
       page,
-      limit,
+      pageSize,
       search: search || undefined,
-      sort: sortApi.sort,
-      order: sortApi.order,
+      sortBy: sortApi.sortBy,
+      sortDir: sortApi.sortDir,
       status: 'active',
     });
     categories = res.data || [];
@@ -121,7 +121,7 @@ export async function mountCategories(outlet, params) {
   if (pagination) {
     paginationEl.innerHTML = paginationControls(pagination, {
       buildHref: (p) => buildIndexListingPageHref(VIEWS.CATEGORIES, state, p),
-      limit,
+      limit: pageSize,
     });
     bindPaginationControls(outlet, (nextLimit) => {
       goToIndexListing(VIEWS.CATEGORIES, state, { pageSize: nextLimit, page: 1 });
