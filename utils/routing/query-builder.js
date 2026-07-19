@@ -1,6 +1,5 @@
 /**
  * Canonical query-string builder — normalized param ordering, default omission.
- * Emits only UI-state params; never emits path params or legacy keys.
  */
 import {
   QUERY_PARAMS,
@@ -8,41 +7,31 @@ import {
   LISTING_DEFAULTS,
   DEFAULT_PAGE_SIZE,
 } from './query-params.js';
+import { LISTING_QUERY_ORDER } from './listing-config.js';
 
-/** Params that belong in the path, never in the query string. */
-export const PATH_ONLY_KEYS = new Set([
-  'brand',
-  'category',
+/** Keys used for path routing input — stripped before query emission. */
+export const ROUTE_INPUT_KEYS = new Set([
   'brandSlug',
   'categorySlug',
   'slug',
   'id',
   'view',
+  'primary',
+  'setPrimary',
 ]);
 
-/** Legacy keys accepted on input but stripped from output. */
+/** Legacy keys accepted on input but never emitted. */
 export const LEGACY_STRIP_KEYS = new Set([
   LEGACY_QUERY_PARAMS.LIMIT,
   LEGACY_QUERY_PARAMS.SORT,
   LEGACY_QUERY_PARAMS.ORDER,
-  LEGACY_QUERY_PARAMS.BRAND,
-  LEGACY_QUERY_PARAMS.CATEGORY,
   'limit',
   'sort',
   'order',
 ]);
 
 /** Stable query param order for SEO-friendly, copy-pasteable URLs. */
-export const QUERY_PARAM_ORDER = [
-  QUERY_PARAMS.SEARCH,
-  QUERY_PARAMS.SORT_BY,
-  QUERY_PARAMS.SORT_DIR,
-  QUERY_PARAMS.MIN_PRICE,
-  QUERY_PARAMS.MAX_PRICE,
-  QUERY_PARAMS.PAGE_SIZE,
-  QUERY_PARAMS.PAGE,
-  QUERY_PARAMS.SKU,
-];
+export const QUERY_PARAM_ORDER = LISTING_QUERY_ORDER;
 
 const SCHEMA_DEFAULTS = {
   productListing: LISTING_DEFAULTS.products,
@@ -74,7 +63,7 @@ export function buildQueryString(params = {}, options = {}) {
   const sp = new URLSearchParams();
 
   const entries = Object.entries(params).filter(
-    ([k, v]) => !PATH_ONLY_KEYS.has(k)
+    ([k, v]) => !ROUTE_INPUT_KEYS.has(k)
       && !LEGACY_STRIP_KEYS.has(k)
       && !shouldOmit(k, v, schema),
   );
@@ -102,11 +91,11 @@ export function appendQuery(path, params = {}, options = {}) {
   return q ? `${path}?${q}` : path;
 }
 
-/** Strip path-only and legacy keys from a params object. */
+/** Strip route-input and legacy keys from a params object. */
 export function stripNonQueryParams(params = {}) {
   const out = {};
   for (const [k, v] of Object.entries(params)) {
-    if (!PATH_ONLY_KEYS.has(k) && !LEGACY_STRIP_KEYS.has(k) && v != null && v !== '') {
+    if (!ROUTE_INPUT_KEYS.has(k) && !LEGACY_STRIP_KEYS.has(k) && v != null && v !== '') {
       out[k] = v;
     }
   }

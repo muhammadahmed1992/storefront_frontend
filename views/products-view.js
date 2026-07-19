@@ -3,9 +3,17 @@ import { cartStore } from '../components/api.js';
 import {
   Routes,
   goToProductListing,
-  createProductListingContext,
+  buildClearProductListingFiltersHref,
+  createProductListingContextFromParams,
+  buildProductListingHref,
   buildProductListingPageHref,
+  buildListingBreadcrumbs,
+  renderBreadcrumbsHtml,
   compositeToApiSort,
+  getCategorySlug,
+  getBrandSlug,
+  getSortComposite,
+  LISTING_PRIMARY,
 } from '../utils/routing/navigation.js';
 import {
   DEFAULT_PAGE_SIZE,
@@ -50,8 +58,14 @@ function productFigureHtml(p) {
 }
 
 export async function mountProducts(outlet, params) {
-  const ctx = createProductListingContext(params);
-  const { search, categorySlug, brandSlug, page, limit, sort, minPrice, maxPrice } = ctx;
+  const ctx = createProductListingContextFromParams(params);
+  const categorySlug = getCategorySlug(ctx);
+  const brandSlug = getBrandSlug(ctx);
+  const search = ctx.filters.search || '';
+  const minPrice = ctx.filters.minPrice || '';
+  const maxPrice = ctx.filters.maxPrice || '';
+  const { page, pageSize: limit } = ctx;
+  const sort = getSortComposite(ctx);
 
   let categoryMeta = null;
   let brandMeta = null;
@@ -87,7 +101,19 @@ export async function mountProducts(outlet, params) {
 
   document.title = `${pageTitle} — StoreFront`;
 
+  const breadcrumbs = buildListingBreadcrumbs(ctx, {
+    categoryName: categoryMeta?.name,
+    brandName: brandMeta?.name,
+  });
+
   outlet.innerHTML = `
+<section class="bg-neutral-100 py-3">
+  <div class="container">
+    <ul class="d-flex links-color-secondary text-secondary gap-1 flex-wrap mb-0">
+      ${renderBreadcrumbsHtml(breadcrumbs)}
+    </ul>
+  </div>
+</section>
 <section class="pb-4">
   <div class="container">
     <header class="py-8">
@@ -112,12 +138,12 @@ export async function mountProducts(outlet, params) {
             <summary class="font-semibold text-lg">Categories</summary>
             <div class="pt-3">
               <nav class="nav nav-compact nav-col">
-                <a class="nav-link bg-neutral-100 filter-link ${!categorySlug ? 'text-primary' : ''}" href="${Routes.products()}" data-spa>All products</a>
+                <a class="nav-link bg-neutral-100 filter-link ${!categorySlug ? 'text-primary' : ''}" href="${buildProductListingHref(ctx, { primary: LISTING_PRIMARY.PRODUCTS, category: '', brand: '' })}" data-spa>All products</a>
                 <a class="nav-link bg-neutral-100 filter-link" href="${Routes.categoryIndex()}" data-spa>Browse categories</a>
                 ${allCategories.slice(0, 20).map((c) => {
                   const slug = c.slug || slugify(c.name);
                   const active = categorySlug && slug === (categoryMeta?.slug || categorySlug);
-                  return `<a class="nav-link bg-neutral-100 filter-link ${active ? 'text-primary' : ''}" href="${Routes.categoryListing(slug)}" data-spa>${c.name}</a>`;
+                  return `<a class="nav-link bg-neutral-100 filter-link ${active ? 'text-primary' : ''}" href="${buildProductListingHref(ctx, { category: slug })}" data-spa>${c.name}</a>`;
                 }).join('')}
               </nav>
             </div>
@@ -131,7 +157,7 @@ export async function mountProducts(outlet, params) {
                 ${allBrands.slice(0, 20).map((b) => {
                   const slug = b.slug || slugify(b.name);
                   const active = brandSlug && slug === (brandMeta?.slug || brandSlug);
-                  return `<a class="nav-link bg-neutral-100 filter-link ${active ? 'text-primary' : ''}" href="${Routes.brandListing(slug)}" data-spa>${b.name}</a>`;
+                  return `<a class="nav-link bg-neutral-100 filter-link ${active ? 'text-primary' : ''}" href="${buildProductListingHref(ctx, { brand: slug })}" data-spa>${b.name}</a>`;
                 }).join('')}
               </nav>
             </div>
@@ -234,7 +260,7 @@ export async function mountProducts(outlet, params) {
     : 'No products found';
 
   if (products.length === 0) {
-    grid.innerHTML = `<div class="col-12 py-10 text-center text-secondary">No products found. <a href="${Routes.products()}" data-spa class="text-primary">Clear filters</a></div>`;
+    grid.innerHTML = `<div class="col-12 py-10 text-center text-secondary">No products found. <a href="${buildClearProductListingFiltersHref()}" data-spa class="text-primary">Clear filters</a></div>`;
   } else {
     grid.innerHTML = products.map(productFigureHtml).join('');
   }
@@ -245,23 +271,22 @@ export async function mountProducts(outlet, params) {
       limit,
     });
     bindPaginationControls(outlet, (nextLimit) => {
-      goToProductListing(ctx, { pageSize: nextLimit, page: 1 });
+      goToProductListing(ctx, { pageSize: nextLimit });
     });
   } else {
     paginationEl.innerHTML = '';
   }
 
   outlet.querySelector('.sort-select')?.addEventListener('change', (e) => {
-    goToProductListing(ctx, { sort: e.target.value, page: 1 });
+    goToProductListing(ctx, { sort: e.target.value });
   });
 
   outlet.querySelector('.apply-price-btn')?.addEventListener('click', () => {
-    const nextMin = outlet.querySelector('#priceMin')?.value.trim();
-    const nextMax = outlet.querySelector('#priceMax')?.value.trim();
+    const nextMin = outlet.querySelector('#priceMin')?.value.trim() ?? '';
+    const nextMax = outlet.querySelector('#priceMax')?.value.trim() ?? '';
     goToProductListing(ctx, {
-      minPrice: nextMin || undefined,
-      maxPrice: nextMax || undefined,
-      page: 1,
+      minPrice: nextMin,
+      maxPrice: nextMax,
     });
   });
 

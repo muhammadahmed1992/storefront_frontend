@@ -1,62 +1,103 @@
 /**
- * Listing-page route helpers — href generation and navigation resolution.
+ * Listing-page route helpers — thin facade over ListingContext.
  */
-import { Routes, VIEWS } from './routes.js';
+import { LISTING_PRIMARY } from './listing-config.js';
 import {
-  indexListingToParams,
+  mergeListingContext,
+  listingContextToHref,
+  listingContextToNavigation,
+  parseListingContext,
+  createListingContextFromProduct,
+  createEmptyListingContext,
+  getCategorySlug,
+  getBrandSlug,
+  getSortComposite,
+} from './listing-context.js';
+import {
+  buildListingBreadcrumbs,
+  renderBreadcrumbsHtml,
+} from './listing-compose.js';
+import {
   parseIndexListingState,
-  parseProductListingState,
-  productListingToParams,
+  indexListingToParams,
+  mergePathParams,
 } from './query-parser.js';
+import { VIEWS, Routes, buildRoute, parsePath } from './routes.js';
 
-/** Build href for a product listing page (products / category / brand). */
-export function buildProductListingHref(ctx, updates = {}) {
-  const state = { ...ctx, ...updates };
-  const params = productListingToParams(state, {});
+/** Views that represent product listing navigation (not index pages). */
+const LISTING_NAV_VIEWS = new Set([
+  VIEWS.PRODUCTS,
+  VIEWS.CATEGORY,
+  VIEWS.BRANDS,
+  'brand',
+]);
 
-  if (state.brandSlug && !state.categorySlug) {
-    return Routes.brandListing(state.brandSlug, params);
-  }
-  if (state.categorySlug) {
-    return Routes.categoryListing(state.categorySlug, params);
-  }
-  return Routes.products(params);
+/** Whether navigate() should resolve through ListingContext. */
+export function isListingNavigateView(view) {
+  return LISTING_NAV_VIEWS.has(view);
 }
 
-/** Build pagination href for product listing. */
+/** URL → ListingContext → navigation target (for anchor clicks). */
+export function resolveListingNavigationFromLocation(pathname, searchParams) {
+  const { pathParams } = parsePath(pathname || '/');
+  const merged = mergePathParams(searchParams, pathParams);
+  const ctx = parseListingContext(merged, pathParams);
+  return listingContextToNavigation(ctx);
+}
+
+/** Flat route params → ListingContext → navigation target (for navigate()). */
+export function resolveListingNavigationFromParams(extraParams = {}) {
+  const pathParams = {};
+  if (extraParams.category) pathParams.category = extraParams.category;
+  if (extraParams.brand) pathParams.brand = extraParams.brand;
+
+  const sp = new URLSearchParams();
+  for (const [key, value] of Object.entries(extraParams)) {
+    if (value != null && value !== '') sp.set(key, String(value));
+  }
+
+  const ctx = parseListingContext(sp, pathParams);
+  return listingContextToNavigation(ctx);
+}
+
+/** Single pipeline: navigation target + canonical URL via buildRoute(). */
+export function resolveListingNavigateTarget(view, extraParams = {}) {
+  const target = isListingNavigateView(view)
+    ? resolveListingNavigationFromParams(extraParams)
+    : { view, params: extraParams };
+
+  return {
+    view: target.view,
+    params: target.params,
+    url: buildRoute(target.view, target.params),
+  };
+}
+
+/** Build href for a product listing page. */
+export function buildProductListingHref(ctx, updates = {}) {
+  const next = mergeListingContext(ctx, updates);
+  return listingContextToHref(next);
+}
+
+/** Build pagination href — only page changes, no filter reset. */
 export function buildProductListingPageHref(ctx, page) {
   return buildProductListingHref(ctx, { page });
 }
 
 /** Resolve view + params for product listing navigation. */
 export function resolveProductListingNavigation(ctx, updates = {}) {
-  const state = { ...ctx, ...updates };
-  const params = productListingToParams(state, {});
-
-  if (state.brandSlug && !state.categorySlug) {
-    return { view: VIEWS.BRANDS, params: { brand: state.brandSlug, ...params } };
-  }
-  if (state.categorySlug) {
-    return { view: VIEWS.CATEGORY, params: { category: state.categorySlug, ...params } };
-  }
-  return { view: VIEWS.PRODUCTS, params };
+  const next = mergeListingContext(ctx, updates);
+  return listingContextToNavigation(next);
 }
 
-/** Parse product listing context from URLSearchParams + optional path params. */
+/** Parse ListingContext from URLSearchParams + path params. */
 export function createProductListingContext(params, pathParams = {}) {
-  const state = parseProductListingState(params, pathParams);
-  return {
-    search: state.search,
-    categorySlug: state.categorySlug,
-    brandSlug: state.brandSlug,
-    page: state.page,
-    pageSize: state.pageSize,
-    limit: state.pageSize,
-    sort: state.sort,
-    minPrice: state.minPrice,
-    maxPrice: state.maxPrice,
-    offset: (state.page - 1) * state.pageSize,
-  };
+  return parseListingContext(params, pathParams);
+}
+
+/** Return raw ListingContext (preferred for new code). */
+export function parseProductListingContext(params, pathParams = {}) {
+  return parseListingContext(params, pathParams);
 }
 
 /** Build href for categories/brands index listing. */
@@ -66,21 +107,28 @@ export function buildIndexListingHref(view, state, updates = {}) {
   return view === VIEWS.CATEGORIES ? Routes.categoryIndex(params) : Routes.brandIndex(params);
 }
 
-/** Build pagination href for index listing. */
 export function buildIndexListingPageHref(view, state, page) {
   return buildIndexListingHref(view, state, { page });
 }
 
-/** Resolve view + params for index listing navigation. */
 export function resolveIndexListingNavigation(view, state, updates = {}) {
   const kind = view === VIEWS.CATEGORIES ? 'categoriesIndex' : 'brandsIndex';
-  return {
-    view,
-    params: indexListingToParams(state, updates, kind),
-  };
+  return { view, params: indexListingToParams(state, updates, kind) };
 }
 
-/** Create index listing context from URLSearchParams. */
-export function createIndexListingContext(params, kind = 'categoriesIndex', pathParams = {}) {
-  return parseIndexListingState(params, kind, pathParams);
+export function createIndexListingContext(params, kind = 'categoriesIndex') {
+  return parseIndexListingState(params, kind);
 }
+
+export {
+  createListingContextFromProduct,
+  createEmptyListingContext,
+  parseListingContext,
+  getCategorySlug,
+  getBrandSlug,
+  getSortComposite,
+  mergeListingContext,
+  listingContextToHref,
+  buildListingBreadcrumbs,
+  renderBreadcrumbsHtml,
+};

@@ -9,6 +9,8 @@ export const QUERY_PARAMS = Object.freeze({
   SORT_BY: 'sortBy',
   SORT_DIR: 'sortDir',
   SEARCH: 'search',
+  BRAND: 'brand',
+  CATEGORY: 'category',
   MIN_PRICE: 'minPrice',
   MAX_PRICE: 'maxPrice',
   SKU: 'sku',
@@ -19,11 +21,9 @@ export const LEGACY_QUERY_PARAMS = Object.freeze({
   LIMIT: 'limit',
   SORT: 'sort',
   ORDER: 'order',
-  BRAND: 'brand',
-  CATEGORY: 'category',
 });
 
-/** Internal path-segment keys (never appear in query strings). */
+/** Internal path-segment keys used during parse/merge. */
 export const PATH_PARAMS = Object.freeze({
   BRAND: 'brand',
   CATEGORY: 'category',

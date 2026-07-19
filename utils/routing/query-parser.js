@@ -1,6 +1,6 @@
 /**
  * Parse URLSearchParams into typed listing state objects.
- * Accepts canonical (sortBy, sortDir, pageSize) and legacy (sort, order, limit) params.
+ * Supports path-primary + query-secondary filter composition.
  */
 import {
   QUERY_PARAMS,
@@ -9,7 +9,13 @@ import {
   LISTING_DEFAULTS,
   DEFAULT_PAGE_SIZE,
 } from './query-params.js';
+import { LISTING_PRIMARY, detectPrimaryFromPath } from './listing-config.js';
 import { parseSortFromParams, sortCompositeToQuery } from './sort-mapper.js';
+import {
+  parseListingContext,
+  listingContextToViewState,
+  listingContextToQueryParams,
+} from './listing-context.js';
 
 function parseIntParam(value, fallback) {
   const n = parseInt(value || '', 10);
@@ -29,40 +35,13 @@ export function parsePagination(params, defaultPageSize = DEFAULT_PAGE_SIZE) {
   };
 }
 
-/** Resolve category/brand slug from path params first, then legacy query params. */
-function resolvePathSlugs(params, pathParams = {}) {
-  return {
-    categorySlug: pathParams[PATH_PARAMS.CATEGORY]
-      || params.get(LEGACY_QUERY_PARAMS.CATEGORY)
-      || '',
-    brandSlug: pathParams[PATH_PARAMS.BRAND]
-      || params.get(LEGACY_QUERY_PARAMS.BRAND)
-      || '',
-  };
-}
-
-/** Parse product listing query state (products / category / brand listings). */
+/** Parse product listing query state (legacy flat shape — prefer parseListingContext). */
 export function parseProductListingState(params, pathParams = {}) {
-  const defaults = LISTING_DEFAULTS.products;
-  const { page, pageSize } = parsePagination(params, defaults.pageSize);
-  const slugs = resolvePathSlugs(params, pathParams);
-  const sort = parseSortFromParams(params, 'productListing');
-
-  return {
-    search: params.get(QUERY_PARAMS.SEARCH) || '',
-    categorySlug: slugs.categorySlug,
-    brandSlug: slugs.brandSlug,
-    page,
-    pageSize,
-    limit: pageSize,
-    sort,
-    minPrice: params.get(QUERY_PARAMS.MIN_PRICE) || '',
-    maxPrice: params.get(QUERY_PARAMS.MAX_PRICE) || '',
-  };
+  return listingContextToViewState(parseListingContext(params, pathParams));
 }
 
 /** Parse categories/brands index listing state. */
-export function parseIndexListingState(params, kind = 'categoriesIndex', pathParams = {}) {
+export function parseIndexListingState(params, kind = 'categoriesIndex') {
   const defaults = LISTING_DEFAULTS[kind] || LISTING_DEFAULTS.categoriesIndex;
   const { page, pageSize } = parsePagination(params, defaults.pageSize);
   const sort = parseSortFromParams(params, 'index');
@@ -76,10 +55,7 @@ export function parseIndexListingState(params, kind = 'categoriesIndex', pathPar
   };
 }
 
-/**
- * Merge path params into URLSearchParams for unified view consumption.
- * Path segments take precedence over legacy query params.
- */
+/** Merge path params into URLSearchParams for unified view consumption. */
 export function mergePathParams(searchParams, pathParams = {}) {
   const merged = new URLSearchParams(searchParams);
 
@@ -99,27 +75,39 @@ export function mergePathParams(searchParams, pathParams = {}) {
   return merged;
 }
 
-/** Convert product listing state to canonical navigate() query params only. */
-export function productListingToParams(state, updates = {}) {
-  const next = { ...state, ...updates };
-  if (next.limit != null && next.pageSize == null) next.pageSize = next.limit;
+/** Convert listing state to canonical query params (respects primary composition). */
+export function productListingToParams(state) {
+  if (state.filters && state.primary) {
+    return listingContextToQueryParams(state);
+  }
+
   const defaults = LISTING_DEFAULTS.products;
+  const primary = state.primary || LISTING_PRIMARY.PRODUCTS;
   const params = {};
 
-  if (next.search) params[QUERY_PARAMS.SEARCH] = next.search;
-  Object.assign(params, sortCompositeToQuery(next.sort, 'productListing'));
+  if (state.search) params[QUERY_PARAMS.SEARCH] = state.search;
+  Object.assign(params, sortCompositeToQuery(state.sort, 'productListing'));
 
-  if (next.page > 1) params[QUERY_PARAMS.PAGE] = next.page;
-  if (next.pageSize !== defaults.pageSize && next.pageSize != null) {
-    params[QUERY_PARAMS.PAGE_SIZE] = next.pageSize;
+  if (state.page > 1) params[QUERY_PARAMS.PAGE] = state.page;
+  if (state.pageSize !== defaults.pageSize && state.pageSize != null) {
+    params[QUERY_PARAMS.PAGE_SIZE] = state.pageSize;
   }
-  if (next.minPrice) params[QUERY_PARAMS.MIN_PRICE] = next.minPrice;
-  if (next.maxPrice) params[QUERY_PARAMS.MAX_PRICE] = next.maxPrice;
+  if (state.minPrice) params[QUERY_PARAMS.MIN_PRICE] = state.minPrice;
+  if (state.maxPrice) params[QUERY_PARAMS.MAX_PRICE] = state.maxPrice;
+
+  if (primary === LISTING_PRIMARY.CATEGORY && state.brandSlug) {
+    params[QUERY_PARAMS.BRAND] = state.brandSlug;
+  } else if (primary === LISTING_PRIMARY.BRAND && state.categorySlug) {
+    params[QUERY_PARAMS.CATEGORY] = state.categorySlug;
+  } else if (primary === LISTING_PRIMARY.PRODUCTS) {
+    if (state.categorySlug) params[QUERY_PARAMS.CATEGORY] = state.categorySlug;
+    if (state.brandSlug) params[QUERY_PARAMS.BRAND] = state.brandSlug;
+  }
 
   return params;
 }
 
-/** Convert index listing state to canonical navigate() query params only. */
+/** Convert index listing state to canonical navigate() query params. */
 export function indexListingToParams(state, updates = {}, kind = 'categoriesIndex') {
   const defaults = LISTING_DEFAULTS[kind] || LISTING_DEFAULTS.categoriesIndex;
   const next = { ...state, ...updates };
@@ -137,24 +125,12 @@ export function indexListingToParams(state, updates = {}, kind = 'categoriesInde
   return params;
 }
 
-/** Detect whether URL contains legacy query params that should be canonicalized. */
+/** Detect legacy query params. */
 export function hasLegacyQueryParams(searchParams) {
   return searchParams.has(LEGACY_QUERY_PARAMS.LIMIT)
     || searchParams.has(LEGACY_QUERY_PARAMS.SORT)
-    || searchParams.has(LEGACY_QUERY_PARAMS.ORDER)
-    || searchParams.has(LEGACY_QUERY_PARAMS.BRAND)
-    || searchParams.has(LEGACY_QUERY_PARAMS.CATEGORY);
+    || searchParams.has(LEGACY_QUERY_PARAMS.ORDER);
 }
 
-/** Whether pathname uses legacy single-segment category URL (/:slug). */
-export function isLegacyCategoryPath(pathname) {
-  const path = pathname || '/';
-  const catM = path.match(/^\/([^/]+)$/);
-  if (!catM) return false;
-  const seg = decodeURIComponent(catM[1]);
-  const reserved = new Set([
-    'products', 'brands', 'categories', 'cart', 'checkout', 'confirmation',
-    'login', 'signup', 'saved', 'admin', 'product',
-  ]);
-  return !reserved.has(seg);
-}
+/** Whether pathname uses legacy single-segment category URL. */
+export { isLegacyCategoryPath, isProductListingPath } from './listing-config.js';

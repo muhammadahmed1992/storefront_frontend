@@ -24,8 +24,13 @@ import {
 import {
   mergePathParams,
   hasLegacyQueryParams,
-  isLegacyCategoryPath,
 } from '../utils/routing/query-parser.js';
+import { isLegacyCategoryPath, isProductListingPath } from '../utils/routing/listing-config.js';
+import {
+  isListingNavigateView,
+  resolveListingNavigationFromLocation,
+  resolveListingNavigateTarget,
+} from '../utils/routing/listing-route.js';
 
 const OUTLET_ID = 'spa-outlet';
 const ASSET_PATH_RE = /\.(json|js|mjs|cjs|css|png|jpe?g|gif|webp|svg|ico|woff2?|map|pdf|txt)$/i;
@@ -72,12 +77,15 @@ export function normalizePathname(pathname) {
   return p || '/';
 }
 
-/** Build a canonical URL for a view + params. */
-export function buildUrl(view, extra = {}) {
-  return buildRoute(view, extra);
+/** Resolve navigation target + canonical URL (listing routes use ListingContext). */
+function resolveNavigateTarget(view, extraParams = {}) {
+  if (isListingNavigateView(view)) {
+    return resolveListingNavigateTarget(view, extraParams);
+  }
+  return { view, params: extraParams, url: buildRoute(view, extraParams) };
 }
 
-/** Parse current location into view + URLSearchParams. */
+/** Parse current location into view + URLSearchParams (render view may differ from navigate view). */
 export function parseRoute() {
   const u = new URL(window.location.href);
   const path = normalizePathname(u.pathname);
@@ -87,21 +95,23 @@ export function parseRoute() {
 }
 
 export function navigate(view, extraParams = {}) {
-  const url = buildUrl(view, extraParams);
-  history.pushState({ view, ...extraParams }, '', url);
+  const target = resolveNavigateTarget(view, extraParams);
+  const current = `${normalizePathname(window.location.pathname)}${window.location.search || ''}`;
+  if (target.url === current) return renderCurrent();
+  history.pushState({ view: target.view, ...target.params }, '', target.url);
   return renderCurrent();
 }
 
 export function replace(view, extraParams = {}) {
-  const url = buildUrl(view, extraParams);
-  history.replaceState({ view, ...extraParams }, '', url);
+  const target = resolveNavigateTarget(view, extraParams);
+  history.replaceState({ view: target.view, ...target.params }, '', target.url);
   return renderCurrent();
 }
 
 /** Update URL without re-rendering — use for variant sku selection. */
 export function silentReplace(view, extraParams = {}) {
-  const url = buildUrl(view, extraParams);
-  history.replaceState({ view, ...extraParams }, '', url);
+  const target = resolveNavigateTarget(view, extraParams);
+  history.replaceState({ view: target.view, ...target.params }, '', target.url);
 }
 
 function isSpaHref(href) {
@@ -145,18 +155,20 @@ function upgradeLegacyQueryRouting() {
   const extra = Object.fromEntries(
     [...u.searchParams.entries()].filter(([k]) => k !== 'view'),
   );
-  const clean = buildUrl(v, extra);
-  history.replaceState(history.state, '', clean);
+  const target = resolveNavigateTarget(v, extra);
+  history.replaceState(history.state, '', target.url);
 }
 
-/** Upgrade legacy paths/query params to canonical URLs without re-render. */
-function canonicalizeLegacyUrl() {
+/** Upgrade non-canonical listing URLs (legacy + resource promotion) without re-render. */
+function canonicalizeListingUrl() {
   const u = new URL(window.location.href);
   const path = normalizePathname(u.pathname);
   const { pathParams } = parsePath(path);
 
-  const needsUpgrade = hasLegacyQueryParams(u.searchParams) || isLegacyCategoryPath(path);
-  if (!needsUpgrade) return;
+  const isListing = isProductListingPath(path);
+  const hasLegacy = hasLegacyQueryParams(u.searchParams) || isLegacyCategoryPath(path);
+
+  if (!isListing && !hasLegacy) return;
 
   const canonical = buildCanonicalUrl(path, u.searchParams, pathParams);
   const current = `${path}${u.search || ''}`;
@@ -208,7 +220,7 @@ export function onRoute(cb) { _onRoute = cb; }
 export function initSpaRouter() {
   restoreLastRouteAfterFallback();
   upgradeLegacyQueryRouting();
-  canonicalizeLegacyUrl();
+  canonicalizeListingUrl();
 
   document.addEventListener(
     'click',
@@ -226,6 +238,15 @@ export function initSpaRouter() {
       if (!isSpaHref(anchor.href)) return;
 
       e.preventDefault();
+      const u = new URL(anchor.href, window.location.origin);
+      const pathname = normalizePathname(u.pathname);
+
+      if (isProductListingPath(pathname)) {
+        const target = resolveListingNavigationFromLocation(pathname, u.searchParams);
+        navigate(target.view, target.params);
+        return;
+      }
+
       const { view, params } = hrefToView(anchor.href);
       navigate(view, Object.fromEntries(params.entries()));
     },

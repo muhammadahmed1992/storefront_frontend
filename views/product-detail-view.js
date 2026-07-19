@@ -1,6 +1,6 @@
 import { api } from '../components/api.js';
 import { cartStore } from '../components/api.js';
-import { navigate, silentReplace, Routes } from '../utils/routing/navigation.js';
+import { navigate, silentReplace, Routes, buildProductListingHref, buildListingBreadcrumbs, renderBreadcrumbsHtml, createListingContextFromProduct, createEmptyListingContext } from '../utils/routing/navigation.js';
 import {
   mapListProduct,
   previewUrl,
@@ -87,7 +87,7 @@ export async function mountProduct(outlet, params) {
   outlet.innerHTML = `
 <section class="bg-neutral-100 py-4">
   <div class="container">
-    <ul class="d-flex links-color-secondary text-secondary gap-1">
+    <ul class="d-flex links-color-secondary text-secondary gap-1 flex-wrap mb-0" id="breadcrumbList">
       <li><a href="${Routes.home()}" data-spa>Home</a></li>
       <li><span class="px-1">/</span><a href="${Routes.products()}" data-spa>Products</a></li>
       <li><span class="px-1">/</span><span id="breadProduct">Loading…</span></li>
@@ -117,7 +117,7 @@ export async function mountProduct(outlet, params) {
   }
 
   const catSlug = categorySlug || slugify(product.categoryName || product.category_name || '');
-  const catHref = catSlug ? Routes.categoryListing(catSlug) : Routes.products();
+  const brandSlug = product.brandSlug || product.brand_slug || slugify(product.brandName || '');
 
   let selectedVariant = pickVariant(product, skuParam);
   let galleryUrls = [];
@@ -126,6 +126,27 @@ export async function mountProduct(outlet, params) {
     if (!a.isPrimary && b.isPrimary) return 1;
     return (a.displayOrder ?? 0) - (b.displayOrder ?? 0);
   });
+
+  const displayTitle = selectedVariant?.displayName || product.name;
+  const listingCtx = createListingContextFromProduct(product, catSlug);
+
+  const breadcrumbs = buildListingBreadcrumbs(listingCtx, {
+    categoryName: product.categoryName || product.category_name,
+    brandName: product.brandName,
+    productName: displayTitle,
+  });
+
+  const breadcrumbList = outlet.querySelector('#breadcrumbList');
+  if (breadcrumbList) {
+    breadcrumbList.innerHTML = renderBreadcrumbsHtml(breadcrumbs);
+  }
+
+  const catHref = catSlug
+    ? buildProductListingHref(createEmptyListingContext(), { category: catSlug })
+    : Routes.products();
+  const brandHref = brandSlug
+    ? buildProductListingHref(createEmptyListingContext(), { brand: brandSlug })
+    : null;
 
   function resolveGalleryUrls() {
     const urls = productImages.length
@@ -144,7 +165,6 @@ export async function mountProduct(outlet, params) {
     const displayTitle = selectedVariant?.displayName || product.name;
 
     document.title = `${displayTitle} — StoreFront`;
-    outlet.querySelector('#breadProduct').textContent = displayTitle.slice(0, 40) + (displayTitle.length > 40 ? '…' : '');
 
     const priceEl = outlet.querySelector('#priceDisplay');
     const saveEl = outlet.querySelector('#saveDisplay');
@@ -182,10 +202,8 @@ export async function mountProduct(outlet, params) {
   const initialPricing = mapVariantPricing(selectedVariant, product);
   const initialStock = variantStock(selectedVariant);
   const initialPurchasable = product.isPurchasable !== false && isPurchasableVariant(selectedVariant);
-  const displayTitle = selectedVariant?.displayName || product.name;
 
   document.title = `${displayTitle} — StoreFront`;
-  outlet.querySelector('#breadProduct').textContent = displayTitle.slice(0, 40) + (displayTitle.length > 40 ? '…' : '');
 
   outlet.querySelector('#productContent').innerHTML = `
 <div class="row">
@@ -208,7 +226,7 @@ export async function mountProduct(outlet, params) {
   <main class="lg:col-4 md:col-6">
     <article>
       <h5 class="mt-2" id="productTitle">${displayTitle}</h5>
-      ${product.brandName ? `<p class="text-secondary mb-2"><a href="${Routes.brandListing(slugify(product.brandName))}" data-spa>${product.brandName}</a></p>` : ''}
+      ${product.brandName && brandHref ? `<p class="text-secondary mb-2"><a href="${brandHref}" data-spa>${product.brandName}</a></p>` : ''}
       ${product.categoryName ? `<p class="text-secondary mb-2"><a href="${catHref}" data-spa>${product.categoryName}</a></p>` : ''}
 
       <p id="stockDisplay" class="${initialPurchasable ? 'text-green' : 'text-secondary'} d-flex align-items-center mb-3">
