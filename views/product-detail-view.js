@@ -1,10 +1,10 @@
 import { api } from '../components/api.js';
 import { cartStore } from '../components/api.js';
 import { navigate, silentReplace } from '../components/spa-router.js';
+import { Routes } from '../utils/routing/navigation.js';
 import {
   mapListProduct,
   previewUrl,
-  productHref,
   slugify,
   mapVariantPricing,
   pricingHtml,
@@ -15,7 +15,7 @@ import {
 import { formatCurrency } from '../utils/currency.js';
 
 function relatedCardHtml(p) {
-  const href = productHref(p);
+  const href = Routes.productFromCatalog(p);
   const img = p.image || 'uikit-images/product-basic/1.png';
   return `
 <div>
@@ -89,8 +89,8 @@ export async function mountProduct(outlet, params) {
 <section class="bg-neutral-100 py-4">
   <div class="container">
     <ul class="d-flex links-color-secondary text-secondary gap-1">
-      <li><a href="/" data-spa>Home</a></li>
-      <li><span class="px-1">/</span><a href="/products" data-spa>Products</a></li>
+      <li><a href="${Routes.home()}" data-spa>Home</a></li>
+      <li><span class="px-1">/</span><a href="${Routes.products()}" data-spa>Products</a></li>
       <li><span class="px-1">/</span><span id="breadProduct">Loading…</span></li>
     </ul>
   </div>
@@ -111,14 +111,14 @@ export async function mountProduct(outlet, params) {
 <div class="py-10 text-center">
   <h5 class="mb-3">Product not found</h5>
   <p class="text-secondary mb-4">This product may be unavailable or the link is incorrect.</p>
-  <a href="/products" class="btn btn-primary" data-spa>Browse products</a>
+  <a href="${Routes.products()}" class="btn btn-primary" data-spa>Browse products</a>
 </div>`;
     outlet.querySelector('#breadProduct').textContent = 'Not found';
     return;
   }
 
   const catSlug = categorySlug || slugify(product.categoryName || product.category_name || '');
-  const catHref = catSlug ? `/${encodeURIComponent(catSlug)}` : '/products';
+  const catHref = catSlug ? Routes.categoryListing(catSlug) : Routes.products();
 
   let selectedVariant = pickVariant(product, skuParam);
   let galleryUrls = [];
@@ -209,7 +209,7 @@ export async function mountProduct(outlet, params) {
   <main class="lg:col-4 md:col-6">
     <article>
       <h5 class="mt-2" id="productTitle">${displayTitle}</h5>
-      ${product.brandName ? `<p class="text-secondary mb-2"><a href="/brands/${encodeURIComponent(slugify(product.brandName))}" data-spa>${product.brandName}</a></p>` : ''}
+      ${product.brandName ? `<p class="text-secondary mb-2"><a href="${Routes.brandListing(slugify(product.brandName))}" data-spa>${product.brandName}</a></p>` : ''}
       ${product.categoryName ? `<p class="text-secondary mb-2"><a href="${catHref}" data-spa>${product.categoryName}</a></p>` : ''}
 
       <p id="stockDisplay" class="${initialPurchasable ? 'text-green' : 'text-secondary'} d-flex align-items-center mb-3">

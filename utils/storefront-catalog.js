@@ -4,6 +4,8 @@
 import { BASE_URL } from '../services/http.js';
 import { formatCurrency } from './currency.js';
 import { hasFeature, getTenantFeatures, FEATURES } from './features.js';
+import { Routes } from './routing/routes.js';
+import { appendQuery } from './routing/query-builder.js';
 
 function isStorefrontDiscountsAllowed() {
   const tenantFeatures = getTenantFeatures();
@@ -13,7 +15,7 @@ function isStorefrontDiscountsAllowed() {
   return hasFeature(FEATURES.DISCOUNTS);
 }
 
-export const DEFAULT_PAGE_SIZE = 12;
+export { DEFAULT_PAGE_SIZE } from './routing/query-params.js';
 export const PAGE_SIZE_OPTIONS = [12, 24, 48];
 
 export function slugify(value) {
@@ -156,22 +158,11 @@ export function pricingHtml(pricing, currency = 'PKR', { size = 'md' } = {}) {
 }
 
 export function productHref(p) {
-  const catSlug = p.categorySlug || slugify(p.categoryName || p.category_name || '');
-  if (p.slug && catSlug) return `/${catSlug}/${p.slug}`;
-  if (p.slug) return `/product/${p.slug}`;
-  return `/product/${p.id}`;
+  return Routes.productFromCatalog(p);
 }
 
 export function buildPageUrl(basePath, params) {
-  const sp = new URLSearchParams();
-  Object.entries(params).forEach(([k, v]) => {
-    if (v != null && v !== '' && !(k === 'page' && Number(v) <= 1)) {
-      if (k === 'limit' && Number(v) === DEFAULT_PAGE_SIZE) return;
-      sp.set(k, String(v));
-    }
-  });
-  const q = sp.toString();
-  return q ? `${basePath}?${q}` : basePath;
+  return appendQuery(basePath, params, { schema: 'productListing' });
 }
 
 export function paginationControls(pagination, { buildHref, limit }) {

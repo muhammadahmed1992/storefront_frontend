@@ -1,6 +1,7 @@
 import { api } from '../components/api.js';
 import { cartStore } from '../components/api.js';
-import { mapListProduct, productHref, pricingHtml, mapVariantPricing } from '../utils/storefront-catalog.js';
+import { Routes } from '../utils/routing/navigation.js';
+import { mapListProduct, slugify, pricingHtml, mapVariantPricing } from '../utils/storefront-catalog.js';
 import { formatCurrency } from '../utils/currency.js';
 
 function productCardHtml(p) {
@@ -10,7 +11,7 @@ function productCardHtml(p) {
   const mrp = showMrp ? Number(p.mrp || 0) : 0;
   const hasDiscount = discountEnabled && showMrp && mrp > 0 && price > 0 && price < mrp;
   const img = p.image || 'uikit-images/product-basic/1.png';
-  const href = productHref(p);
+  const href = Routes.productFromCatalog(p);
   return `
 <div>
   <a href="${href}" class="card hover:border-color-primary-300 overflow-hidden text-decoration-none d-block" data-spa>
@@ -45,10 +46,10 @@ export async function mountHome(outlet) {
       <div class="row gap-x-3">
         <aside class="lg:w-65">
           <nav class="nav nav-col max-lg:hidden" id="homeSideNav">
-            <a class="nav-link" href="/categories" data-spa>Browse categories</a>
-            <a class="nav-link" href="/brands" data-spa>Browse brands</a>
-            <a class="nav-link" href="/products?sort=newest" data-spa>New arrivals</a>
-            <a class="nav-link" href="/products" data-spa>All products</a>
+            <a class="nav-link" href="${Routes.categoryIndex()}" data-spa>Browse categories</a>
+            <a class="nav-link" href="${Routes.brandIndex()}" data-spa>Browse brands</a>
+            <a class="nav-link" href="${Routes.products({ sort: 'newest' })}" data-spa>New arrivals</a>
+            <a class="nav-link" href="${Routes.products()}" data-spa>All products</a>
           </nav>
         </aside>
         <div class="lg:col">
@@ -60,7 +61,7 @@ export async function mountHome(outlet) {
                     <span class="text-primary">Premium Beauty</span><br>
                     Shop our catalog
                   </h2>
-                  <a href="/products" class="btn btn-neutral btn-lg" data-spa>Shop now</a>
+                  <a href="${Routes.products()}" class="btn btn-neutral btn-lg" data-spa>Shop now</a>
                 </div>
                 <img src="uikit-images/banners/main-phone.png" alt="Banner" class="lg:h-90 w-full rounded">
               </article>
@@ -70,7 +71,7 @@ export async function mountHome(outlet) {
                 style="background-image:url(uikit-images/banners/man.png);">
                 <div class="bg-alpha-6 py-10 text-white text-center d-flex flex-col justify-content-between h-full">
                   <h5 class="text-xl mb-5">Get $10 off<br>for first order</h5>
-                  <div><a href="/products" class="btn btn-outline border-white rounded-full" data-spa>Get offer</a></div>
+                  <div><a href="${Routes.products()}" class="btn btn-outline border-white rounded-full" data-spa>Get offer</a></div>
                 </div>
               </article>
             </div>
@@ -125,7 +126,7 @@ export async function mountHome(outlet) {
   <div class="container">
     <header class="mb-4 d-flex align-items-center">
       <h4 class="mb-0">Shop by category</h4>
-      <a href="/categories" class="ml-auto text-primary" data-spa>View all</a>
+      <a href="${Routes.categoryIndex()}" class="ml-auto text-primary" data-spa>View all</a>
     </header>
     <div class="row row-cols-2 md:row-cols-4 gap-4" id="categoryGrid">
       <div class="col-12 text-secondary">Loading categories…</div>
@@ -246,7 +247,7 @@ export async function mountHome(outlet) {
         ? Math.round(((mrp - price) / mrp) * 100)
         : 0;
       const img = p.image || 'uikit-images/product-basic/1.png';
-      const href = productHref(p);
+      const href = Routes.productFromCatalog(p);
       return `
 <div class="md:col sm:col-4 col-6 border-left">
   <figure class="p-2">
@@ -265,10 +266,10 @@ export async function mountHome(outlet) {
     categoryGrid.innerHTML = `<div class="col-12 text-secondary">No categories available.</div>`;
   } else {
     categoryGrid.innerHTML = categories.map((c) => {
-      const slug = c.slug || String(c.name || '').toLowerCase().replace(/\s+/g, '-');
+      const slug = c.slug || slugify(c.name);
       return `
 <div class="col">
-  <a href="/${encodeURIComponent(slug)}" class="card p-4 text-decoration-none d-block text-center" data-spa>
+  <a href="${Routes.categoryListing(slug)}" class="card p-4 text-decoration-none d-block text-center" data-spa>
     <strong>${c.name}</strong>
   </a>
 </div>`;

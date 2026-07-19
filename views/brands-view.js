@@ -1,7 +1,12 @@
 import { api } from '../components/api.js';
-import { navigate } from '../components/spa-router.js';
 import {
-  buildPageUrl,
+  Routes,
+  goToIndexListing,
+  createIndexListingContext,
+  buildIndexListingPageHref,
+  VIEWS,
+} from '../utils/routing/navigation.js';
+import {
   paginationControls,
   bindPaginationControls,
   DEFAULT_PAGE_SIZE,
@@ -26,7 +31,7 @@ function sortToApi(sortKey) {
 function brandCard(b) {
   const slug = b.slug || slugify(b.name);
   const img = previewUrl(b.logoUrl || b.logo_url || b.thumbnailUrl || b.thumbnail_url);
-  const href = `/brands/${encodeURIComponent(slug)}`;
+  const href = Routes.brandListing(slug);
   return `
 <div class="col">
   <a href="${href}" class="card hover:border-color-primary-300 text-decoration-none d-block h-full" data-spa>
@@ -46,10 +51,8 @@ function brandCard(b) {
 export async function mountBrands(outlet, params) {
   document.title = 'Brands — StoreFront';
 
-  const search = params.get('search') || '';
-  const sort = params.get('sort') || 'name_asc';
-  const page = Math.max(1, parseInt(params.get('page') || '1', 10) || 1);
-  const limit = Math.max(1, parseInt(params.get('limit') || String(PAGE_SIZE), 10) || PAGE_SIZE);
+  const state = createIndexListingContext(params, 'brandsIndex');
+  const { search, sort, page, limit } = state;
 
   outlet.innerHTML = `
 <section class="py-10">
@@ -109,7 +112,7 @@ export async function mountBrands(outlet, params) {
   if (loadError) {
     grid.innerHTML = `<div class="col-12 py-10 text-center"><p class="text-secondary mb-3">Could not load brands.</p><button class="btn btn-primary" id="retryBtn">Retry</button></div>`;
     countEl.textContent = '';
-    outlet.querySelector('#retryBtn')?.addEventListener('click', () => navigate('brands', Object.fromEntries(params.entries())));
+    outlet.querySelector('#retryBtn')?.addEventListener('click', () => goToIndexListing(VIEWS.BRANDS, state));
     return;
   }
 
@@ -124,35 +127,21 @@ export async function mountBrands(outlet, params) {
 
   if (pagination) {
     paginationEl.innerHTML = paginationControls(pagination, {
-      buildHref: (p) => buildPageUrl('/brands', {
-        search: search || undefined,
-        sort: sort !== 'name_asc' ? sort : undefined,
-        limit: limit !== PAGE_SIZE ? limit : undefined,
-        page: p,
-      }),
+      buildHref: (p) => buildIndexListingPageHref(VIEWS.BRANDS, state, p),
       limit,
     });
     bindPaginationControls(outlet, (nextLimit) => {
-      navigate('brands', {
-        search: search || undefined,
-        sort: sort !== 'name_asc' ? sort : undefined,
-        limit: nextLimit,
-        page: 1,
-      });
+      goToIndexListing(VIEWS.BRANDS, state, { limit: nextLimit, page: 1 });
     });
   }
 
   outlet.querySelector('#searchForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const q = outlet.querySelector('#searchInput')?.value.trim();
-    navigate('brands', { search: q || undefined, sort: sort !== 'name_asc' ? sort : undefined, page: 1 });
+    goToIndexListing(VIEWS.BRANDS, state, { search: q || undefined, page: 1 });
   });
 
   outlet.querySelector('#sortSelect')?.addEventListener('change', (e) => {
-    navigate('brands', {
-      search: search || undefined,
-      sort: e.target.value,
-      page: 1,
-    });
+    goToIndexListing(VIEWS.BRANDS, state, { sort: e.target.value, page: 1 });
   });
 }

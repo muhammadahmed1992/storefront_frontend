@@ -1,4 +1,4 @@
-import { navigate } from '../components/spa-router.js';
+import { Routes, goToSearch, navigate } from '../utils/routing/navigation.js';
 
 function getSaved() {
   try { return JSON.parse(localStorage.getItem('spa_saved') || '[]'); } catch { return []; }
@@ -26,7 +26,7 @@ export function mountSaved(outlet) {
       <p class="text-secondary" style="font-size:14px;margin-bottom:24px;">
         Browse our products and save the ones you love. They'll show up here.
       </p>
-      <a href="/products" data-spa class="btn btn-primary">Start browsing</a>
+      <a href="${Routes.products()}" data-spa class="btn btn-primary">Start browsing</a>
     </div>
   </div>
 </section>`;
@@ -45,7 +45,7 @@ export function mountSaved(outlet) {
   <div class="product-grid" id="savedGrid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1.25rem;display:grid;">
     ${items.map(item => `
     <div class="card hover:shadow-md transition" style="overflow:hidden;border-radius:12px;" data-id="${item.id}">
-      <a href="/product/${encodeURIComponent(item.slug || item.id)}" data-spa>
+      <a href="${Routes.product({ slug: item.slug || String(item.id) })}" data-spa>
         <div style="aspect-ratio:1;overflow:hidden;background:#f8f7f4;">
           <img src="${item.image || ''}" alt="${escHtml(item.name)}"
             onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22120%22 height=%22120%22%3E%3Crect width=%22120%22 height=%22120%22 fill=%22%23f0ede6%22/%3E%3C/svg%3E'"
@@ -53,14 +53,14 @@ export function mountSaved(outlet) {
         </div>
       </a>
       <div style="padding:12px;">
-        <a href="/product/${encodeURIComponent(item.slug || item.id)}" data-spa
+        <a href="${Routes.product({ slug: item.slug || String(item.id) })}" data-spa
           class="text-decoration-none text-neutral-1000 fw-medium"
           style="font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escHtml(item.name)}</a>
         <div style="margin-top:8px;font-size:16px;font-weight:700;color:var(--primary-500);">
           PKR ${(item.price || 0).toLocaleString()}
         </div>
         <div class="d-flex gap-2 mt-3">
-          <a href="/product/${encodeURIComponent(item.slug || item.id)}" data-spa class="btn btn-primary btn-sm flex-grow-1">
+          <a href="${Routes.product({ slug: item.slug || String(item.id) })}" data-spa class="btn btn-primary btn-sm flex-grow-1">
             View product
           </a>
           <button class="btn btn-default btn-icon btn-sm remove-saved-btn" data-id="${item.id}" title="Remove">

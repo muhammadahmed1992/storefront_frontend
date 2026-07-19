@@ -1,7 +1,12 @@
 import { api } from '../components/api.js';
-import { navigate } from '../components/spa-router.js';
 import {
-  buildPageUrl,
+  Routes,
+  goToIndexListing,
+  createIndexListingContext,
+  buildIndexListingPageHref,
+  VIEWS,
+} from '../utils/routing/navigation.js';
+import {
   paginationControls,
   bindPaginationControls,
   DEFAULT_PAGE_SIZE,
@@ -26,7 +31,7 @@ function sortToApi(sortKey) {
 function categoryCard(c) {
   const slug = c.slug || slugify(c.name);
   const img = previewUrl(c.imageUrl || c.image_url || c.thumbnailUrl || c.thumbnail_url);
-  const href = `/${encodeURIComponent(slug)}`;
+  const href = Routes.categoryListing(slug);
   return `
 <div class="col">
   <a href="${href}" class="card hover:border-color-primary-300 text-decoration-none d-block h-full" data-spa>
@@ -46,10 +51,8 @@ function categoryCard(c) {
 export async function mountCategories(outlet, params) {
   document.title = 'Categories — StoreFront';
 
-  const search = params.get('search') || '';
-  const sort = params.get('sort') || 'name_asc';
-  const page = Math.max(1, parseInt(params.get('page') || '1', 10) || 1);
-  const limit = Math.max(1, parseInt(params.get('limit') || String(PAGE_SIZE), 10) || PAGE_SIZE);
+  const state = createIndexListingContext(params, 'categoriesIndex');
+  const { search, sort, page, limit } = state;
 
   outlet.innerHTML = `
 <section class="py-10">
@@ -109,7 +112,7 @@ export async function mountCategories(outlet, params) {
   if (loadError) {
     grid.innerHTML = `<div class="col-12 py-10 text-center"><p class="text-secondary mb-3">Could not load categories.</p><button class="btn btn-primary" id="retryBtn">Retry</button></div>`;
     countEl.textContent = '';
-    outlet.querySelector('#retryBtn')?.addEventListener('click', () => navigate('categories', Object.fromEntries(params.entries())));
+    outlet.querySelector('#retryBtn')?.addEventListener('click', () => goToIndexListing(VIEWS.CATEGORIES, state));
     return;
   }
 
@@ -124,35 +127,21 @@ export async function mountCategories(outlet, params) {
 
   if (pagination) {
     paginationEl.innerHTML = paginationControls(pagination, {
-      buildHref: (p) => buildPageUrl('/categories', {
-        search: search || undefined,
-        sort: sort !== 'name_asc' ? sort : undefined,
-        limit: limit !== PAGE_SIZE ? limit : undefined,
-        page: p,
-      }),
+      buildHref: (p) => buildIndexListingPageHref(VIEWS.CATEGORIES, state, p),
       limit,
     });
     bindPaginationControls(outlet, (nextLimit) => {
-      navigate('categories', {
-        search: search || undefined,
-        sort: sort !== 'name_asc' ? sort : undefined,
-        limit: nextLimit,
-        page: 1,
-      });
+      goToIndexListing(VIEWS.CATEGORIES, state, { limit: nextLimit, page: 1 });
     });
   }
 
   outlet.querySelector('#searchForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const q = outlet.querySelector('#searchInput')?.value.trim();
-    navigate('categories', { search: q || undefined, sort: sort !== 'name_asc' ? sort : undefined, page: 1 });
+    goToIndexListing(VIEWS.CATEGORIES, state, { search: q || undefined, page: 1 });
   });
 
   outlet.querySelector('#sortSelect')?.addEventListener('change', (e) => {
-    navigate('categories', {
-      search: search || undefined,
-      sort: e.target.value,
-      page: 1,
-    });
+    goToIndexListing(VIEWS.CATEGORIES, state, { sort: e.target.value, page: 1 });
   });
 }

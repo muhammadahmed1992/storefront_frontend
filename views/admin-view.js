@@ -4,6 +4,7 @@
  */
 import { api } from "../components/api.js";
 import { navigate } from "../components/spa-router.js";
+import { Routes } from "../utils/routing/routes.js";
 import { getAuthUser, canAccessAdmin } from "../utils/auth.js";
 import { refreshMegaCategoriesFromStorage } from "../components/nav-catalog.js";
 import "../components/thumbnail.js";
@@ -2792,7 +2793,7 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
             nav_order: 999,
             featured: {
               label: `Shop all ${brand.name}`,
-              href: `/brands/${brandSlug}`,
+              href: Routes.brandListing(brandSlug),
             },
             groups: [],
           });
@@ -3183,7 +3184,7 @@ ${
             group.links.push({
               category_id: catId,
               label: catName,
-              href: `/${catSlug}`,
+              href: Routes.categoryListing(catSlug),
               thumbnailUrl: catThumb,
             });
           }
@@ -3418,10 +3419,10 @@ ${
             (g.links || []).forEach((l) => {
               if (Number.isFinite(Number(l.category_id))) {
                 const fixedSlug = catSlugById.get(Number(l.category_id));
-                if (fixedSlug) l.href = `/${fixedSlug}`;
+                if (fixedSlug) l.href = Routes.categoryListing(fixedSlug);
               } else if (typeof l.href === "string" && l.href.startsWith("/")) {
                 const cleaned = slugifySegment(l.href.replace(/^\//, ""));
-                if (cleaned) l.href = `/${cleaned}`;
+                if (cleaned) l.href = Routes.categoryListing(cleaned);
               }
               if (!l.thumbnailUrl && Number.isFinite(Number(l.category_id))) {
                 l.thumbnailUrl = catImageById.get(Number(l.category_id)) || "";

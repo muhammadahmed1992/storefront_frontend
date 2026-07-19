@@ -1,4 +1,5 @@
-import { initSpaRouter, registerView, navigate } from './components/spa-router.js';
+import { initSpaRouter, registerView } from './components/spa-router.js';
+import { Routes, goToSearch, navigate } from './utils/routing/navigation.js';
 import './components/thumbnail.js';
 import { mountHome }         from './views/home-view.js';
 import { mountProducts }     from './views/products-view.js';
@@ -94,7 +95,7 @@ function buildMegaDropdown() {
               ${esc(cat.label)}
               <span style="font-weight:400;font-size:12px;color:var(--neutral-400);">— ${esc(cat.tagline)}</span>
             </h6>
-            <a href="${cat.featured?.href || '/products'}" class="mega-panel-see-all" data-spa>See all →</a>
+            <a href="${cat.featured?.href || Routes.products()}" class="mega-panel-see-all" data-spa>See all →</a>
           </div>
 
           <div class="mega-panel-grid">
@@ -123,7 +124,7 @@ function buildMegaDropdown() {
           </div>
 
           <div class="mega-panel-footer">
-            <a href="${cat.featured?.href || '/products'}" class="btn btn-primary btn-sm" data-spa>
+            <a href="${cat.featured?.href || Routes.products()}" class="btn btn-primary btn-sm" data-spa>
               ${esc(cat.featured?.label || `Shop all ${cat.label}`)} &rarr;
             </a>
           </div>
@@ -161,14 +162,14 @@ function renderHeader() {
           <div class="text-secondary" style="font-size:12px;">${esc(user.email)}</div>
         </div>
         ${canAccessAdmin(user) ? `
-        <a href="/admin" class="dropdown-item d-flex align-items-center gap-2" data-spa style="font-size:14px;">
+        <a href="${Routes.admin()}" class="dropdown-item d-flex align-items-center gap-2" data-spa style="font-size:14px;">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 2L2 7l10 5 10-5-10-5z"/>
             <path d="M2 17l10 5 10-5M2 12l10 5 10-5"/>
           </svg>
           Admin dashboard
         </a>` : ''}
-        <a href="/saved" class="dropdown-item d-flex align-items-center gap-2" data-spa style="font-size:14px;">
+        <a href="${Routes.saved()}" class="dropdown-item d-flex align-items-center gap-2" data-spa style="font-size:14px;">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 20.5C12 20.5 2 14.5 2 8.69C2 5.83 4.11 3.5 7 3.5C8.5 3.5 10 4 12 6C14 4 15.5 3.5 17 3.5C19.89 3.5 22 5.83 22 8.69C22 14.5 12 20.5 12 20.5Z"/>
           </svg>
@@ -186,7 +187,7 @@ function renderHeader() {
       </div>
     </div>
   ` : `
-    <a href="/login" class="btn btn-default hdr-signin-btn" data-spa>
+    <a href="${Routes.login()}" class="btn btn-default hdr-signin-btn" data-spa>
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none">
         <path d="M6.58 15.48C5.16 16.32 1.45 18.04 3.71 20.2C4.82 21.25 6.05 22 7.59 22H16.41C17.95 22 19.18 21.25 20.29 20.2C22.55 18.04 18.84 16.32 17.42 15.48C14.1 13.51 9.9 13.51 6.58 15.48Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
         <path d="M16.5 6.5C16.5 8.985 14.485 11 12 11C9.515 11 7.5 8.985 7.5 6.5C7.5 4.015 9.515 2 12 2C14.485 2 16.5 4.015 16.5 6.5Z" stroke-width="1.5"/>
@@ -199,7 +200,7 @@ function renderHeader() {
     .slice(0, 5)
     .map(cat => ({
       label: cat?.label || 'Category',
-      href: cat?.featured?.href || '/products',
+      href: cat?.featured?.href || Routes.products(),
     }));
 
   return `
@@ -217,7 +218,7 @@ function renderHeader() {
             <path d="M4 19L20 19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
           </svg>
         </button>
-        <a href="/" class="d-flex align-items-center text-decoration-none" data-spa style="gap:8px;">
+        <a href="${Routes.home()}" class="d-flex align-items-center text-decoration-none" data-spa style="gap:8px;">
           <div style="width:38px;height:38px;background:var(--primary-500);border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
               <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" fill="white"/>
@@ -252,7 +253,7 @@ function renderHeader() {
 
         <!-- Admin (tenant / platform admins only) -->
         ${canAccessAdmin(user) ? `
-        <a href="/admin" class="hdr-action-item btn btn-default btn-icon" data-spa
+        <a href="${Routes.admin()}" class="hdr-action-item btn btn-default btn-icon" data-spa
           style="border-radius:50%;width:40px;height:40px;" title="Admin dashboard">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none">
             <path d="M12 2L2 7l10 5 10-5-10-5z" stroke-width="1.5" stroke-linejoin="round"/>
@@ -261,7 +262,7 @@ function renderHeader() {
         </a>` : ''}
 
         <!-- Saved / Wishlist -->
-        <a href="/saved" class="hdr-action-item btn btn-default btn-icon" data-spa
+        <a href="${Routes.saved()}" class="hdr-action-item btn btn-default btn-icon" data-spa
           style="border-radius:50%;width:40px;height:40px;" title="Saved items">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none">
             <path d="M12 20.5C12 20.5 2 14.5 2 8.69C2 5.83 4.11 3.5 7 3.5C8.5 3.5 10 4 12 6C14 4 15.5 3.5 17 3.5C19.89 3.5 22 5.83 22 8.69C22 14.5 12 20.5 12 20.5Z" stroke-width="1.5"/>
@@ -307,7 +308,7 @@ function renderHeader() {
 
       ${dynamicTopLinks.length
         ? dynamicTopLinks.map(link => `<li><a class="nav-link" href="${link.href}" data-spa style="font-size:13.5px;">${esc(link.label)}</a></li>`).join('')
-        : `<li><a class="nav-link" href="/products" data-spa style="font-size:13.5px;">Products</a></li>`
+        : `<li><a class="nav-link" href="${Routes.products()}" data-spa style="font-size:13.5px;">Products</a></li>`
       }
 
       <li class="ml-auto">
@@ -338,7 +339,7 @@ function attachHeaderListeners(slot) {
   slot.querySelector('#searchForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const q = slot.querySelector('#searchInput')?.value.trim();
-    if (q) navigate('products', { search: q });
+    if (q) goToSearch(q);
   });
 
   /* Cart icon → open drawer */

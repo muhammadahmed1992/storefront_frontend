@@ -1,23 +1,25 @@
 import { api } from '../components/api.js';
 import { cartStore } from '../components/api.js';
-import { navigate } from '../components/spa-router.js';
+import {
+  Routes,
+  goToProductListing,
+  createProductListingContext,
+  buildProductListingPageHref,
+} from '../utils/routing/navigation.js';
 import {
   DEFAULT_PAGE_SIZE,
   mapListProduct,
   mapSortToApi,
-  productHref,
   resolveBySlug,
   slugify,
-  buildPageUrl,
   paginationControls,
   bindPaginationControls,
   pricingHtml,
   mapVariantPricing,
 } from '../utils/storefront-catalog.js';
-import { formatCurrency } from '../utils/currency.js';
 
 function productFigureHtml(p) {
-  const href = productHref(p);
+  const href = Routes.productFromCatalog(p);
   const img = p.image || '';
   const pricing = mapVariantPricing(p.variant, p);
   const purchasable = p.isPurchasable !== false;
@@ -47,40 +49,9 @@ function productFigureHtml(p) {
 </div>`;
 }
 
-function listingNavigate(ctx, updates = {}) {
-  const next = {
-    search: ctx.search || undefined,
-    sort: ctx.sort !== 'newest' ? ctx.sort : undefined,
-    page: ctx.page > 1 ? ctx.page : undefined,
-    limit: ctx.limit !== DEFAULT_PAGE_SIZE ? ctx.limit : undefined,
-    minPrice: ctx.minPrice || undefined,
-    maxPrice: ctx.maxPrice || undefined,
-    brand: ctx.brandSlug || undefined,
-    ...updates,
-  };
-  if (next.page === 1) delete next.page;
-  if (next.sort === 'newest' || !next.sort) delete next.sort;
-
-  if (ctx.brandSlug && !ctx.categorySlug) {
-    navigate('brands', { brand: ctx.brandSlug, ...next });
-  } else if (ctx.categorySlug) {
-    navigate('category', { category: ctx.categorySlug, ...next });
-  } else {
-    navigate('products', next);
-  }
-}
-
 export async function mountProducts(outlet, params) {
-  const search = params.get('search') || '';
-  const categorySlug = params.get('category') || '';
-  const brandSlug = params.get('brand') || '';
-  const page = Math.max(1, parseInt(params.get('page') || '1', 10) || 1);
-  const limit = Math.max(1, parseInt(params.get('limit') || String(DEFAULT_PAGE_SIZE), 10) || DEFAULT_PAGE_SIZE);
-  const sort = params.get('sort') || 'newest';
-  const minPrice = params.get('minPrice') || '';
-  const maxPrice = params.get('maxPrice') || '';
-
-  const ctx = { search, categorySlug, brandSlug, page, limit, sort, minPrice, maxPrice };
+  const ctx = createProductListingContext(params);
+  const { search, categorySlug, brandSlug, page, limit, sort, minPrice, maxPrice } = ctx;
 
   let categoryMeta = null;
   let brandMeta = null;
@@ -141,12 +112,12 @@ export async function mountProducts(outlet, params) {
             <summary class="font-semibold text-lg">Categories</summary>
             <div class="pt-3">
               <nav class="nav nav-compact nav-col">
-                <a class="nav-link bg-neutral-100 filter-link ${!categorySlug ? 'text-primary' : ''}" href="/products" data-spa>All products</a>
-                <a class="nav-link bg-neutral-100 filter-link" href="/categories" data-spa>Browse categories</a>
+                <a class="nav-link bg-neutral-100 filter-link ${!categorySlug ? 'text-primary' : ''}" href="${Routes.products()}" data-spa>All products</a>
+                <a class="nav-link bg-neutral-100 filter-link" href="${Routes.categoryIndex()}" data-spa>Browse categories</a>
                 ${allCategories.slice(0, 20).map((c) => {
                   const slug = c.slug || slugify(c.name);
                   const active = categorySlug && slug === (categoryMeta?.slug || categorySlug);
-                  return `<a class="nav-link bg-neutral-100 filter-link ${active ? 'text-primary' : ''}" href="/${encodeURIComponent(slug)}" data-spa>${c.name}</a>`;
+                  return `<a class="nav-link bg-neutral-100 filter-link ${active ? 'text-primary' : ''}" href="${Routes.categoryListing(slug)}" data-spa>${c.name}</a>`;
                 }).join('')}
               </nav>
             </div>
@@ -156,11 +127,11 @@ export async function mountProducts(outlet, params) {
             <summary class="font-semibold text-lg">Brands</summary>
             <div class="pt-3">
               <nav class="nav nav-compact nav-col">
-                <a class="nav-link bg-neutral-100 filter-link" href="/brands" data-spa>Browse brands</a>
+                <a class="nav-link bg-neutral-100 filter-link" href="${Routes.brandIndex()}" data-spa>Browse brands</a>
                 ${allBrands.slice(0, 20).map((b) => {
                   const slug = b.slug || slugify(b.name);
                   const active = brandSlug && slug === (brandMeta?.slug || brandSlug);
-                  return `<a class="nav-link bg-neutral-100 filter-link ${active ? 'text-primary' : ''}" href="/brands/${encodeURIComponent(slug)}" data-spa>${b.name}</a>`;
+                  return `<a class="nav-link bg-neutral-100 filter-link ${active ? 'text-primary' : ''}" href="${Routes.brandListing(slug)}" data-spa>${b.name}</a>`;
                 }).join('')}
               </nav>
             </div>
@@ -216,7 +187,7 @@ export async function mountProducts(outlet, params) {
 
   if (metaError && !allCategories.length && !allBrands.length) {
     grid.innerHTML = `<div class="col-12 py-10 text-center"><p class="text-secondary mb-3">Could not load catalog filters.</p><button class="btn btn-primary" id="retryBtn">Retry</button></div>`;
-    outlet.querySelector('#retryBtn')?.addEventListener('click', () => navigate('products', Object.fromEntries(params.entries())));
+    outlet.querySelector('#retryBtn')?.addEventListener('click', () => goToProductListing(ctx));
     return;
   }
 
@@ -250,7 +221,7 @@ export async function mountProducts(outlet, params) {
   if (listError) {
     grid.innerHTML = `<div class="col-12 py-10 text-center"><p class="text-secondary mb-3">Could not load products. Please try again.</p><button class="btn btn-primary" id="retryListBtn">Retry</button></div>`;
     countEl.textContent = '';
-    outlet.querySelector('#retryListBtn')?.addEventListener('click', () => listingNavigate(ctx));
+    outlet.querySelector('#retryListBtn')?.addEventListener('click', () => goToProductListing(ctx));
     return;
   }
 
@@ -263,43 +234,31 @@ export async function mountProducts(outlet, params) {
     : 'No products found';
 
   if (products.length === 0) {
-    grid.innerHTML = `<div class="col-12 py-10 text-center text-secondary">No products found. <a href="/products" data-spa class="text-primary">Clear filters</a></div>`;
+    grid.innerHTML = `<div class="col-12 py-10 text-center text-secondary">No products found. <a href="${Routes.products()}" data-spa class="text-primary">Clear filters</a></div>`;
   } else {
     grid.innerHTML = products.map(productFigureHtml).join('');
   }
 
   if (pagination) {
     paginationEl.innerHTML = paginationControls(pagination, {
-      buildHref: (p) => {
-        const q = {
-          search: search || undefined,
-          sort: sort !== 'newest' ? sort : undefined,
-          minPrice: minPrice || undefined,
-          maxPrice: maxPrice || undefined,
-          limit: limit !== DEFAULT_PAGE_SIZE ? limit : undefined,
-          page: p,
-        };
-        if (brandSlug && !categorySlug) return buildPageUrl(`/brands/${encodeURIComponent(brandSlug)}`, q);
-        if (categorySlug) return buildPageUrl(`/${encodeURIComponent(categorySlug)}`, q);
-        return buildPageUrl('/products', q);
-      },
+      buildHref: (p) => buildProductListingPageHref(ctx, p),
       limit,
     });
     bindPaginationControls(outlet, (nextLimit) => {
-      listingNavigate(ctx, { limit: nextLimit, page: 1 });
+      goToProductListing(ctx, { limit: nextLimit, page: 1 });
     });
   } else {
     paginationEl.innerHTML = '';
   }
 
   outlet.querySelector('.sort-select')?.addEventListener('change', (e) => {
-    listingNavigate(ctx, { sort: e.target.value, page: 1 });
+    goToProductListing(ctx, { sort: e.target.value, page: 1 });
   });
 
   outlet.querySelector('.apply-price-btn')?.addEventListener('click', () => {
     const nextMin = outlet.querySelector('#priceMin')?.value.trim();
     const nextMax = outlet.querySelector('#priceMax')?.value.trim();
-    listingNavigate(ctx, {
+    goToProductListing(ctx, {
       minPrice: nextMin || undefined,
       maxPrice: nextMax || undefined,
       page: 1,

@@ -1,16 +1,10 @@
 /**
  * Storefront mega-menu category tree.
  */
-import { buildUrl } from './spa-router.js';
+import { SPA, Routes } from '../utils/routing/navigation.js';
 import { navCacheKey } from '../utils/storefront-catalog.js';
 
-export const SPA = {
-  home: () => buildUrl('home'),
-  products: (params = {}) => buildUrl('products', params),
-  category: (slug, params = {}) => buildUrl('category', { category: slug, ...params }),
-  brand: (slug) => buildUrl('brands', { brand: slug }),
-  product: (params = {}) => buildUrl('product', params),
-};
+export { SPA, Routes };
 
 export const ADMIN_NAV_STORAGE_KEY = 'admin_nav_menu';
 let adminMenuMemory = null;
@@ -35,12 +29,12 @@ function mapNavItems(raw) {
       tagline: e.tagline || '',
       icon: e.icon || '🏷️',
       thumbnailUrl: e.thumbnailUrl || e.thumbnail_url || e.logoUrl || e.logo_url || '',
-      featured: e.featured || { label: `Shop all ${e.label || ''}`, href: `/brands/${brandSlug(e)}` },
+      featured: e.featured || { label: `Shop all ${e.label || ''}`, href: Routes.brandListing(brandSlug(e)) },
       groups: (e.groups || []).map((g) => ({
         title: g.title || 'Group',
         links: (g.links || []).map((l) => ({
           label: l.label || '',
-          href: l.href || '/products',
+          href: l.href || Routes.products(),
           thumbnailUrl: l.thumbnailUrl || l.thumbnail_url || l.imageUrl || l.image_url || '',
           itemCount: l.itemCount ?? l.item_count ?? null,
         })),
@@ -50,12 +44,12 @@ function mapNavItems(raw) {
 
   return raw.map((e) => ({
     ...e,
-    featured: e.featured || { label: `Shop all ${e.label || ''}`, href: e.href || '/products' },
+    featured: e.featured || { label: `Shop all ${e.label || ''}`, href: e.href || Routes.products() },
     groups: (e.groups || []).map((g) => ({
       ...g,
       links: (g.links || []).map((l) => ({
         label: l.label || '',
-        href: l.href || '/products',
+        href: l.href || Routes.products(),
         thumbnailUrl: l.thumbnailUrl || l.thumbnail_url || l.imageUrl || l.image_url || '',
         itemCount: l.itemCount ?? l.item_count ?? null,
         ...l,
