@@ -4,6 +4,7 @@ import {
   goToIndexListing,
   createIndexListingContext,
   buildIndexListingPageHref,
+  compositeToApiSort,
   VIEWS,
 } from '../utils/routing/navigation.js';
 import {
@@ -17,15 +18,7 @@ import {
 const PAGE_SIZE = DEFAULT_PAGE_SIZE;
 
 function sortToApi(sortKey) {
-  switch (sortKey) {
-    case 'name_desc':
-      return { sort: 'name', order: 'desc' };
-    case 'newest':
-      return { sort: 'created_at', order: 'desc' };
-    case 'name_asc':
-    default:
-      return { sort: 'name', order: 'asc' };
-  }
+  return compositeToApiSort(sortKey);
 }
 
 function categoryCard(c) {
@@ -131,7 +124,7 @@ export async function mountCategories(outlet, params) {
       limit,
     });
     bindPaginationControls(outlet, (nextLimit) => {
-      goToIndexListing(VIEWS.CATEGORIES, state, { limit: nextLimit, page: 1 });
+      goToIndexListing(VIEWS.CATEGORIES, state, { pageSize: nextLimit, page: 1 });
     });
   }
 

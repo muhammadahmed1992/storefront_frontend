@@ -1,5 +1,6 @@
 import { formatCurrency } from '../utils/currency.js';
 import { renderCheckoutTotalsHtml, previewTotal } from '../utils/checkout-totals.js';
+import { Routes } from '../utils/routing/navigation.js';
 
 export async function mountConfirmation(outlet) {
   document.title = 'Order Confirmed — StoreFront';
@@ -66,8 +67,8 @@ export async function mountConfirmation(outlet) {
       </div>
 
       <div class="d-flex gap-3 justify-content-center flex-wrap">
-        <a href="/products" class="btn btn-primary btn-lg" data-spa>Continue Shopping</a>
-        <a href="/" class="btn btn-default btn-lg" data-spa>Back to Home</a>
+        <a href="${Routes.products()}" class="btn btn-primary btn-lg" data-spa>Continue Shopping</a>
+        <a href="${Routes.home()}" class="btn btn-default btn-lg" data-spa>Back to Home</a>
       </div>
 
     </div>

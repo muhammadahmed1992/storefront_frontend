@@ -5,11 +5,11 @@ import {
   goToProductListing,
   createProductListingContext,
   buildProductListingPageHref,
+  compositeToApiSort,
 } from '../utils/routing/navigation.js';
 import {
   DEFAULT_PAGE_SIZE,
   mapListProduct,
-  mapSortToApi,
   resolveBySlug,
   slugify,
   paginationControls,
@@ -191,7 +191,7 @@ export async function mountProducts(outlet, params) {
     return;
   }
 
-  const sortApi = mapSortToApi(sort);
+  const sortApi = compositeToApiSort(sort);
   let listError = null;
   let products = [];
   let pagination = null;
@@ -245,7 +245,7 @@ export async function mountProducts(outlet, params) {
       limit,
     });
     bindPaginationControls(outlet, (nextLimit) => {
-      goToProductListing(ctx, { limit: nextLimit, page: 1 });
+      goToProductListing(ctx, { pageSize: nextLimit, page: 1 });
     });
   } else {
     paginationEl.innerHTML = '';

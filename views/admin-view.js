@@ -187,7 +187,7 @@ export async function mountAdmin(outlet) {
       <section class="py-16 text-center">
         <h4>Access denied</h4>
         <p class="text-secondary">This area is for store administrators only.</p>
-        <a href="/" data-spa class="btn btn-primary mt-3">Back to shop</a>
+        <a href="${Routes.home()}" data-spa class="btn btn-primary mt-3">Back to shop</a>
       </section>`;
     return;
   }

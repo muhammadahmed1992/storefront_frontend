@@ -1,13 +1,7 @@
 /**
  * Listing-page route helpers — href generation and navigation resolution.
  */
-import {
-  Routes,
-  VIEWS,
-  brandListingPath,
-  categoryListingPath,
-} from './routes.js';
-import { appendQuery } from './query-builder.js';
+import { Routes, VIEWS } from './routes.js';
 import {
   indexListingToParams,
   parseIndexListingState,
@@ -48,19 +42,20 @@ export function resolveProductListingNavigation(ctx, updates = {}) {
   return { view: VIEWS.PRODUCTS, params };
 }
 
-/** Parse product listing context from URLSearchParams (includes path-derived category/brand). */
-export function createProductListingContext(params) {
-  const state = parseProductListingState(params);
+/** Parse product listing context from URLSearchParams + optional path params. */
+export function createProductListingContext(params, pathParams = {}) {
+  const state = parseProductListingState(params, pathParams);
   return {
     search: state.search,
     categorySlug: state.categorySlug,
     brandSlug: state.brandSlug,
     page: state.page,
-    limit: state.limit,
+    pageSize: state.pageSize,
+    limit: state.pageSize,
     sort: state.sort,
     minPrice: state.minPrice,
     maxPrice: state.maxPrice,
-    offset: (state.page - 1) * state.limit,
+    offset: (state.page - 1) * state.pageSize,
   };
 }
 
@@ -86,9 +81,6 @@ export function resolveIndexListingNavigation(view, state, updates = {}) {
 }
 
 /** Create index listing context from URLSearchParams. */
-export function createIndexListingContext(params, kind = 'categoriesIndex') {
-  return parseIndexListingState(params, kind);
+export function createIndexListingContext(params, kind = 'categoriesIndex', pathParams = {}) {
+  return parseIndexListingState(params, kind, pathParams);
 }
-
-/** @deprecated Use Routes.categoryListing — kept for breadcrumb base path helpers. */
-export { categoryListingPath, brandListingPath, appendQuery };

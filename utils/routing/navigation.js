@@ -5,8 +5,10 @@ export { navigate, replace, silentReplace, renderCurrent } from '../../component
 export {
   Routes,
   buildRoute,
+  buildCanonicalUrl,
   VIEWS,
   QUERY_PARAMS,
+  LEGACY_QUERY_PARAMS,
   RESERVED_SEGMENTS,
   isSpaPath,
   categoryListingPath,
@@ -25,7 +27,16 @@ export {
   mergePathParams,
   productListingToParams,
   indexListingToParams,
+  hasLegacyQueryParams,
+  isLegacyCategoryPath,
 } from './query-parser.js';
+export {
+  compositeToApiSort,
+  compositeToCanonical,
+  parseSortFromParams,
+  sortCompositeToQuery,
+  UI_SORT_KEYS,
+} from './sort-mapper.js';
 export {
   buildProductListingHref,
   buildProductListingPageHref,
@@ -42,6 +53,7 @@ import {
   resolveProductListingNavigation,
   resolveIndexListingNavigation,
 } from './listing-route.js';
+import { QUERY_PARAMS } from './query-params.js';
 
 /** Navigate to a product listing (products / category / brand). */
 export function goToProductListing(ctx, updates = {}) {
@@ -57,7 +69,7 @@ export function goToIndexListing(view, state, updates = {}) {
 
 /** Navigate to product search results. */
 export function goToSearch(query) {
-  return navigate('products', query ? { search: query } : {});
+  return navigate('products', query ? { [QUERY_PARAMS.SEARCH]: query } : {});
 }
 
 /** Legacy SPA shorthand — prefer Routes.* for href generation. */

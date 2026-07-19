@@ -1,7 +1,6 @@
 import { api } from '../components/api.js';
 import { cartStore } from '../components/api.js';
-import { navigate, silentReplace } from '../components/spa-router.js';
-import { Routes } from '../utils/routing/navigation.js';
+import { navigate, silentReplace, Routes } from '../utils/routing/navigation.js';
 import {
   mapListProduct,
   previewUrl,

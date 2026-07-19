@@ -17,10 +17,15 @@
 
 import {
   buildRoute,
+  buildCanonicalUrl,
   parsePath,
   isSpaPath,
 } from '../utils/routing/routes.js';
-import { mergePathParams } from '../utils/routing/query-parser.js';
+import {
+  mergePathParams,
+  hasLegacyQueryParams,
+  isLegacyCategoryPath,
+} from '../utils/routing/query-parser.js';
 
 const OUTLET_ID = 'spa-outlet';
 const ASSET_PATH_RE = /\.(json|js|mjs|cjs|css|png|jpe?g|gif|webp|svg|ico|woff2?|map|pdf|txt)$/i;
@@ -144,6 +149,22 @@ function upgradeLegacyQueryRouting() {
   history.replaceState(history.state, '', clean);
 }
 
+/** Upgrade legacy paths/query params to canonical URLs without re-render. */
+function canonicalizeLegacyUrl() {
+  const u = new URL(window.location.href);
+  const path = normalizePathname(u.pathname);
+  const { pathParams } = parsePath(path);
+
+  const needsUpgrade = hasLegacyQueryParams(u.searchParams) || isLegacyCategoryPath(path);
+  if (!needsUpgrade) return;
+
+  const canonical = buildCanonicalUrl(path, u.searchParams, pathParams);
+  const current = `${path}${u.search || ''}`;
+  if (canonical !== current) {
+    history.replaceState(history.state, '', canonical);
+  }
+}
+
 export async function renderCurrent() {
   const outlet = getOutlet();
   if (!outlet) return;
@@ -187,6 +208,7 @@ export function onRoute(cb) { _onRoute = cb; }
 export function initSpaRouter() {
   restoreLastRouteAfterFallback();
   upgradeLegacyQueryRouting();
+  canonicalizeLegacyUrl();
 
   document.addEventListener(
     'click',

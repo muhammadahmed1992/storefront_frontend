@@ -10,7 +10,7 @@
  */
 
 import { cartStore } from './api.js';
-import { SPA } from './nav-catalog.js';
+import { SPA, Routes } from './nav-catalog.js';
 import { navigate } from './spa-router.js';
 import { formatCurrency } from '../utils/currency.js';
 
@@ -366,7 +366,7 @@ class CartDrawer extends HTMLElement {
             ${cartStore.discount > 0 ? `<div class="summary-row"><span>Promo</span><span>-${formatCurrency(cartStore.discount)}</span></div>` : ''}
             <div class="summary-row summary-row--total"><span>Total</span><span>${formatCurrency(cartStore.total)}</span></div>
             <div class="footer-btns">
-              <a class="checkout-btn" href="/checkout">
+              <a class="checkout-btn" href="${Routes.checkout()}" data-spa>
                 Checkout
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
               </a>

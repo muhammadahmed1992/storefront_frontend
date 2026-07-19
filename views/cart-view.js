@@ -1,5 +1,5 @@
 import { cartStore } from '../components/api.js';
-import { navigate } from '../components/spa-router.js';
+import { navigate, Routes } from '../utils/routing/navigation.js';
 import { formatCurrency } from '../utils/currency.js';
 import { renderCheckoutTotalsHtml, previewTotal } from '../utils/checkout-totals.js';
 import { mapVariantPricing, pricingHtml } from '../utils/storefront-catalog.js';
@@ -55,7 +55,7 @@ export async function mountCart(outlet) {
           <div style="font-size:4rem;margin-bottom:1rem;">🛒</div>
           <h4 class="mb-4">Your cart is empty</h4>
           <p class="text-secondary mb-6">Looks like you haven't added any products yet.</p>
-          <a href="/products" class="btn btn-primary btn-lg" data-spa>Start Shopping</a>
+          <a href="${Routes.products()}" class="btn btn-primary btn-lg" data-spa>Start Shopping</a>
         </div>` : `
         <div class="card shadow-sm mb-5 p-4">
           ${items.map((item) => {
@@ -113,7 +113,7 @@ export async function mountCart(outlet) {
             <button class="btn btn-lg btn-green w-full checkout-btn" ${items.length === 0 ? 'disabled' : ''}>Go to Checkout →</button>
           </div>
           <div class="mt-4 text-center">
-            <a href="/products" class="text-primary text-decoration-none" style="font-size:13px;" data-spa>← Continue shopping</a>
+            <a href="${Routes.products()}" class="text-primary text-decoration-none" style="font-size:13px;" data-spa>← Continue shopping</a>
           </div>
         </div>
       </aside>

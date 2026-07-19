@@ -1,18 +1,45 @@
 /**
  * Canonical query-string builder — normalized param ordering, default omission.
+ * Emits only UI-state params; never emits path params or legacy keys.
  */
-import { QUERY_PARAMS, LISTING_DEFAULTS, DEFAULT_PAGE_SIZE } from './query-params.js';
+import {
+  QUERY_PARAMS,
+  LEGACY_QUERY_PARAMS,
+  LISTING_DEFAULTS,
+  DEFAULT_PAGE_SIZE,
+} from './query-params.js';
+
+/** Params that belong in the path, never in the query string. */
+export const PATH_ONLY_KEYS = new Set([
+  'brand',
+  'category',
+  'brandSlug',
+  'categorySlug',
+  'slug',
+  'id',
+  'view',
+]);
+
+/** Legacy keys accepted on input but stripped from output. */
+export const LEGACY_STRIP_KEYS = new Set([
+  LEGACY_QUERY_PARAMS.LIMIT,
+  LEGACY_QUERY_PARAMS.SORT,
+  LEGACY_QUERY_PARAMS.ORDER,
+  LEGACY_QUERY_PARAMS.BRAND,
+  LEGACY_QUERY_PARAMS.CATEGORY,
+  'limit',
+  'sort',
+  'order',
+]);
 
 /** Stable query param order for SEO-friendly, copy-pasteable URLs. */
 export const QUERY_PARAM_ORDER = [
   QUERY_PARAMS.SEARCH,
-  QUERY_PARAMS.SORT,
-  QUERY_PARAMS.ORDER,
-  QUERY_PARAMS.BRAND,
-  QUERY_PARAMS.CATEGORY,
+  QUERY_PARAMS.SORT_BY,
+  QUERY_PARAMS.SORT_DIR,
   QUERY_PARAMS.MIN_PRICE,
   QUERY_PARAMS.MAX_PRICE,
-  QUERY_PARAMS.LIMIT,
+  QUERY_PARAMS.PAGE_SIZE,
   QUERY_PARAMS.PAGE,
   QUERY_PARAMS.SKU,
 ];
@@ -20,7 +47,7 @@ export const QUERY_PARAM_ORDER = [
 const SCHEMA_DEFAULTS = {
   productListing: LISTING_DEFAULTS.products,
   index: LISTING_DEFAULTS.categoriesIndex,
-  product: { sort: null, pageSize: DEFAULT_PAGE_SIZE },
+  product: { sortBy: null, sortDir: null, pageSize: DEFAULT_PAGE_SIZE },
 };
 
 function shouldOmit(key, value, schema) {
@@ -29,21 +56,17 @@ function shouldOmit(key, value, schema) {
   const defaults = SCHEMA_DEFAULTS[schema] || SCHEMA_DEFAULTS.productListing;
 
   if (key === QUERY_PARAMS.PAGE && Number(value) <= 1) return true;
-  if (key === QUERY_PARAMS.LIMIT && Number(value) === (defaults.pageSize ?? DEFAULT_PAGE_SIZE)) return true;
-  if (key === QUERY_PARAMS.SORT && (value === defaults.sort || value === 'newest' && defaults.sort === 'newest')) {
+  if (key === QUERY_PARAMS.PAGE_SIZE && Number(value) === (defaults.pageSize ?? DEFAULT_PAGE_SIZE)) {
     return true;
   }
-  if (key === QUERY_PARAMS.SORT && schema === 'index' && value === 'name_asc' && defaults.sort === 'name_asc') {
-    return true;
-  }
+  if (key === QUERY_PARAMS.SORT_BY && value === defaults.sortBy) return true;
+  if (key === QUERY_PARAMS.SORT_DIR && value === defaults.sortDir) return true;
 
   return false;
 }
 
 /**
- * Build a query string from a params object.
- * @param {Record<string, unknown>} params
- * @param {{ schema?: 'productListing'|'index'|'product', paramOrder?: string[] }} options
+ * Build a query string from normalized params (canonical keys only).
  */
 export function buildQueryString(params = {}, options = {}) {
   const schema = options.schema || 'productListing';
@@ -51,7 +74,9 @@ export function buildQueryString(params = {}, options = {}) {
   const sp = new URLSearchParams();
 
   const entries = Object.entries(params).filter(
-    ([k, v]) => k !== 'view' && !shouldOmit(k, v, schema),
+    ([k, v]) => !PATH_ONLY_KEYS.has(k)
+      && !LEGACY_STRIP_KEYS.has(k)
+      && !shouldOmit(k, v, schema),
   );
 
   const byKey = Object.fromEntries(entries);
@@ -75,4 +100,15 @@ export function buildQueryString(params = {}, options = {}) {
 export function appendQuery(path, params = {}, options = {}) {
   const q = buildQueryString(params, options);
   return q ? `${path}?${q}` : path;
+}
+
+/** Strip path-only and legacy keys from a params object. */
+export function stripNonQueryParams(params = {}) {
+  const out = {};
+  for (const [k, v] of Object.entries(params)) {
+    if (!PATH_ONLY_KEYS.has(k) && !LEGACY_STRIP_KEYS.has(k) && v != null && v !== '') {
+      out[k] = v;
+    }
+  }
+  return out;
 }

@@ -4,6 +4,7 @@ import {
   goToIndexListing,
   createIndexListingContext,
   buildIndexListingPageHref,
+  compositeToApiSort,
   VIEWS,
 } from '../utils/routing/navigation.js';
 import {
@@ -17,15 +18,7 @@ import {
 const PAGE_SIZE = DEFAULT_PAGE_SIZE;
 
 function sortToApi(sortKey) {
-  switch (sortKey) {
-    case 'name_desc':
-      return { sort: 'name', order: 'desc' };
-    case 'newest':
-      return { sort: 'created_at', order: 'desc' };
-    case 'name_asc':
-    default:
-      return { sort: 'name', order: 'asc' };
-  }
+  return compositeToApiSort(sortKey);
 }
 
 function brandCard(b) {
@@ -131,7 +124,7 @@ export async function mountBrands(outlet, params) {
       limit,
     });
     bindPaginationControls(outlet, (nextLimit) => {
-      goToIndexListing(VIEWS.BRANDS, state, { limit: nextLimit, page: 1 });
+      goToIndexListing(VIEWS.BRANDS, state, { pageSize: nextLimit, page: 1 });
     });
   }
 

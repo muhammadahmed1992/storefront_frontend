@@ -1,4 +1,4 @@
-import { navigate } from '../components/spa-router.js';
+import { navigate, Routes } from '../utils/routing/navigation.js';
 import AuthService from '../services/auth.service.js';
 import { getAuthUser } from '../utils/auth.js';
 
@@ -14,7 +14,7 @@ export function mountSignup(outlet) {
     <div class="card shadow-lg mx-auto" style="max-width:460px;padding:2.5rem 2rem;">
 
       <div class="text-center mb-6">
-        <a href="/" data-spa class="d-inline-flex align-items-center gap-2 text-decoration-none mb-4">
+        <a href="${Routes.home()}" data-spa class="d-inline-flex align-items-center gap-2 text-decoration-none mb-4">
           <div style="width:44px;height:44px;background:var(--primary-500);border-radius:10px;display:flex;align-items:center;justify-content:center;">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
               <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" fill="white"/>
@@ -79,7 +79,7 @@ export function mountSignup(outlet) {
 
       <p class="text-center" style="font-size:14px;color:#6c757d;">
         Already have an account?&nbsp;
-        <a href="/login" data-spa class="fw-medium text-primary">Sign in</a>
+        <a href="${Routes.login()}" data-spa class="fw-medium text-primary">Sign in</a>
       </p>
     </div>
   </div>

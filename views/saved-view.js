@@ -1,4 +1,4 @@
-import { Routes, goToSearch, navigate } from '../utils/routing/navigation.js';
+import { navigate, Routes } from '../utils/routing/navigation.js';
 
 function getSaved() {
   try { return JSON.parse(localStorage.getItem('spa_saved') || '[]'); } catch { return []; }

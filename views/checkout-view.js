@@ -1,5 +1,5 @@
 import { cartStore, api } from '../components/api.js';
-import { navigate } from '../components/spa-router.js';
+import { navigate, Routes } from '../utils/routing/navigation.js';
 import { formatCurrency } from '../utils/currency.js';
 import { renderCheckoutTotalsHtml, previewTotal } from '../utils/checkout-totals.js';
 
@@ -13,7 +13,7 @@ export async function mountCheckout(outlet) {
   <div style="font-size:4rem;margin-bottom:1rem;">🛒</div>
   <h3 class="mb-4">Nothing to checkout</h3>
   <p class="text-secondary mb-6">Your cart is empty. Add some products first.</p>
-  <a href="/products" class="btn btn-primary btn-lg" data-spa>Shop Now</a>
+  <a href="${Routes.products()}" class="btn btn-primary btn-lg" data-spa>Shop Now</a>
 </div>`;
     return;
   }
@@ -91,7 +91,7 @@ export async function mountCheckout(outlet) {
 
             <hr class="my-6">
             <div class="d-flex justify-content-between">
-              <a href="/cart" class="btn btn-default btn-lg" data-spa>← Back to Cart</a>
+              <a href="${Routes.cart()}" class="btn btn-default btn-lg" data-spa>← Back to Cart</a>
               <button type="submit" class="btn btn-primary btn-lg" id="placeOrderBtn">Place Order →</button>
             </div>
           </form>

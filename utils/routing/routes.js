@@ -1,10 +1,11 @@
 /**
  * Single source of truth for storefront route paths and views.
  */
-import { QUERY_PARAMS } from './query-params.js';
-import { buildQueryString } from './query-builder.js';
+import { QUERY_PARAMS, PATH_PARAMS } from './query-params.js';
+import { buildQueryString, stripNonQueryParams, PATH_ONLY_KEYS } from './query-builder.js';
+import { sortCompositeToQuery } from './sort-mapper.js';
 
-export { QUERY_PARAMS, LISTING_DEFAULTS } from './query-params.js';
+export { QUERY_PARAMS, LEGACY_QUERY_PARAMS, LISTING_DEFAULTS, DEFAULT_PAGE_SIZE } from './query-params.js';
 
 export const VIEWS = Object.freeze({
   HOME: 'home',
@@ -56,6 +57,35 @@ export function legacyProductPath(slugOrId) {
   return `/product/${enc(String(slugOrId))}`;
 }
 
+/** Normalize navigate() input: legacy sort/limit → canonical sortBy/sortDir/pageSize. */
+function normalizeQueryInput(queryExtra, schema = 'productListing') {
+  const out = { ...queryExtra };
+
+  if (out.sort && !out.sortBy) {
+    Object.assign(out, sortCompositeToQuery(out.sort, schema));
+    delete out.sort;
+  }
+  if (out.limit != null && out.pageSize == null) {
+    out.pageSize = out.limit;
+    delete out.limit;
+  }
+
+  return stripNonQueryParams(out);
+}
+
+/** Extract path-resident slugs and UI-only query params from navigate() input. */
+function partitionRouteParams(extra = {}, schema = 'productListing') {
+  const brand = extra[PATH_PARAMS.BRAND] || extra.brandSlug || '';
+  const category = extra[PATH_PARAMS.CATEGORY] || extra.categorySlug || '';
+  const queryExtra = normalizeQueryInput(extra, schema);
+
+  for (const key of PATH_ONLY_KEYS) {
+    delete queryExtra[key];
+  }
+
+  return { brand, category, queryExtra };
+}
+
 /* ─── buildRoute — canonical URL generator ──────────────────────── */
 
 export function buildRoute(view, extra = {}) {
@@ -69,26 +99,34 @@ export function buildRoute(view, extra = {}) {
   if (view === VIEWS.ADMIN) return '/admin';
 
   if (view === VIEWS.CATEGORIES) {
-    const q = buildQueryString(extra, { schema: 'index' });
+    const { queryExtra } = partitionRouteParams(extra, 'index');
+    const q = buildQueryString(queryExtra, { schema: 'index' });
     return q ? `/categories?${q}` : '/categories';
   }
 
   if (view === VIEWS.BRANDS || view === 'brand') {
-    const slug = extra.brand || extra.slug || '';
-    const { brand, slug: _s, view: _v, ...queryExtra } = extra;
-    const q = buildQueryString(queryExtra, { schema: 'productListing' });
-    if (!slug) return q ? `/brands?${q}` : '/brands';
-    return q ? `${brandListingPath(slug)}?${q}` : brandListingPath(slug);
+    const brand = extra[PATH_PARAMS.BRAND] || extra.brandSlug || extra.brand || '';
+    const schema = brand ? 'productListing' : 'index';
+    const { queryExtra } = partitionRouteParams(extra, schema);
+    const q = buildQueryString(queryExtra, { schema });
+    if (!brand) return q ? `/brands?${q}` : '/brands';
+    return q ? `${brandListingPath(brand)}?${q}` : brandListingPath(brand);
   }
 
   if (view === VIEWS.PRODUCTS) {
-    const { view: _v, ...queryExtra } = extra;
+    const { brand, category, queryExtra } = partitionRouteParams(extra);
+    if (category) {
+      return buildRoute(VIEWS.CATEGORY, { category, ...queryExtra });
+    }
+    if (brand) {
+      return buildRoute(VIEWS.BRANDS, { brand, ...queryExtra });
+    }
     const q = buildQueryString(queryExtra, { schema: 'productListing' });
     return q ? `/products?${q}` : '/products';
   }
 
   if (view === VIEWS.CATEGORY) {
-    const { category, view: _v, ...queryExtra } = extra;
+    const { category, queryExtra } = partitionRouteParams(extra);
     if (!category || RESERVED_SEGMENTS.has(category)) return '/products';
     const q = buildQueryString(queryExtra, { schema: 'productListing' });
     const base = categoryListingPath(category);
@@ -128,35 +166,33 @@ export function parsePath(pathname) {
     return { view: VIEWS.ADMIN, pathParams: {} };
   }
 
-  /* /brands/:brandSlug */
   const brandsM = path.match(/^\/brands\/([^/]+)$/);
   if (brandsM) {
     return {
       view: VIEWS.PRODUCTS,
-      pathParams: { brand: decodeURIComponent(brandsM[1]) },
+      pathParams: { [PATH_PARAMS.BRAND]: decodeURIComponent(brandsM[1]) },
     };
   }
 
-  /* Canonical /categories/:categorySlug */
   const catListingM = path.match(/^\/categories\/([^/]+)$/);
   if (catListingM) {
     return {
       view: VIEWS.PRODUCTS,
-      pathParams: { category: decodeURIComponent(catListingM[1]) },
+      pathParams: { [PATH_PARAMS.CATEGORY]: decodeURIComponent(catListingM[1]) },
     };
   }
 
-  /* Legacy /product/:slugOrId */
   const legacyM = path.match(/^\/product\/(.+)$/);
   if (legacyM) {
     const seg = decodeURIComponent(legacyM[1]);
     return {
       view: VIEWS.PRODUCT,
-      pathParams: /^\d+$/.test(seg) ? { id: seg } : { slug: seg },
+      pathParams: /^\d+$/.test(seg)
+        ? { [PATH_PARAMS.ID]: seg }
+        : { [PATH_PARAMS.SLUG]: seg },
     };
   }
 
-  /* /:categorySlug/:productSlug → product detail */
   const catProdM = path.match(/^\/([^/]+)\/([^/]+)$/);
   if (catProdM) {
     const catSeg = decodeURIComponent(catProdM[1]);
@@ -164,24 +200,70 @@ export function parsePath(pathname) {
     if (!RESERVED_SEGMENTS.has(catSeg)) {
       return {
         view: VIEWS.PRODUCT,
-        pathParams: { category: catSeg, slug: prodSeg },
+        pathParams: { [PATH_PARAMS.CATEGORY]: catSeg, [PATH_PARAMS.SLUG]: prodSeg },
       };
     }
   }
 
-  /* Legacy /:categorySlug → category listing */
   const catM = path.match(/^\/([^/]+)$/);
   if (catM) {
     const catSeg = decodeURIComponent(catM[1]);
     if (!RESERVED_SEGMENTS.has(catSeg)) {
       return {
         view: VIEWS.PRODUCTS,
-        pathParams: { category: catSeg },
+        pathParams: { [PATH_PARAMS.CATEGORY]: catSeg },
       };
     }
   }
 
   return { view: VIEWS.HOME, pathParams: {} };
+}
+
+/** Build canonical URL from current location (for legacy URL upgrade). */
+export function buildCanonicalUrl(pathname, searchParams, pathParams = {}) {
+  const path = pathname || '/';
+  const { view } = parsePath(path);
+  const merged = new URLSearchParams(searchParams);
+
+  if (pathParams[PATH_PARAMS.CATEGORY]) {
+    merged.set(PATH_PARAMS.CATEGORY, pathParams[PATH_PARAMS.CATEGORY]);
+  }
+  if (pathParams[PATH_PARAMS.BRAND]) {
+    merged.set(PATH_PARAMS.BRAND, pathParams[PATH_PARAMS.BRAND]);
+  }
+
+  const entries = Object.fromEntries(merged.entries());
+
+  if (view === VIEWS.PRODUCTS) {
+    const category = pathParams[PATH_PARAMS.CATEGORY] || entries.category;
+    const brand = pathParams[PATH_PARAMS.BRAND] || entries.brand;
+    if (category) {
+      return buildRoute(VIEWS.CATEGORY, { category, ...entries });
+    }
+    if (brand) {
+      return buildRoute(VIEWS.BRANDS, { brand, ...entries });
+    }
+    return buildRoute(VIEWS.PRODUCTS, entries);
+  }
+
+  if (view === VIEWS.CATEGORIES) {
+    return buildRoute(VIEWS.CATEGORIES, entries);
+  }
+
+  if (view === VIEWS.BRANDS) {
+    return buildRoute(VIEWS.BRANDS, entries);
+  }
+
+  if (view === VIEWS.PRODUCT) {
+    return buildRoute(VIEWS.PRODUCT, {
+      category: pathParams[PATH_PARAMS.CATEGORY] || entries.category,
+      slug: pathParams[PATH_PARAMS.SLUG] || entries.slug,
+      id: pathParams[PATH_PARAMS.ID] || entries.id,
+      sku: entries[QUERY_PARAMS.SKU] || entries.sku,
+    });
+  }
+
+  return buildRoute(view, entries);
 }
 
 /* ─── Routes shorthand (href generation) ────────────────────────── */
@@ -204,11 +286,10 @@ export const Routes = {
   cart: () => buildRoute(VIEWS.CART),
   checkout: () => buildRoute(VIEWS.CHECKOUT),
   login: () => buildRoute(VIEWS.LOGIN),
+  signup: () => buildRoute(VIEWS.SIGNUP),
   saved: () => buildRoute(VIEWS.SAVED),
   admin: () => buildRoute(VIEWS.ADMIN),
 };
-
-/* ─── isSpaPath — whether a pathname is handled by the SPA router ─ */
 
 export function isSpaPath(pathname) {
   const path = pathname || '/';
