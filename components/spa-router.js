@@ -27,7 +27,7 @@ import {
 } from '../utils/routing/query-parser.js';
 import { isLegacyCategoryPath, isProductListingPath } from '../utils/routing/listing-config.js';
 import {
-  isListingNavigateView,
+  isProductListingNavigateView,
   resolveListingNavigationFromLocation,
   resolveListingNavigateTarget,
 } from '../utils/routing/listing-route.js';
@@ -79,7 +79,7 @@ export function normalizePathname(pathname) {
 
 /** Resolve navigation target + canonical URL (listing routes use ListingContext). */
 function resolveNavigateTarget(view, extraParams = {}) {
-  if (isListingNavigateView(view)) {
+  if (isProductListingNavigateView(view, extraParams)) {
     return resolveListingNavigateTarget(view, extraParams);
   }
   return { view, params: extraParams, url: buildRoute(view, extraParams) };

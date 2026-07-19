@@ -24,17 +24,32 @@ import {
 } from './query-parser.js';
 import { VIEWS, Routes, buildRoute, parsePath } from './routes.js';
 
-/** Views that represent product listing navigation (not index pages). */
-const LISTING_NAV_VIEWS = new Set([
-  VIEWS.PRODUCTS,
-  VIEWS.CATEGORY,
-  VIEWS.BRANDS,
-  'brand',
-]);
+/** Build path params from navigate() view — only the primary resource belongs in the path. */
+function pathParamsFromNavigateView(view, extraParams = {}) {
+  const pathParams = {};
+  if (view === VIEWS.CATEGORY || view === 'category') {
+    const slug = extraParams.category || extraParams.categorySlug;
+    if (slug) pathParams.category = slug;
+  } else if (view === VIEWS.BRANDS || view === 'brand') {
+    const slug = extraParams.brand || extraParams.brandSlug;
+    if (slug) pathParams.brand = slug;
+  }
+  return pathParams;
+}
 
-/** Whether navigate() should resolve through ListingContext. */
+/** Whether navigate() should resolve a product listing through ListingContext. */
+export function isProductListingNavigateView(view, extraParams = {}) {
+  if (view === VIEWS.PRODUCTS || view === 'products') return true;
+  if (view === VIEWS.CATEGORY || view === 'category') return true;
+  if (view === VIEWS.BRANDS || view === 'brand') {
+    return Boolean(extraParams.brand || extraParams.brandSlug);
+  }
+  return false;
+}
+
+/** @deprecated Use isProductListingNavigateView */
 export function isListingNavigateView(view) {
-  return LISTING_NAV_VIEWS.has(view);
+  return view === VIEWS.PRODUCTS || view === VIEWS.CATEGORY || view === VIEWS.BRANDS || view === 'brand';
 }
 
 /** URL → ListingContext → navigation target (for anchor clicks). */
@@ -46,10 +61,8 @@ export function resolveListingNavigationFromLocation(pathname, searchParams) {
 }
 
 /** Flat route params → ListingContext → navigation target (for navigate()). */
-export function resolveListingNavigationFromParams(extraParams = {}) {
-  const pathParams = {};
-  if (extraParams.category) pathParams.category = extraParams.category;
-  if (extraParams.brand) pathParams.brand = extraParams.brand;
+export function resolveListingNavigationFromParams(extraParams = {}, view = VIEWS.PRODUCTS) {
+  const pathParams = pathParamsFromNavigateView(view, extraParams);
 
   const sp = new URLSearchParams();
   for (const [key, value] of Object.entries(extraParams)) {
@@ -62,8 +75,8 @@ export function resolveListingNavigationFromParams(extraParams = {}) {
 
 /** Single pipeline: navigation target + canonical URL via buildRoute(). */
 export function resolveListingNavigateTarget(view, extraParams = {}) {
-  const target = isListingNavigateView(view)
-    ? resolveListingNavigationFromParams(extraParams)
+  const target = isProductListingNavigateView(view, extraParams)
+    ? resolveListingNavigationFromParams(extraParams, view)
     : { view, params: extraParams };
 
   return {

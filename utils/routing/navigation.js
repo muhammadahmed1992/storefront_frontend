@@ -75,6 +75,7 @@ export {
   buildIndexListingPageHref,
   resolveIndexListingNavigation,
   createIndexListingContext,
+  isProductListingNavigateView,
   isListingNavigateView,
   resolveListingNavigationFromLocation,
   resolveListingNavigationFromParams,
