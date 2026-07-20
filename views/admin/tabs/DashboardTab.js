@@ -4,7 +4,10 @@
  */
 
 import { ICON } from '../config/icons.js';
-import { esc, fmt } from '../utils/helpers.js';
+import { esc, fmt, statusBadge } from '../utils/helpers.js';
+
+let dashboardRenderGen = 0;
+let salesChartInstance = null;
 
 /**
  * Render dashboard tab
@@ -12,18 +15,20 @@ import { esc, fmt } from '../utils/helpers.js';
  * @param {Object} stores - Zustand stores
  * @param {Function} setTab - Function to switch tabs
  */
-export function renderDashboard(el, stores, setTab) {
+export async function renderDashboard(el, stores, setTab) {
+  const renderGen = ++dashboardRenderGen;
+
   const { ordersStore, productsStore, catalogStore } = stores;
-  
-  // Get data from stores
-  const orders = ordersStore.orders;
-  const products = productsStore.products;
-  const categories = catalogStore.categories;
-  
-  // Calculate statistics
-  const totalRev = orders.reduce(
-    (s, o) => s + Number(o.total_amount || o.totalAmount || 0),
-    0,
+  const financialStats = ordersStore.financialStats;
+  const orders = ordersStore.orders || [];
+  const products = productsStore.products || [];
+  const categories = catalogStore.categories || [];
+
+  const totalRev = Number(
+    financialStats?.grossRevenue ?? financialStats?.gross_revenue ?? 0,
+  );
+  const completedCnt = Number(
+    financialStats?.completedOrderCount ?? financialStats?.completed_order_count ?? 0,
   );
   const pendingCnt = orders.filter(
     (o) => (o.status_id || o.statusId || 1) <= 1,
@@ -33,7 +38,6 @@ export function renderDashboard(el, stores, setTab) {
     return d.toDateString() === new Date().toDateString();
   }).length;
 
-  // Render HTML
   el.innerHTML = `
 <div class="admin-stats">
   <div class="stat-card">
@@ -46,7 +50,7 @@ export function renderDashboard(el, stores, setTab) {
     <div class="stat-card-icon" style="background:#d1fae5;">${ICON.products.replace('stroke="currentColor"', 'stroke="#059669"')}</div>
     <div class="stat-card-val">PKR ${fmt(totalRev)}</div>
     <div class="stat-card-label">Gross Revenue</div>
-    <div class="stat-card-sub" style="color:#059669;">from all orders</div>
+    <div class="stat-card-sub" style="color:#059669;">from ${completedCnt} completed orders</div>
   </div>
   <div class="stat-card">
     <div class="stat-card-icon" style="background:#fef9c3;">${ICON.orders.replace('stroke="currentColor"', 'stroke="#d97706"')}</div>
@@ -64,7 +68,7 @@ export function renderDashboard(el, stores, setTab) {
 
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
   <div class="admin-card">
-    <div class="admin-card-head"><span class="admin-card-title">Sales Chart</span><span style="font-size:11px;color:#9ca3af;">Last 6 months</span></div>
+    <div class="admin-card-head"><span class="admin-card-title">Sales Chart</span><span style="font-size:11px;color:#9ca3af;">Completed orders · last 6 months</span></div>
     <div style="padding:16px;"><canvas id="adminSalesChart" height="180"></canvas></div>
   </div>
   <div class="admin-card">
@@ -97,37 +101,21 @@ export function renderDashboard(el, stores, setTab) {
   </div>
 </div>`;
 
-  // Attach event listeners
   el.querySelector("#viewAllOrdersBtn")?.addEventListener("click", () =>
     setTab("orders"),
   );
 
-  // Initialize Chart.js
-  initSalesChart(el);
-}
+  if (renderGen !== dashboardRenderGen) return;
 
-/**
- * Generate status badge HTML
- * @param {number} statusId - Status ID
- * @param {string} statusName - Status name
- * @returns {string} Badge HTML
- */
-function statusBadge(statusId, statusName) {
-  const id = Number(statusId || 0);
-  let cls = "badge-neutral";
-  if (id === 1) cls = "badge-orange";
-  else if (id === 2) cls = "badge-blue";
-  else if (id === 3) cls = "badge-green";
-  else if (id === 4) cls = "badge-red";
-  return `<span class="badge ${cls}">${esc(statusName || "Unknown")}</span>`;
+  await initSalesChart(el, financialStats?.revenueByMonth || []);
 }
 
 /**
  * Initialize sales chart with Chart.js
  * @param {HTMLElement} el - Container element
+ * @param {Array} revenueByMonth - Derived monthly revenue from API
  */
-async function initSalesChart(el) {
-  // Load Chart.js if not already loaded
+async function initSalesChart(el, revenueByMonth) {
   if (typeof Chart === "undefined") {
     const script = document.createElement("script");
     script.src = "https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js";
@@ -137,19 +125,25 @@ async function initSalesChart(el) {
     });
   }
 
-  // Get canvas element
   const ctx = el.querySelector("#adminSalesChart");
   if (!ctx) return;
 
-  // Create chart
-  new Chart(ctx, {
+  if (salesChartInstance) {
+    salesChartInstance.destroy();
+    salesChartInstance = null;
+  }
+
+  const labels = revenueByMonth.map((row) => row.label || row.monthKey || "");
+  const data = revenueByMonth.map((row) => Number(row.revenue || 0));
+
+  salesChartInstance = new Chart(ctx, {
     type: "line",
     data: {
-      labels: ["Nov", "Dec", "Jan", "Feb", "Mar", "Apr"],
+      labels: labels.length ? labels : ["No completed orders yet"],
       datasets: [
         {
           label: "Revenue (PKR)",
-          data: [42000, 58000, 51000, 73000, 65000, 89000],
+          data: labels.length ? data : [0],
           borderColor: "#0d6efd",
           backgroundColor: "rgba(13,110,253,.08)",
           borderWidth: 2,

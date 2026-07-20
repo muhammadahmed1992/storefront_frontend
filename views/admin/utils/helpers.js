@@ -229,6 +229,21 @@ export const ORDER_STATUSES = [
   { id: 5, value: 'cancelled', label: 'Cancelled', color: 'red' },
 ];
 
+/** DB status_id for revenue-eligible (Completed) orders. */
+export const COMPLETED_ORDER_STATUS_ID = 4;
+
+export function isCompletedOrder(order) {
+  const statusId = Number(order?.status_id ?? order?.statusId ?? 0);
+  const status = String(order?.status ?? order?.status_label ?? '').toLowerCase();
+  return statusId === COMPLETED_ORDER_STATUS_ID || status === 'delivered';
+}
+
+export function sumCompletedOrderRevenue(orders = []) {
+  return orders
+    .filter(isCompletedOrder)
+    .reduce((sum, order) => sum + Number(order.total_amount || order.totalAmount || 0), 0);
+}
+
 export function statusBadge(statusOrId, statusName) {
   let s;
   const numericId = Number(statusOrId);

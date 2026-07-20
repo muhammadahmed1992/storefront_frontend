@@ -13,16 +13,62 @@ export const ordersStore = createStore(
       (set, get) => ({
         // ─── State ───────────────────────────────────────────────────
         orders: [],
+        financialStats: null,
         selectedOrder: null,
         filters: {
           status: 'all',
           search: '',
         },
         loading: false,
+        statsLoading: false,
         error: null,
         lastFetch: null,
+        statsLastFetch: null,
+        statsInflight: null,
 
         // ─── Actions ─────────────────────────────────────────────────
+
+        /**
+         * Load derived financial stats (completed orders only)
+         * @param {boolean} force - Force refresh
+         */
+        loadFinancialStats: async (force = false) => {
+          const { financialStats, statsLastFetch, statsInflight } = get();
+
+          if (statsInflight && !force) {
+            return statsInflight;
+          }
+
+          const now = Date.now();
+          if (!force && financialStats && statsLastFetch && (now - statsLastFetch) < 30000) {
+            return financialStats;
+          }
+
+          const promise = (async () => {
+            set({ statsLoading: true }, false, 'loadFinancialStats/start');
+
+            try {
+              const stats = await api.orders.stats();
+              set({
+                financialStats: stats,
+                statsLastFetch: Date.now(),
+                statsLoading: false,
+                statsInflight: null,
+              }, false, 'loadFinancialStats/success');
+              return stats;
+            } catch (error) {
+              set({
+                error: error.message || 'Failed to load financial stats',
+                statsLoading: false,
+                statsInflight: null,
+              }, false, 'loadFinancialStats/error');
+              throw error;
+            }
+          })();
+
+          set({ statsInflight: promise }, false, 'loadFinancialStats/inflight');
+          return promise;
+        },
 
         /**
          * Load all orders from API
@@ -93,6 +139,8 @@ export const ordersStore = createStore(
             );
 
             set({ orders: updatedOrders }, false, 'updateOrderStatus');
+
+            get().loadFinancialStats(true).catch(() => {});
 
             return true;
           } catch (error) {
@@ -176,14 +224,18 @@ export const ordersStore = createStore(
         reset: () => {
           set({
             orders: [],
+            financialStats: null,
             selectedOrder: null,
             filters: {
               status: 'all',
               search: '',
             },
             loading: false,
+            statsLoading: false,
             error: null,
             lastFetch: null,
+            statsLastFetch: null,
+            statsInflight: null,
           }, false, 'reset');
         },
       }),

@@ -821,7 +821,10 @@ export async function mountAdmin(outlet) {
     
     switch (key) {
       case "dashboard":
-        renderDashboard(content, stores, setTab);
+        void useOrdersStore.getState().loadFinancialStats().catch((e) =>
+          console.error('[Admin] Financial stats failed:', e),
+        );
+        void renderDashboard(content, getTabStores(), setTab);
         break;
       case "orders":
         renderOrders(content, stores, showToast);
@@ -3538,17 +3541,23 @@ ${
 
   /* ─── Subscribe to store changes for auto re-render ─── */
   
-  // When orders change, re-render if we're on dashboard or orders tab
-  useOrdersStore.subscribe((state) => {
+  // Re-render dashboard/orders when order list or financial stats change — never re-fetch here
+  useOrdersStore.subscribe((state, prevState) => {
+    if (state.orders === prevState.orders && state.financialStats === prevState.financialStats) {
+      return;
+    }
+
     const currentTab = useAdminStore.getState().activeTab;
-    if (currentTab === 'dashboard' || currentTab === 'orders') {
-      const content = outlet.querySelector("#adminTabContent");
-      const stores = getTabStores();
-      if (content && currentTab === 'dashboard') {
-        renderDashboard(content, stores, setTab);
-      } else if (content && currentTab === 'orders') {
-        renderOrders(content, stores, showToast);
-      }
+    if (currentTab !== 'dashboard' && currentTab !== 'orders') return;
+
+    const content = outlet.querySelector("#adminTabContent");
+    if (!content) return;
+
+    const stores = getTabStores();
+    if (currentTab === 'dashboard') {
+      void renderDashboard(content, stores, setTab);
+    } else {
+      renderOrders(content, stores, showToast);
     }
   });
 

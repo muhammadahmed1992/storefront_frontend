@@ -49,6 +49,13 @@ const OrdersService = {
     return http.patch(`/api/orders/${id}/status`, { statusId });
   },
 
+  /**
+   * GET /api/orders/stats — derived revenue from completed orders only
+   */
+  stats() {
+    return http.get('/api/orders/stats');
+  },
+
   /** DELETE /api/orders/:id */
   delete(id) {
     return http.delete(`/api/orders/${id}`);

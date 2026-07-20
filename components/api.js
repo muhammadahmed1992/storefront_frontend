@@ -70,6 +70,7 @@ const orders = {
   list:         (p)          => OrdersService.list(p),
   byUser:       (uid)        => OrdersService.byUser(uid),
   updateStatus: (id, sid)    => OrdersService.updateStatus(id, sid),
+  stats:        ()           => OrdersService.stats(),
   delete:       (id)         => OrdersService.delete(id),
 };
 
