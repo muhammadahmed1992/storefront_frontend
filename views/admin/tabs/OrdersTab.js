@@ -59,10 +59,10 @@ export function renderOrders(el, stores, showToast) {
   </div>
   <div style="padding:10px 14px;border-bottom:1px solid #e6e8ec;">
     <div class="tab-bar" id="orderTabBar">
-      ${['all', 'pending', 'processing', 'delivered', 'cancelled']
+      ${[{ value: 'all', label: 'All' }, ...ORDER_STATUSES.map((s) => ({ value: s.value, label: s.label }))]
         .map(
           (s) =>
-            `<button class="tab-pill${filterStatus === s ? " active" : ""}" data-status="${s}">${s.charAt(0).toUpperCase() + s.slice(1)}</button>`,
+            `<button class="tab-pill${filterStatus === s.value ? " active" : ""}" data-status="${s.value}">${esc(s.label)}</button>`,
         )
         .join("")}
     </div>

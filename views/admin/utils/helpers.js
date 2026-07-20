@@ -222,25 +222,31 @@ export function validateVariantAttributesBeforeSave(variantRows, attrTypes, toas
 
 /* ─── Order utilities ──────────────────────────────────────────── */
 
-export const ORDER_STATUSES = [
-  { id: 1, value: 'pending', label: 'Pending', color: 'orange' },
-  { id: 2, value: 'processing', label: 'Processing', color: 'blue' },
-  { id: 4, value: 'delivered', label: 'Completed', color: 'green' },
-  { id: 5, value: 'cancelled', label: 'Cancelled', color: 'red' },
-];
+export {
+  ORDER_STATUS_IDS,
+  ORDER_STATUS_LABELS,
+  ORDER_STATUSES,
+  ORDER_STATUS_VALUE_TO_ID,
+  REVENUE_ELIGIBLE_STATUS_ID,
+  COMPLETED_ORDER_STATUS_ID,
+  getOrderStatusById,
+  getOrderStatusByValue,
+  isDeliveredOrder,
+} from '../../../utils/order-lifecycle.js';
 
-/** DB status_id for revenue-eligible (Completed) orders. */
-export const COMPLETED_ORDER_STATUS_ID = 4;
+import {
+  ORDER_STATUSES,
+  isDeliveredOrder,
+} from '../../../utils/order-lifecycle.js';
 
+/** @deprecated Use isDeliveredOrder */
 export function isCompletedOrder(order) {
-  const statusId = Number(order?.status_id ?? order?.statusId ?? 0);
-  const status = String(order?.status ?? order?.status_label ?? '').toLowerCase();
-  return statusId === COMPLETED_ORDER_STATUS_ID || status === 'delivered';
+  return isDeliveredOrder(order);
 }
 
 export function sumCompletedOrderRevenue(orders = []) {
   return orders
-    .filter(isCompletedOrder)
+    .filter(isDeliveredOrder)
     .reduce((sum, order) => sum + Number(order.total_amount || order.totalAmount || 0), 0);
 }
 
@@ -257,6 +263,12 @@ export function statusBadge(statusOrId, statusName) {
   }
   if (!s && typeof statusOrId === 'string') {
     s = ORDER_STATUSES.find((x) => x.value === statusOrId.toLowerCase());
+  }
+  if (!s && statusName) {
+    const label = String(statusName).trim();
+    if (label) {
+      s = { label: label.charAt(0).toUpperCase() + label.slice(1), color: 'neutral' };
+    }
   }
   s = s || ORDER_STATUSES[0];
   return `<span class="badge badge-${s.color}">${esc(s.label)}</span>`;

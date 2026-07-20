@@ -6,6 +6,7 @@ import { createStore } from 'zustand/vanilla';
 import { devtools, persist } from 'zustand/middleware';
 import { api } from '../components/api.js';
 import { normalizeList } from '../views/admin/utils/helpers.js';
+import { ORDER_STATUS_VALUE_TO_ID } from '../utils/order-lifecycle.js';
 
 export const ordersStore = createStore(
   devtools(
@@ -182,16 +183,8 @@ export const ordersStore = createStore(
             // Status filter
             if (filters.status !== 'all') {
               const statusId = Number(order.status_id || order.statusId || 1);
-              // Map status names to IDs (adjust based on your ORDER_STATUSES)
-              const statusMap = {
-                pending: 1,
-                processing: 2,
-                shipped: 3,
-                delivered: 4,
-                cancelled: 5,
-                refunded: 6,
-              };
-              if (statusMap[filters.status] && statusId !== statusMap[filters.status]) {
+              const filterStatusId = ORDER_STATUS_VALUE_TO_ID[filters.status];
+              if (filterStatusId && statusId !== filterStatusId) {
                 return false;
               }
             }

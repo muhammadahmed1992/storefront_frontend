@@ -50,7 +50,7 @@ export async function renderDashboard(el, stores, setTab) {
     <div class="stat-card-icon" style="background:#d1fae5;">${ICON.products.replace('stroke="currentColor"', 'stroke="#059669"')}</div>
     <div class="stat-card-val">PKR ${fmt(totalRev)}</div>
     <div class="stat-card-label">Gross Revenue</div>
-    <div class="stat-card-sub" style="color:#059669;">from ${completedCnt} completed orders</div>
+    <div class="stat-card-sub" style="color:#059669;">from ${completedCnt} delivered orders</div>
   </div>
   <div class="stat-card">
     <div class="stat-card-icon" style="background:#fef9c3;">${ICON.orders.replace('stroke="currentColor"', 'stroke="#d97706"')}</div>
@@ -68,7 +68,7 @@ export async function renderDashboard(el, stores, setTab) {
 
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
   <div class="admin-card">
-    <div class="admin-card-head"><span class="admin-card-title">Sales Chart</span><span style="font-size:11px;color:#9ca3af;">Completed orders · last 6 months</span></div>
+    <div class="admin-card-head"><span class="admin-card-title">Sales Chart</span><span style="font-size:11px;color:#9ca3af;">Delivered orders · last 6 months</span></div>
     <div style="padding:16px;"><canvas id="adminSalesChart" height="180"></canvas></div>
   </div>
   <div class="admin-card">
@@ -139,7 +139,7 @@ async function initSalesChart(el, revenueByMonth) {
   salesChartInstance = new Chart(ctx, {
     type: "line",
     data: {
-      labels: labels.length ? labels : ["No completed orders yet"],
+      labels: labels.length ? labels : ["No delivered orders yet"],
       datasets: [
         {
           label: "Revenue (PKR)",
