@@ -18,14 +18,14 @@ export async function mountCheckout(outlet) {
     return;
   }
 
-  try {
-    await cartStore.refreshPricingPreview();
-  } catch (err) {
-    console.error('[checkout] pricing preview failed:', err);
-  }
+    try {
+      await cartStore.refreshPricingPreview();
+    } catch (err) {
+      console.error('[checkout] pricing preview failed:', err);
+    }
 
-  const preview = cartStore.pricingPreview;
-  const total = previewTotal(preview);
+    const preview = cartStore.pricingPreview;
+    const total = previewTotal(preview);
 
   outlet.innerHTML = `
 <section class="overflow-hidden">
@@ -163,8 +163,15 @@ export async function mountCheckout(outlet) {
     };
 
     try {
-      const created = await api.orders.create(orderPayload);
-      const confirmedTotal = Number(created.totalAmount ?? created.total_amount ?? total);
+      await cartStore.refreshPricingPreview();
+      const latestPreview = cartStore.pricingPreview;
+      const expectedTotal = previewTotal(latestPreview);
+
+      const created = await api.orders.create({
+        ...orderPayload,
+        expectedTotal,
+      });
+      const confirmedTotal = Number(created.totalAmount ?? created.total_amount ?? expectedTotal);
       localStorage.setItem('StoreFront_last_order', JSON.stringify({
         orderId: created.orderNumber || created.order_number,
         id: created.id,
@@ -181,6 +188,18 @@ export async function mountCheckout(outlet) {
       btn.disabled = false;
       btn.textContent = 'Place Order →';
       errEl.style.display = 'block';
+
+      if (err.status === 409) {
+        try {
+          await cartStore.refreshPricingPreview();
+        } catch {
+          /* ignore preview refresh failure */
+        }
+        errEl.textContent = err.message || 'Order has changed, please review your cart and try again.';
+        navigate('cart');
+        return;
+      }
+
       errEl.textContent = err.message || 'Could not place order. Please review your cart and try again.';
     }
   });

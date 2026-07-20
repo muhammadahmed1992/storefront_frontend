@@ -1,4 +1,6 @@
-import { initSpaRouter, registerView } from './components/spa-router.js';
+import './components/toast-notification.js';
+import { initSpaRouter, registerView, parseRoute, renderCurrent } from './components/spa-router.js';
+import { cartStore } from './components/api.js';
 import { Routes, goToSearch, navigate } from './utils/routing/navigation.js';
 import './components/thumbnail.js';
 import { mountHome }         from './views/home-view.js';
@@ -15,10 +17,18 @@ import { mountSignup }       from './views/signup-view.js';
 import { mountSaved }        from './views/saved-view.js';
 import { mountCampaigns }    from './views/campaigns-view.js';
 import { mountCampaignDetail } from './views/campaign-detail-view.js';
-import { cartStore }         from './components/api.js';
 import { MEGA_CATEGORIES, hydrateMegaMenuFromApi } from './components/nav-catalog.js';
 import AuthService from './services/auth.service.js';
 import { loadTenantFeatures, refreshTenantFeatures } from './utils/tenant-features.js';
+import {
+  showStorefrontToast,
+  redirectCampaignUnavailable,
+  featureFlagsChanged,
+  wasFeatureDisabled,
+  wasPricingFeatureDisabled,
+  FEATURE_RERENDER_VIEWS,
+} from './utils/feature-ux.js';
+import { FEATURES, getEnabledFeatures, hasFeature } from './utils/features.js';
 import {
   getAuthUser,
   canAccessAdmin,
@@ -446,12 +456,42 @@ async function restoreAuthSession() {
     loadTenantFeatures();
   });
 
-  window.addEventListener('features:changed', () => {
+  window.addEventListener('features:changed', async (e) => {
     refreshHeader();
+
+    const previous = e.detail?.previous ?? [];
+    const current = e.detail?.current ?? getEnabledFeatures();
+    const { view } = parseRoute();
+
+    if (!featureFlagsChanged(previous, current)) {
+      return;
+    }
+
+    if ((view === 'campaigns' || view === 'campaign') && !hasFeature(FEATURES.CAMPAIGNS)) {
+      redirectCampaignUnavailable();
+      return;
+    }
+
+    if (view !== 'checkout' && cartStore.items.length && wasPricingFeatureDisabled(previous, current)) {
+      try {
+        await cartStore.refreshPricingPreview();
+        if (wasFeatureDisabled(previous, current, FEATURES.PROMOTIONS)) {
+          showStorefrontToast('Promotions are no longer available.');
+        } else {
+          showStorefrontToast('Your cart has been updated.');
+        }
+      } catch (err) {
+        console.warn('[features:changed] cart preview refresh failed:', err);
+      }
+    }
+
+    if (view !== 'checkout' && FEATURE_RERENDER_VIEWS.includes(view)) {
+      renderCurrent();
+    }
   });
 
   window.addEventListener('focus', () => {
-    void refreshTenantFeatures();
+    void refreshTenantFeatures({ force: false });
   });
 
   initSpaRouter();

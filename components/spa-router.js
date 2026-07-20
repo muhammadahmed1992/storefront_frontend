@@ -26,6 +26,9 @@ import {
   resolveListingNavigationFromLocation,
   resolveListingNavigateTarget,
 } from '../utils/routing/listing-route.js';
+import { refreshTenantFeatures } from '../utils/tenant-features.js';
+import { hasFeature, FEATURES } from '../utils/features.js';
+import { redirectCampaignUnavailable } from '../utils/feature-ux.js';
 
 const OUTLET_ID = 'spa-outlet';
 const ASSET_PATH_RE = /\.(json|js|mjs|cjs|css|png|jpe?g|gif|webp|svg|ico|woff2?|map|pdf|txt)$/i;
@@ -156,7 +159,16 @@ export async function renderCurrent() {
   const outlet = getOutlet();
   if (!outlet) return;
 
-  const { view, params } = parseRoute();
+  await refreshTenantFeatures({ emit: false, force: false }).catch((err) => {
+    console.warn('[spa-router] feature refresh failed:', err);
+  });
+
+  let { view, params } = parseRoute();
+
+  if ((view === 'campaigns' || view === 'campaign') && !hasFeature(FEATURES.CAMPAIGNS)) {
+    redirectCampaignUnavailable();
+    return;
+  }
 
   if (view === 'admin') {
     const { canAccessAdmin, getAuthUser } = await import('../utils/auth.js');

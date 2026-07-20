@@ -116,7 +116,9 @@ http.interceptors.response.use(
         window.dispatchEvent(new CustomEvent('auth:changed', { detail: { user: null } }));
       }
       if (status === 403 && /not enabled/i.test(String(messages[0] || ''))) {
-        window.dispatchEvent(new CustomEvent('features:changed'));
+        import('../utils/tenant-features.js')
+          .then(({ refreshTenantFeatures }) => refreshTenantFeatures({ force: true }))
+          .catch(() => {});
       }
       throw new ApiError(messages[0], status, messages, data);
     }

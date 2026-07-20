@@ -190,7 +190,18 @@ export const cartStore = {
     this.pricingPreviewLoading = true;
     try {
       const code = promoCode !== undefined ? promoCode : this.promo?.code;
-      const preview = await OrdersService.preview(buildPreviewPayload(this.items, code));
+      let preview;
+      try {
+        preview = await OrdersService.preview(buildPreviewPayload(this.items, code));
+      } catch (err) {
+        if (code && (err.status === 403 || err.status === 400)) {
+          this.promo = null;
+          savePromo(null);
+          preview = await OrdersService.preview(buildPreviewPayload(this.items, undefined));
+        } else {
+          throw err;
+        }
+      }
       this.pricingPreview = preview;
       syncCartPricesFromPreview(this.items, preview);
       saveCart(this.items);
