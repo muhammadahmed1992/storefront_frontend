@@ -92,7 +92,7 @@ const ingredients = {
 };
 
 const attributeTypes = {
-  list:        ()              => AttributeTypesService.list(),
+  list:        (params)        => AttributeTypesService.list(params),
   get:         (id)            => AttributeTypesService.get(id),
   create:      (d)             => AttributeTypesService.create(d),
   update:      (id, d)         => AttributeTypesService.update(id, d),

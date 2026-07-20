@@ -8,7 +8,8 @@
  */
 
 import { ICON } from '../config/icons.js';
-import { esc, fmt, fmtDate } from '../utils/helpers.js';
+import { esc, fmt, fmtDate, toDatetimeLocalValue, fromDatetimeLocalValue } from '../utils/helpers.js';
+import PromotionsService from '../../../services/promotions.service.js';
 import {
   promoStatusLabel,
   promoStatusBadgeClass,
@@ -124,11 +125,13 @@ ${loading ? `
   });
 
   el.querySelectorAll('.edit-promo-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const promoId = Number(btn.dataset.id);
-      const promo = promoCodes.find(p => p.id === promoId);
-      if (promo) {
+      try {
+        const promo = await PromotionsService.getById(promoId);
         openPromoCodeForm(el, promo, promotionsStore, showToast);
+      } catch (err) {
+        showToast(err?.message || 'Failed to load promo code.', 'error');
       }
     });
   });
@@ -199,11 +202,6 @@ function openPromoCodeForm(el, promoCode, promotionsStore, showToast) {
           placeholder="e.g., SUMMER25" style="text-transform:uppercase;" ${isEdit ? 'readonly style="background:#f1f5f9;"' : ''}>
         <small style="color:#64748b;">Unique code customers will use. Cannot be changed after creation.</small>
       </div>
-      
-      <div class="form-group">
-        <label>Description</label>
-        <textarea name="description" rows="2" placeholder="Internal description (optional)">${esc(promoCode?.description || '')}</textarea>
-      </div>
 
       <div class="form-grid">
         <div class="form-group">
@@ -224,12 +222,12 @@ function openPromoCodeForm(el, promoCode, promotionsStore, showToast) {
       <div class="form-grid">
         <div class="form-group">
           <label>Valid From</label>
-          <input type="datetime-local" name="valid_from" value="${promoCode?.validFrom ? new Date(promoCode.validFrom).toISOString().slice(0, 16) : ''}">
+          <input type="datetime-local" name="valid_from" value="${toDatetimeLocalValue(promoCode?.validFrom)}">
         </div>
         
         <div class="form-group">
           <label>Valid Until</label>
-          <input type="datetime-local" name="valid_until" value="${promoCode?.validUntil ? new Date(promoCode.validUntil).toISOString().slice(0, 16) : ''}">
+          <input type="datetime-local" name="valid_until" value="${toDatetimeLocalValue(promoCode?.validUntil)}">
         </div>
       </div>
 
@@ -290,10 +288,17 @@ function openPromoCodeForm(el, promoCode, promotionsStore, showToast) {
     const data = {
       discountType: formData.get('discount_type'),
       discountValue: parseFloat(formData.get('discount_value')),
-      validFrom: formData.get('valid_from') || null,
-      validUntil: formData.get('valid_until') || null,
-      maxUses: formData.get('max_uses') ? parseInt(formData.get('max_uses')) : null,
-      minOrderAmount: formData.get('min_order_value') ? parseFloat(formData.get('min_order_value')) : null,
+      validFrom: formData.get('valid_from')
+        ? fromDatetimeLocalValue(formData.get('valid_from'))
+        : (isEdit ? promoCode.validFrom : null),
+      validUntil: formData.get('valid_until')
+        ? fromDatetimeLocalValue(formData.get('valid_until'))
+        : (isEdit ? promoCode.validUntil : null),
+      maxUses: formData.get('max_uses') ? parseInt(formData.get('max_uses'), 10) : null,
+      minOrderAmount:
+        formData.get('min_order_value') !== ''
+          ? parseFloat(formData.get('min_order_value'))
+          : null,
       isActive: formData.get('is_active') === 'on',
     };
 

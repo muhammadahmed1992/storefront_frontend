@@ -12,8 +12,8 @@ const AttributeTypesService = {
   // ── Attribute Types ─────────────────────────────────────────────────────────
 
   /** GET /api/attributeTypes */
-  list() {
-    return http.get('/api/attributeTypes');
+  list(params = {}) {
+    return http.get('/api/attributeTypes', { params });
   },
 
   /** GET /api/attributeTypes/:id */

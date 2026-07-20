@@ -174,6 +174,13 @@ export async function mountProducts(outlet, params) {
   }
 
   if (filtersPanel) {
+    const linkedBrandIds = categoryMeta?.brandIds?.length
+      ? new Set(categoryMeta.brandIds.map(Number))
+      : null;
+    const sidebarBrands = linkedBrandIds
+      ? allBrands.filter((b) => linkedBrandIds.has(Number(b.id)))
+      : allBrands;
+
     filtersPanel.innerHTML = `
           <details open class="mb-6">
             <summary class="font-semibold text-lg">Categories</summary>
@@ -195,7 +202,7 @@ export async function mountProducts(outlet, params) {
             <div class="pt-3">
               <nav class="nav nav-compact nav-col">
                 <a class="nav-link bg-neutral-100 filter-link" href="${Routes.brandIndex()}" data-spa>Browse brands</a>
-                ${allBrands.slice(0, 20).map((b) => {
+                ${sidebarBrands.slice(0, 20).map((b) => {
                   const slug = b.slug || slugify(b.name);
                   const active = brandSlug && slug === (brandMeta?.slug || brandSlug);
                   return `<a class="nav-link bg-neutral-100 filter-link ${active ? 'text-primary' : ''}" href="${buildProductListingHref(ctx, { brand: slug })}" data-spa>${b.name}</a>`;

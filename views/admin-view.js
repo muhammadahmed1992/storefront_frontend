@@ -841,6 +841,7 @@ export async function mountAdmin(outlet) {
         renderCatalog(content);
         break;
       case "attrTypes":
+        catalogStore.getState().loadCategories(true);
         renderAttrTypes(content);
         break;
       case "menu":
@@ -1119,8 +1120,8 @@ export async function mountAdmin(outlet) {
           name: product?.name || "",
           slug: product?.slug || "",
           description: product?.description || "",
-          category_id: product?.category_id ?? "",
-          brand_id: product?.brand_id ?? "",
+          category_id: product?.category_id ?? product?.categoryId ?? "",
+          brand_id: product?.brand_id ?? product?.brandId ?? "",
           is_active: product?.is_active !== false,
         },
         showMrp: product?.show_mrp ?? product?.showMrp ?? false,
@@ -1322,9 +1323,32 @@ export async function mountAdmin(outlet) {
           .replace(/^-+|-+$/g, "");
       }
 
-      async function getAttrMeta() {
+      function brandsForCategory(categoryId) {
+        const categories = catalogStore.getState().categories;
+        const brands = catalogStore.getState().brands;
+        const cat = categories.find((c) => Number(c.id) === Number(categoryId));
+        const linked = cat?.brandIds ?? cat?.brand_ids ?? [];
+        if (!linked.length) return brands;
+        const allowed = new Set(linked.map(Number));
+        return brands.filter((b) => allowed.has(Number(b.id)));
+      }
+
+      function brandSelectOptionsHtml(brands, selectedId) {
+        return `<option value="">Select brand</option>${brands
+          .map(
+            (b) =>
+              `<option value="${b.id}" ${Number(b.id) === Number(selectedId) ? "selected" : ""}>${esc(b.name)}</option>`,
+          )
+          .join("")}`;
+      }
+
+      async function getAttrMeta(categoryId) {
+        const params =
+          categoryId && Number(categoryId) > 0
+            ? { categoryId: Number(categoryId) }
+            : {};
         const allTypes = normalizeList(
-          await api.attributeTypes.list().catch(() => []),
+          await api.attributeTypes.list(params).catch(() => []),
         );
         const types = allTypes.filter((t) => {
           const normalizedName = String(t?.name || "")
@@ -1345,7 +1369,7 @@ export async function mountAdmin(outlet) {
         return { types, valuesMap };
       }
 
-      const attrTypes = await getAttrMeta();
+      let attrTypes = await getAttrMeta(state.basicDraft.category_id || undefined);
       normalizeLoadedVariantAttrs(state.variantRows, attrTypes);
 
       function renderTabs() {
@@ -1363,6 +1387,7 @@ export async function mountAdmin(outlet) {
         if (state.activeTab === "basic") {
           const initSlug =
             state.basicDraft.slug || generateSlug(state.basicDraft.name || "");
+          const filteredBrands = brandsForCategory(state.basicDraft.category_id);
           
           modalBody.innerHTML = `
 <form id="productForm">
@@ -1403,7 +1428,7 @@ export async function mountAdmin(outlet) {
     </div>
 
     <div class="form-group"><label>Category *</label><select name="category_id" required><option value="">Select category</option>${catalogStore.getState().categories.map((c) => `<option value="${c.id}" ${Number(c.id) === Number(state.basicDraft.category_id) ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div>
-    <div class="form-group"><label>Brand *</label><select name="brand_id" id="brandSelect" required><option value="">Select brand</option>${catalogStore.getState().brands.map((b) => `<option value="${b.id}" ${Number(b.id) === Number(state.basicDraft.brand_id) ? "selected" : ""}>${esc(b.name)}</option>`).join("")}</select></div>
+    <div class="form-group"><label>Brand *</label><select name="brand_id" id="brandSelect" required>${brandSelectOptionsHtml(filteredBrands, state.basicDraft.brand_id)}</select></div>
     <div class="form-group form-full"><label>Description</label><textarea name="description" rows="5" placeholder="Product details, usage instructions, key benefits…">${esc(state.basicDraft.description || "")}</textarea></div>
   </div>
 </form>`;
@@ -1535,8 +1560,23 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
 
         modalBody
           .querySelector('[name="category_id"]')
-          ?.addEventListener("change", (e) => {
+          ?.addEventListener("change", async (e) => {
             state.basicDraft.category_id = e.target.value;
+            const filteredBrands = brandsForCategory(e.target.value);
+            const brandSelect = modalBody.querySelector("#brandSelect");
+            if (brandSelect) {
+              const stillValid = filteredBrands.some(
+                (b) => Number(b.id) === Number(state.basicDraft.brand_id),
+              );
+              if (!stillValid) state.basicDraft.brand_id = "";
+              brandSelect.innerHTML = brandSelectOptionsHtml(
+                filteredBrands,
+                state.basicDraft.brand_id,
+              );
+            }
+            attrTypes = await getAttrMeta(Number(e.target.value) || undefined);
+            normalizeLoadedVariantAttrs(state.variantRows, attrTypes);
+            if (state.activeTab === "variants") renderBody();
           });
         modalBody
           .querySelector('[name="brand_id"]')
@@ -1575,22 +1615,10 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
           }),
         );
         qAll('[data-act="img:thumb"]').forEach((t) =>
-          t.addEventListener("thumbnail:close", async () => {
+          t.addEventListener("thumbnail:close", () => {
             const idx = Number(t.dataset.iidx);
             const row = state.imageRows[idx];
             if (!row) return;
-            const oldPath = String(row.image_url || "").trim();
-            if (isManagedUploadPath(oldPath)) {
-              try {
-                await api.uploads.deleteImage(oldPath);
-              } catch (err) {
-                showToast(
-                  err?.message || "Could not delete image file.",
-                  "error",
-                );
-                return;
-              }
-            }
             row._file = null;
             row.tempPreviewUrl = "";
             row.image_url = "";
@@ -1845,26 +1873,29 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
           brandId: Number(state.basicDraft.brand_id || 0),
           isActive: state.basicDraft.is_active,
           showMrp: state.showMrp,
-          attributes: [],
         };
 
-        const variants = state.variantRows.map((v) => ({
-          id: v.id || null,
-          price: v.price !== "" && v.price != null ? Number(v.price) : null,
-          tradePrice:
-            v.trade_price !== "" && v.trade_price != null
-              ? Number(v.trade_price)
-              : null,
-          discountPercent:
-            hasFeature('discounts')
-            && v.discount_percent !== ""
-            && v.discount_percent != null
-              ? Number(v.discount_percent)
-              : null,
-          stockQuantity: Number(v.stock_quantity || 0),
-          isActive: v.is_active !== false,
-          attributes: buildVariantAttributePayloads(v.attrs, attrTypes),
-        }));
+        const variants = state.variantRows.map((v) => {
+          const variant = {
+            id: v.id || null,
+            price: v.price !== "" && v.price != null ? Number(v.price) : null,
+            tradePrice:
+              v.trade_price !== "" && v.trade_price != null
+                ? Number(v.trade_price)
+                : null,
+            stockQuantity: Number(v.stock_quantity || 0),
+            isActive: v.is_active !== false,
+            attributes: buildVariantAttributePayloads(v.attrs, attrTypes),
+          };
+          if (
+            hasFeature("discounts") &&
+            v.discount_percent !== "" &&
+            v.discount_percent != null
+          ) {
+            variant.discountPercent = Number(v.discount_percent);
+          }
+          return variant;
+        });
 
 
         const images = state.imageRows
@@ -2088,7 +2119,7 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
       const lengthHelp = outlet.querySelector("#attrLengthHelp");
       const refreshLengthVisibility = () => {
         const dt = String(dataTypeSelect?.value || "").toLowerCase();
-        const show = dt === "text" || dt === "select" || dt === "multiselect";
+        const show = dt === "text";
         if (lengthRow) lengthRow.style.display = show ? "grid" : "none";
         if (lengthHelp) lengthHelp.style.display = show ? "block" : "none";
       };
@@ -2119,10 +2150,9 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
           };
           try {
             if (isEdit) {
-              await api.attributeTypes.update(attrType.id, data);
+              const updated = await api.attributeTypes.update(attrType.id, data);
               const idx = attrTypesList.findIndex((t) => t.id === attrType.id);
-              if (idx !== -1)
-                attrTypesList[idx] = { ...attrTypesList[idx], ...data };
+              if (idx !== -1) attrTypesList[idx] = updated;
             } else {
               const res = await api.attributeTypes.create(data);
               if (!res?.id)
@@ -2212,6 +2242,18 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
               displayName: v.label.trim(),
               displayOrder: i + 1,
             }));
+          const unchanged =
+            cleanVals.length === values.length &&
+            cleanVals.every(
+              (v, i) =>
+                String(v.value) === String(values[i]?.value ?? values[i]?.label ?? "") &&
+                Number(v.displayOrder) === Number(values[i]?.display_order ?? i + 1),
+            );
+          if (unchanged && values.length > 0) {
+            showToast("No value changes to save.", "info");
+            closeDrawer();
+            return;
+          }
           try {
             await api.attributeTypes.saveValues(typeId, cleanVals);
             showToast("Values saved!", "success");
@@ -2358,10 +2400,13 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
         openCatDrawer(null),
       );
       el.querySelectorAll(".edit-cat-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const categories = catalogStore.getState().categories;
-          const c = categories.find((x) => String(x.id) === btn.dataset.id);
-          if (c) openCatDrawer(c);
+        btn.addEventListener("click", async () => {
+          try {
+            const fresh = await api.categories.get(Number(btn.dataset.id));
+            openCatDrawer(fresh);
+          } catch (err) {
+            showToast(err?.message || "Failed to load category.", "error");
+          }
         });
       });
       el.querySelectorAll(".archive-cat-btn").forEach((btn) => {
@@ -2441,6 +2486,11 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
       const isEdit = !!cat;
       const categories = catalogStore.getState().categories;
       const brands = catalogStore.getState().brands;
+      const parentId = cat?.parentId ?? cat?.parent_id ?? "";
+      const imageUrl = cat?.imageUrl ?? cat?.image_url ?? "";
+      const displayOrder = cat?.displayOrder ?? cat?.display_order ?? "";
+      const linkedBrandIds = cat?.brandIds ?? [];
+      let imageCleared = false;
       const body = `
 <form id="catForm">
   <div class="form-grid">
@@ -2460,7 +2510,7 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
           .filter((c) => c.id !== cat?.id)
           .map(
             (c) =>
-              `<option value="${c.id}" ${c.id === cat?.parentId ? "selected" : ""}>${esc(c.name)}</option>`,
+              `<option value="${c.id}" ${Number(c.id) === Number(parentId) ? "selected" : ""}>${esc(c.name)}</option>`,
           )
           .join("")}
       </select>
@@ -2476,7 +2526,7 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
           brands.length
             ? brands
                 .map((b) => {
-                  const selected = (cat?.brandIds || []).some(
+                  const selected = linkedBrandIds.some(
                     (id) => Number(id) === Number(b.id),
                   );
                   return `<label style="display:flex;align-items:center;gap:6px;font-size:13px;">
@@ -2494,14 +2544,14 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <input type="file" id="catImageFile" accept="${fileAccept}" style="flex:1;min-width:220px;">
       </div>
-      <input name="imageUrl" id="catImagePath" value="${esc(cat?.imageUrl || "")}" placeholder="Uploaded relative path" readonly style="margin-top:6px;background:#f8fafc;">
+      <input name="imageUrl" id="catImagePath" value="${esc(imageUrl)}" placeholder="Uploaded relative path" readonly style="margin-top:6px;background:#f8fafc;">
       <div style="margin-top:8px;">
-        <app-thumbnail id="catImageThumb" src="${esc(toPreviewUrl(cat?.imageUrl || ""))}" alt="Category image preview" size="120" fit="cover" is-close-button="true"></app-thumbnail>
+        <app-thumbnail id="catImageThumb" src="${esc(toPreviewUrl(imageUrl))}" alt="Category image preview" size="120" fit="cover" is-close-button="true"></app-thumbnail>
       </div>
     </div>
     <div class="form-group">
       <label>Display Order</label>
-      <input type="number" name="displayOrder" value="${esc(cat?.displayOrder ?? "")}">
+      <input type="number" name="displayOrder" value="${esc(displayOrder)}">
     </div>
   </div>
 </form>`;
@@ -2526,22 +2576,11 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
       });
       outlet
         .querySelector("#catImageThumb")
-        ?.addEventListener("thumbnail:close", async () => {
+        ?.addEventListener("thumbnail:close", () => {
           const pathInput = outlet.querySelector("#catImagePath");
           const fileInput = outlet.querySelector("#catImageFile");
           const thumb = outlet.querySelector("#catImageThumb");
-          const oldPath = pathInput?.value?.trim() || "";
-          if (isManagedUploadPath(oldPath)) {
-            try {
-              await api.uploads.deleteImage(oldPath);
-            } catch (err) {
-              showToast(
-                err?.message || "Could not delete image file.",
-                "error",
-              );
-              return;
-            }
-          }
+          imageCleared = true;
           if (pathInput) pathInput.value = "";
           if (fileInput) fileInput.value = "";
           thumb?.setInput("");
@@ -2558,17 +2597,16 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
           const fileInput = outlet.querySelector("#catImageFile");
           const pathInput = outlet.querySelector("#catImagePath");
           const fd = new FormData(form);
-          const currentImageUrl = cat?.imageUrl || null;
-          let nextImageUrl = String(
-            fd.get("imageUrl") || currentImageUrl || "",
+          const existingImageUrl = String(
+            cat?.imageUrl ?? cat?.image_url ?? "",
           ).trim();
+          let nextImageUrl = String(pathInput?.value || "").trim();
           const selectedFile = fileInput?.files?.[0];
           const payload = {
             name: fd.get("name"),
             slug: fd.get("slug") || null,
             parentId: fd.get("parentId") ? Number(fd.get("parentId")) : null,
             description: fd.get("description") || null,
-            imageUrl: null,
             displayOrder: fd.get("displayOrder")
               ? Number(fd.get("displayOrder"))
               : null,
@@ -2578,15 +2616,23 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
               .filter(Boolean),
           };
           try {
-            // Single-flow UX: if user selected a file and clicks Save, upload it automatically.
             if (selectedFile) {
               nextImageUrl = await uploadImageFromInput(
                 fileInput,
                 "categories",
               );
               if (pathInput) pathInput.value = nextImageUrl;
+              payload.imageUrl = nextImageUrl;
+            } else if (isEdit && imageCleared && existingImageUrl) {
+              if (isManagedUploadPath(existingImageUrl)) {
+                await api.uploads.deleteImage(existingImageUrl).catch(() => {});
+              }
+              payload.imageUrl = null;
+            } else if (isEdit && nextImageUrl) {
+              payload.imageUrl = nextImageUrl;
+            } else if (!isEdit) {
+              payload.imageUrl = nextImageUrl || null;
             }
-            payload.imageUrl = nextImageUrl || null;
             saveBtn.disabled = true;
             if (isEdit) {
               await api.categories.update(cat.id, payload);
@@ -2609,6 +2655,8 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
 
     function openBrandDrawer(brand) {
       const isEdit = !!brand;
+      const logoUrl = brand?.logoUrl ?? brand?.logo_url ?? "";
+      let logoCleared = false;
       const body = `
 <form id="brandForm">
   <div class="form-grid">
@@ -2627,9 +2675,9 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
     <div class="form-group form-full">
       <label>Brand Logo</label>
       <input type="file" name="logo_file" id="brandLogoFile" accept="${fileAccept}" style="width:100%;">
-      <input name="logoUrl" id="brandLogoPath" value="${esc(brand?.logoUrl || "")}" placeholder="Current relative path (optional if no new file)" readonly style="margin-top:6px;background:#f8fafc;">
+      <input name="logoUrl" id="brandLogoPath" value="${esc(logoUrl)}" placeholder="Current relative path (optional if no new file)" readonly style="margin-top:6px;background:#f8fafc;">
       <div style="margin-top:8px;">
-        <app-thumbnail id="brandLogoThumb" src="${esc(toPreviewUrl(brand?.logoUrl || ""))}" alt="Brand logo preview" size="120" fit="contain" is-close-button="true"></app-thumbnail>
+        <app-thumbnail id="brandLogoThumb" src="${esc(toPreviewUrl(logoUrl))}" alt="Brand logo preview" size="120" fit="contain" is-close-button="true"></app-thumbnail>
       </div>
     </div>
   </div>
@@ -2658,22 +2706,11 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
         });
       outlet
         .querySelector("#brandLogoThumb")
-        ?.addEventListener("thumbnail:close", async () => {
+        ?.addEventListener("thumbnail:close", () => {
           const pathInput = outlet.querySelector("#brandLogoPath");
           const fileInput = outlet.querySelector("#brandLogoFile");
           const thumb = outlet.querySelector("#brandLogoThumb");
-          const oldPath = pathInput?.value?.trim() || "";
-          if (isManagedUploadPath(oldPath)) {
-            try {
-              await api.uploads.deleteImage(oldPath);
-            } catch (err) {
-              showToast(
-                err?.message || "Could not delete image file.",
-                "error",
-              );
-              return;
-            }
-          }
+          logoCleared = true;
           if (pathInput) pathInput.value = "";
           if (fileInput) fileInput.value = "";
           thumb?.setInput("");
@@ -2692,17 +2729,24 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
           const description = form
             .querySelector('[name="description"]')
             .value.trim();
-          const currentLogoUrl = brand?.logoUrl || "";
-          const logoPath =
-            form.querySelector('[name="logoUrl"]').value.trim() ||
-            currentLogoUrl;
+          const currentLogoUrl = String(
+            brand?.logoUrl ?? brand?.logo_url ?? "",
+          ).trim();
+          const logoPath = form.querySelector('[name="logoUrl"]').value.trim();
           const fd = new FormData();
           fd.append("name", name);
           fd.append("slug", slug);
           fd.append("description", description);
-          fd.append("logoUrl", logoPath);
           const logoFile = form.querySelector("#brandLogoFile")?.files?.[0];
-          if (logoFile) fd.append("logoFile", logoFile);
+          if (logoFile) {
+            fd.append("logoFile", logoFile);
+          } else if (isEdit && logoCleared && currentLogoUrl) {
+            fd.append("logoUrl", "");
+          } else if (isEdit && logoPath) {
+            fd.append("logoUrl", logoPath);
+          } else if (!isEdit && logoPath) {
+            fd.append("logoUrl", logoPath);
+          }
           const idempotencyKey = buildBrandIdempotencyKey({
             isEdit,
             brandId: brand?.id,

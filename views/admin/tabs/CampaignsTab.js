@@ -5,13 +5,27 @@
  */
 
 import { ICON } from '../config/icons.js';
-import { esc, fmtDate } from '../utils/helpers.js';
+import { esc, fmtDate, toDatetimeLocalValue, fromDatetimeLocalValue } from '../utils/helpers.js';
+import CampaignsService from '../../../services/campaigns.service.js';
 import {
   campaignStatusLabel,
   campaignStatusBadgeClass,
   isMarketingArchived,
   MARKETING_STATUS_FILTERS,
 } from '../../../utils/marketing-lifecycle.js';
+
+function mergeCampaignTargetIds(checkedIds, existingIds, activeIds) {
+  const activeSet = new Set((activeIds || []).map(Number));
+  const preservedArchived = (existingIds || [])
+    .map(Number)
+    .filter((id) => id > 0 && !activeSet.has(id));
+  return [
+    ...new Set([
+      ...(checkedIds || []).map(Number).filter(Boolean),
+      ...preservedArchived,
+    ]),
+  ];
+}
 
 const TARGET_TYPES = [
   { value: 'store', label: 'Entire Store' },
@@ -240,11 +254,13 @@ ${loading ? `
   });
 
   el.querySelectorAll('.edit-campaign-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const campaignId = Number(btn.dataset.id);
-      const campaign = campaigns.find(c => c.id === campaignId);
-      if (campaign) {
+      try {
+        const campaign = await CampaignsService.getById(campaignId);
         openCampaignForm(el, campaign, stores, showToast);
+      } catch (err) {
+        showToast(err?.message || 'Failed to load campaign.', 'error');
       }
     });
   });
@@ -356,12 +372,12 @@ async function openCampaignForm(el, campaign, stores, showToast) {
       <div class="form-grid">
         <div class="form-group">
           <label>Start Date</label>
-          <input type="datetime-local" name="start_date" value="${campaign?.validFrom ? new Date(campaign.validFrom).toISOString().slice(0, 16) : ''}">
+          <input type="datetime-local" name="start_date" value="${toDatetimeLocalValue(campaign?.validFrom)}">
         </div>
 
         <div class="form-group">
           <label>End Date</label>
-          <input type="datetime-local" name="end_date" value="${campaign?.validUntil ? new Date(campaign.validUntil).toISOString().slice(0, 16) : ''}">
+          <input type="datetime-local" name="end_date" value="${toDatetimeLocalValue(campaign?.validUntil)}">
         </div>
       </div>
 
@@ -467,6 +483,8 @@ async function openCampaignForm(el, campaign, stores, showToast) {
 
     const formData = new FormData(form);
     const targetType = formData.get('target_type') || 'store';
+    const startRaw = formData.get('start_date');
+    const endRaw = formData.get('end_date');
     const data = {
       title: formData.get('name'),
       description: formData.get('description') || null,
@@ -476,10 +494,12 @@ async function openCampaignForm(el, campaign, stores, showToast) {
       maxDiscountAmount: formData.get('max_discount_amount')
         ? Number(formData.get('max_discount_amount'))
         : null,
-      validFrom: formData.get('start_date') ? new Date(formData.get('start_date')) : new Date(),
-      validUntil: formData.get('end_date')
-        ? new Date(formData.get('end_date'))
-        : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      validFrom: startRaw
+        ? fromDatetimeLocalValue(startRaw)
+        : (isEdit ? campaign.validFrom : new Date()),
+      validUntil: endRaw
+        ? fromDatetimeLocalValue(endRaw)
+        : (isEdit ? campaign.validUntil : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)),
       targetType,
       isActive: formData.get('is_active') === 'on',
     };
@@ -490,13 +510,29 @@ async function openCampaignForm(el, campaign, stores, showToast) {
     }
 
     if (targetType === 'categories') {
-      data.categoryIds = readCheckedIds(form, 'target_category_ids');
+      data.categoryIds = mergeCampaignTargetIds(
+        readCheckedIds(form, 'target_category_ids'),
+        campaign?.categoryIds,
+        categories.map((c) => c.id),
+      );
     } else if (targetType === 'brands') {
-      data.brandIds = readCheckedIds(form, 'target_brand_ids');
+      data.brandIds = mergeCampaignTargetIds(
+        readCheckedIds(form, 'target_brand_ids'),
+        campaign?.brandIds,
+        brands.map((b) => b.id),
+      );
     } else if (targetType === 'products') {
-      data.productIds = readCheckedIds(form, 'target_product_ids');
+      data.productIds = mergeCampaignTargetIds(
+        readCheckedIds(form, 'target_product_ids'),
+        campaign?.productIds,
+        products.map((p) => p.id),
+      );
     } else if (targetType === 'variants') {
-      data.variantIds = readCheckedIds(form, 'target_variant_ids');
+      data.variantIds = mergeCampaignTargetIds(
+        readCheckedIds(form, 'target_variant_ids'),
+        campaign?.variantIds,
+        products.flatMap((p) => (p.variants || []).map((v) => v.id)),
+      );
     }
 
     try {
