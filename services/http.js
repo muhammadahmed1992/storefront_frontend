@@ -115,6 +115,9 @@ http.interceptors.response.use(
         localStorage.removeItem('spa_auth_user');
         window.dispatchEvent(new CustomEvent('auth:changed', { detail: { user: null } }));
       }
+      if (status === 403 && /not enabled/i.test(String(messages[0] || ''))) {
+        window.dispatchEvent(new CustomEvent('features:changed'));
+      }
       throw new ApiError(messages[0], status, messages, data);
     }
 

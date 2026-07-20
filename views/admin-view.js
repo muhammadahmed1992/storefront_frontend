@@ -33,6 +33,7 @@ import {
 // Import icons and navigation
 import { isSuperAdmin } from "../utils/auth.js";
 import { hasFeature, FEATURES } from "../utils/features.js";
+import { refreshTenantFeatures } from "../utils/tenant-features.js";
 import { ICON, NAV_ITEMS, SUPER_ADMIN_NAV_ITEMS } from "./admin/config/icons.js";
 
 // Import menu configuration utilities
@@ -217,22 +218,39 @@ export async function mountAdmin(outlet) {
   const userIsSuperAdmin = isSuperAdmin(currentUser);
   
   let navItems = [];
-  
-  if (userIsSuperAdmin) {
-    // Super Admin: ONLY platform licensing (no tenant business data)
-    navItems = [...SUPER_ADMIN_NAV_ITEMS];
-  } else {
-    // Tenant Admin: Filter nav items by enabled features
-    const filteredNavItems = NAV_ITEMS.filter(item => {
-      // If item requires a feature, check if it's enabled
-      if (item.requiresFeature) {
-        return hasFeature(item.requiresFeature);
-      }
-      // Otherwise, include it
-      return true;
-    });
-    
-    navItems = [...filteredNavItems];
+
+  function buildNavItems() {
+    if (userIsSuperAdmin) return [...SUPER_ADMIN_NAV_ITEMS];
+    return NAV_ITEMS.filter((item) => !item.requiresFeature || hasFeature(item.requiresFeature));
+  }
+
+  navItems = buildNavItems();
+
+  function refreshAdminNavigation() {
+    navItems = buildNavItems();
+    const nav = outlet.querySelector("#adminNav");
+    if (!nav) return;
+
+    const currentTab = useAdminStore.getState().activeTab;
+    nav.innerHTML = `
+      ${navItems
+        .map(
+          (n) => `
+        <button class="admin-nav-item${n.key === currentTab ? " is-active" : ""}" data-tab="${n.key}">
+          ${n.icon} ${esc(n.label)}
+        </button>
+      `,
+        )
+        .join("")}
+      <div class="admin-nav-divider"></div>
+    `;
+
+    if (!userIsSuperAdmin && !navItems.some((n) => n.key === currentTab)) {
+      setTab("dashboard");
+      return;
+    }
+
+    renderTab(currentTab);
   }
 
   /* ─── Legacy state (to be migrated) ─── */
@@ -240,6 +258,11 @@ export async function mountAdmin(outlet) {
   /** Last successfully saved navigation config (API source of truth). */
   let savedMenuCopy = null;
   let menuConfig = [];
+
+  async function reloadAttrTypesList() {
+    attrTypesList = normalizeList(await api.attributeTypes.list());
+    return attrTypesList;
+  }
 
   /* ─── Get initial active tab from store ─── */
   const initialActiveTab = adminStore.activeTab;
@@ -821,13 +844,14 @@ export async function mountAdmin(outlet) {
     
     switch (key) {
       case "dashboard":
-        void useOrdersStore.getState().loadFinancialStats().catch((e) =>
+        void useOrdersStore.getState().loadFinancialStats(true).catch((e) =>
           console.error('[Admin] Financial stats failed:', e),
         );
         void renderDashboard(content, getTabStores(), setTab);
         break;
       case "orders":
-        renderOrders(content, stores, showToast);
+        void useOrdersStore.getState().loadOrders(true);
+        renderOrders(content, getTabStores(), showToast);
         break;
       case "products":
         catalogStore.getState().loadCategories(true);
@@ -2023,9 +2047,7 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
           if (!confirm(`Delete attribute type "${btn.dataset.name}"?`)) return;
           try {
             await api.attributeTypes.delete(btn.dataset.id);
-            attrTypesList = attrTypesList.filter(
-              (t) => String(t.id) !== btn.dataset.id,
-            );
+            await reloadAttrTypesList();
             showToast("Attribute type deleted.", "success");
           } catch (err) {
             showToast(err?.message || "Delete failed.", "error");
@@ -2150,15 +2172,13 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
           };
           try {
             if (isEdit) {
-              const updated = await api.attributeTypes.update(attrType.id, data);
-              const idx = attrTypesList.findIndex((t) => t.id === attrType.id);
-              if (idx !== -1) attrTypesList[idx] = updated;
+              await api.attributeTypes.update(attrType.id, data);
             } else {
               const res = await api.attributeTypes.create(data);
               if (!res?.id)
                 throw new Error("Attribute type created but id not returned.");
-              attrTypesList.push({ ...data, id: res.id });
             }
+            await reloadAttrTypesList();
             showToast(
               `Attribute type ${isEdit ? "updated" : "created"}!`,
               "success",
@@ -3548,6 +3568,7 @@ ${
           refreshMegaCategoriesFromStorage();
           window.dispatchEvent(new CustomEvent("mega-menu:updated"));
           showToast("Menu saved and synced.", "success");
+          draw();
         } catch (err) {
           console.error('[Menu Manager] Save failed:', err);
           showToast(
@@ -3615,12 +3636,36 @@ ${
   });
 
   // Subscribe to catalog changes
-  useCatalogStore.subscribe((state) => {
+  useCatalogStore.subscribe((state, prevState) => {
     const currentTab = useAdminStore.getState().activeTab;
-    if (currentTab === 'catalog') {
-      const content = outlet.querySelector("#adminTabContent");
-      if (content) renderCatalog(content);
+    if (
+      state.categories === prevState.categories
+      && state.brands === prevState.brands
+      && state.ingredients === prevState.ingredients
+    ) {
+      return;
     }
+    const content = outlet.querySelector("#adminTabContent");
+    if (!content) return;
+    if (currentTab === 'catalog') renderCatalog(content);
+    if (currentTab === 'attrTypes') renderAttrTypes(content);
+    if (currentTab === 'menu') renderMenu(content);
+  });
+
+  // Subscribe to super admin tenant/feature changes
+  useSuperAdminStore.subscribe((state, prevState) => {
+    if (
+      state.tenants === prevState.tenants
+      && state.tenantFeatures === prevState.tenantFeatures
+      && state.selectedTenant === prevState.selectedTenant
+    ) {
+      return;
+    }
+    const currentTab = useAdminStore.getState().activeTab;
+    if (currentTab !== 'tenants') return;
+    const content = outlet.querySelector("#adminTabContent");
+    if (!content) return;
+    renderTenants(content, getTabStores(), showToast, setTab);
   });
 
   // Subscribe to campaigns changes
@@ -3639,6 +3684,16 @@ ${
       const content = outlet.querySelector("#adminTabContent");
       if (content) renderPromotions(content, getTabStores(), showToast);
     }
+  });
+
+  window.addEventListener('features:changed', () => {
+    if (!userIsSuperAdmin) {
+      refreshAdminNavigation();
+    }
+  });
+
+  window.addEventListener('focus', () => {
+    void refreshTenantFeatures();
   });
 
   /* ─── start on dashboard ─── */

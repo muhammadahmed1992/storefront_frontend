@@ -3,7 +3,9 @@
  * Used by public pages and admin UI before JWT is available.
  */
 import StorefrontService from '../services/storefront.service.js';
-import { setTenantFeatures } from './features.js';
+import AuthService from '../services/auth.service.js';
+import { setTenantFeatures, getTenantFeatures } from './features.js';
+import { getAuthUser } from './auth.js';
 
 export async function loadTenantFeatures() {
   try {
@@ -16,4 +18,27 @@ export async function loadTenantFeatures() {
     setTenantFeatures([]);
     return [];
   }
+}
+
+/**
+ * Refresh tenant feature flags and JWT claims, then notify listeners.
+ * @param {{ emit?: boolean }} options
+ */
+export async function refreshTenantFeatures({ emit = true } = {}) {
+  await loadTenantFeatures();
+
+  const user = getAuthUser();
+  if (user && !user.isPlatformAdmin) {
+    try {
+      await AuthService.me();
+    } catch {
+      // Session may have expired; auth:changed handles cleanup.
+    }
+  }
+
+  if (emit) {
+    window.dispatchEvent(new CustomEvent('features:changed'));
+  }
+
+  return getTenantFeatures();
 }

@@ -384,6 +384,7 @@ function renderTenantDetail(el, storeApi, showToast, setTab) {
     try {
       await storeApi.updateTenantFeatures(tenant.id, featureUpdates);
       showToast('Features updated successfully', 'success');
+      renderTenantDetail(el, useSuperAdminStore.getState(), showToast, setTab);
     } catch (err) {
       showToast(err.message || 'Failed to update features', 'error');
     }

@@ -18,7 +18,7 @@ import { mountCampaignDetail } from './views/campaign-detail-view.js';
 import { cartStore }         from './components/api.js';
 import { MEGA_CATEGORIES, hydrateMegaMenuFromApi } from './components/nav-catalog.js';
 import AuthService from './services/auth.service.js';
-import { loadTenantFeatures } from './utils/tenant-features.js';
+import { loadTenantFeatures, refreshTenantFeatures } from './utils/tenant-features.js';
 import {
   getAuthUser,
   canAccessAdmin,
@@ -444,6 +444,14 @@ async function restoreAuthSession() {
   window.addEventListener('auth:changed', () => {
     refreshHeader();
     loadTenantFeatures();
+  });
+
+  window.addEventListener('features:changed', () => {
+    refreshHeader();
+  });
+
+  window.addEventListener('focus', () => {
+    void refreshTenantFeatures();
   });
 
   initSpaRouter();

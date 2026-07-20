@@ -5,6 +5,7 @@
 
 import { ICON } from '../config/icons.js';
 import { esc, fmt, fmtDate, ORDER_STATUSES, statusBadge } from '../utils/helpers.js';
+import { useOrdersStore } from '../../../stores/ordersStore.js';
 
 /**
  * Render orders tab
@@ -14,18 +15,20 @@ import { esc, fmt, fmtDate, ORDER_STATUSES, statusBadge } from '../utils/helpers
  */
 export function renderOrders(el, stores, showToast) {
   const { ordersStore } = stores;
-  
+
   // Local state for filters
   let filterStatus = "all";
   let search = "";
   let selectedOrder = null;
+
+  const liveOrders = () => useOrdersStore.getState().orders;
 
   /**
    * Filter orders based on status and search query
    * @returns {Array} Filtered orders
    */
   function filteredOrders() {
-    const orders = ordersStore.orders;
+    const orders = liveOrders();
     
     return orders.filter((o) => {
       const statusId = Number(o.status_id || o.statusId || 1);
@@ -48,7 +51,7 @@ export function renderOrders(el, stores, showToast) {
    * Render the orders list and detail panel
    */
   function draw() {
-    const orders = ordersStore.orders;
+    const orders = liveOrders();
     const list = filteredOrders();
     
     el.innerHTML = `
@@ -142,7 +145,7 @@ export function renderOrders(el, stores, showToast) {
    * @param {string} orderId - Order ID
    */
   function showOrderDetail(el, orderId) {
-    const orders = ordersStore.orders;
+    const orders = liveOrders();
     const o = orders.find((x) => String(x.id || x.orderId) === orderId) || {};
     const panel = el.querySelector("#orderDetailPanel");
     const statusId = Number(o.status_id || o.statusId || 1);
@@ -205,8 +208,7 @@ export function renderOrders(el, stores, showToast) {
           panel.querySelector("#adminNotesInput")?.value || "";
         
         try {
-          // Use store to update order status
-          const success = await ordersStore.updateOrderStatus(
+          const success = await useOrdersStore.getState().updateOrderStatus(
             o.id || o.orderId,
             newStatusId
           );

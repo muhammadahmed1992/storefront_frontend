@@ -128,20 +128,26 @@ export const ordersStore = createStore(
          */
         updateOrderStatus: async (orderId, statusId) => {
           const { orders } = get();
+          const targetId = Number(orderId);
 
           try {
-            await api.orders.updateStatus(orderId, statusId);
-
-            // Update orders list
-            const updatedOrders = orders.map(o =>
-              Number(o.id) === Number(orderId)
-                ? { ...o, status_id: statusId, statusId }
-                : o
-            );
+            const updated = await api.orders.updateStatus(orderId, statusId);
+            const updatedOrders = orders.map((o) => {
+              const oid = Number(o.id ?? o.orderId);
+              if (oid !== targetId) return o;
+              return {
+                ...o,
+                ...updated,
+                id: updated?.id ?? o.id ?? updated?.orderId ?? o.orderId,
+                orderId: updated?.orderId ?? updated?.id ?? o.orderId ?? o.id,
+                status_id: updated?.status_id ?? updated?.statusId ?? statusId,
+                statusId: updated?.statusId ?? updated?.status_id ?? statusId,
+                status: updated?.status ?? updated?.status_label ?? o.status,
+              };
+            });
 
             set({ orders: updatedOrders }, false, 'updateOrderStatus');
-
-            get().loadFinancialStats(true).catch(() => {});
+            await get().loadFinancialStats(true);
 
             return true;
           } catch (error) {
