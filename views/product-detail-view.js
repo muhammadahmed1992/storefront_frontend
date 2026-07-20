@@ -1,6 +1,7 @@
 import { api } from '../components/api.js';
 import { cartStore } from '../components/api.js';
 import { navigate, silentReplace, Routes, buildProductListingHref, buildListingBreadcrumbs, renderBreadcrumbsHtml, createListingContextFromProduct, createEmptyListingContext } from '../utils/routing/navigation.js';
+import { getRenderGeneration, isActiveRender } from '../components/spa-router.js';
 import {
   mapListProduct,
   previewUrl,
@@ -12,6 +13,7 @@ import {
   variantStock,
 } from '../utils/storefront-catalog.js';
 import { productListFilter } from '../services/list-query.js';
+import { formatCurrency } from '../utils/currency.js';
 
 function relatedCardHtml(p) {
   const href = Routes.productFromCatalog(p);
@@ -80,6 +82,7 @@ function variantLabel(v) {
 }
 
 export async function mountProduct(outlet, params) {
+  const renderGen = getRenderGeneration();
   const categorySlug = params.get('category') || '';
   const slug = params.get('slug') || '';
   const skuParam = params.get('sku') || '';
@@ -105,6 +108,7 @@ export async function mountProduct(outlet, params) {
   try {
     product = await resolveProduct(params);
   } catch (err) {
+    if (!isActiveRender(renderGen) || !outlet.isConnected) return;
     console.error('[product-detail] load failed:', err);
     outlet.querySelector('#productContent').innerHTML = `
 <div class="py-10 text-center">
@@ -116,6 +120,34 @@ export async function mountProduct(outlet, params) {
     return;
   }
 
+  if (!isActiveRender(renderGen) || !outlet.isConnected) return;
+
+  try {
+    await renderProductDetail(outlet, {
+      product,
+      categorySlug,
+      slug,
+      skuParam,
+      renderGen,
+    });
+  } catch (err) {
+    if (!isActiveRender(renderGen) || !outlet.isConnected) return;
+    console.error('[product-detail] render failed:', err);
+    outlet.querySelector('#productContent').innerHTML = `
+<div class="py-10 text-center">
+  <h5 class="mb-3">Could not display product</h5>
+  <p class="text-secondary mb-4">The product loaded but the page failed to render. Please try again.</p>
+  <button class="btn btn-primary" id="productRenderRetryBtn">Retry</button>
+</div>`;
+    outlet.querySelector('#productRenderRetryBtn')?.addEventListener('click', () => navigate('product', {
+      category: categorySlug,
+      slug,
+      sku: skuParam,
+    }));
+  }
+}
+
+async function renderProductDetail(outlet, { product, categorySlug, slug, skuParam, renderGen }) {
   const catSlug = categorySlug || slugify(product.categoryName || product.category_name || '');
   const brandSlug = product.brandSlug || product.brand_slug || slugify(product.brandName || '');
 
@@ -140,6 +172,8 @@ export async function mountProduct(outlet, params) {
   if (breadcrumbList) {
     breadcrumbList.innerHTML = renderBreadcrumbsHtml(breadcrumbs);
   }
+  const breadProduct = outlet.querySelector('#breadProduct');
+  if (breadProduct) breadProduct.textContent = displayTitle;
 
   const catHref = catSlug
     ? buildProductListingHref(createEmptyListingContext(), { category: catSlug })
@@ -205,7 +239,10 @@ export async function mountProduct(outlet, params) {
 
   document.title = `${displayTitle} — StoreFront`;
 
-  outlet.querySelector('#productContent').innerHTML = `
+  const productContent = outlet.querySelector('#productContent');
+  if (!productContent) return;
+
+  productContent.innerHTML = `
 <div class="row">
 
   <aside class="lg:col-5 md:col-6">
@@ -379,6 +416,8 @@ export async function mountProduct(outlet, params) {
       }),
     };
     const relatedRes = await api.products.list(relatedQuery);
+    if (!isActiveRender(renderGen) || !outlet.isConnected) return;
+
     let related = (relatedRes.data || [])
       .filter((p) => p.id !== product.id)
       .map(mapListProduct);

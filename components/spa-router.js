@@ -34,6 +34,16 @@ const LAST_SPA_ROUTE_KEY = 'spa:lastRoute';
 let _outlet  = null;
 let _views   = {};
 let _onRoute = null;
+let _renderGeneration = 0;
+
+/** Generation token for the active render — async mounts bail out when stale. */
+export function getRenderGeneration() {
+  return _renderGeneration;
+}
+
+export function isActiveRender(generation) {
+  return generation === _renderGeneration;
+}
 
 function persistCurrentRoute() {
   try {
@@ -168,8 +178,27 @@ export async function renderCurrent() {
   persistCurrentRoute();
   window.scrollTo(0, 0);
 
+  const generation = ++_renderGeneration;
   outlet.innerHTML = '';
-  await handler(outlet, params);
+
+  try {
+    await handler(outlet, params);
+  } catch (err) {
+    if (!isActiveRender(generation)) return;
+    console.error('[spa-router] view mount failed:', err);
+    outlet.innerHTML = `
+<section class="py-10">
+  <div class="container text-center">
+    <h5 class="mb-3">Something went wrong</h5>
+    <p class="text-secondary mb-4">This page could not be loaded. Please try again.</p>
+    <button class="btn btn-primary" id="spaMountRetryBtn">Retry</button>
+  </div>
+</section>`;
+    outlet.querySelector('#spaMountRetryBtn')?.addEventListener('click', () => renderCurrent());
+    return;
+  }
+
+  if (!isActiveRender(generation)) return;
 
   document.dispatchEvent(
     new CustomEvent('spa:rendered', {

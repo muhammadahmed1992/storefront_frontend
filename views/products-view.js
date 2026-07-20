@@ -1,5 +1,6 @@
 import { api } from '../components/api.js';
 import { cartStore } from '../components/api.js';
+import { getRenderGeneration, isActiveRender } from '../components/spa-router.js';
 import {
   Routes,
   goToProductListing,
@@ -58,6 +59,7 @@ function productFigureHtml(p) {
 }
 
 export async function mountProducts(outlet, params) {
+  const renderGen = getRenderGeneration();
   const ctx = createProductListingContextFromParams(params);
   const categorySlug = getCategorySlug(ctx);
   const brandSlug = getBrandSlug(ctx);
@@ -71,40 +73,12 @@ export async function mountProducts(outlet, params) {
   let brandMeta = null;
   let allCategories = [];
   let allBrands = [];
-  let metaError = null;
 
-  try {
-    const [catRes, brandRes] = await Promise.all([
-      api.categories.list({ pageSize: 100 }),
-      api.brands.list({ pageSize: 100 }),
-    ]);
-    allCategories = catRes.data || [];
-    allBrands = brandRes.data || [];
-
-    if (categorySlug) {
-      categoryMeta = resolveBySlug(allCategories, categorySlug);
-    }
-    if (brandSlug) {
-      brandMeta = resolveBySlug(allBrands, brandSlug);
-    }
-  } catch (err) {
-    metaError = err;
-    console.error('[products-view] Failed to load filter metadata:', err);
-  }
-
-  const categoryId = categoryMeta?.id ?? null;
-  const brandId = brandMeta?.id ?? null;
-
-  const pageTitle = categoryMeta?.name
-    || brandMeta?.name
-    || (search ? `Search: "${search}"` : 'All Products');
+  const pageTitle = (search ? `Search: "${search}"` : 'All Products');
 
   document.title = `${pageTitle} — StoreFront`;
 
-  const breadcrumbs = buildListingBreadcrumbs(ctx, {
-    categoryName: categoryMeta?.name,
-    brandName: brandMeta?.name,
-  });
+  const breadcrumbs = buildListingBreadcrumbs(ctx, {});
 
   outlet.innerHTML = `
 <section class="bg-neutral-100 py-3">
@@ -117,9 +91,7 @@ export async function mountProducts(outlet, params) {
 <section class="pb-4">
   <div class="container">
     <header class="py-8">
-      <h2>${pageTitle}</h2>
-      ${categoryMeta?.description ? `<p class="text-secondary mt-2">${categoryMeta.description}</p>` : ''}
-      ${brandMeta?.description ? `<p class="text-secondary mt-2">${brandMeta.description}</p>` : ''}
+      <h2 id="productsPageTitle">${pageTitle}</h2>
     </header>
   </div>
 </section>
@@ -133,7 +105,76 @@ export async function mountProducts(outlet, params) {
           Show/Hide filters
         </button>
         <div class="md:d-block pr-4" id="filtersPanel">
+          <div class="text-secondary py-3">Loading filters…</div>
+        </div>
+      </aside>
 
+      <main class="md:col-9">
+        <header class="d-flex align-items-center border-bottom mb-4 pb-4">
+          <div id="resultsCount" class="text-secondary" style="font-size:14px;">Loading…</div>
+        </header>
+
+        <div class="row row-cols-2 lg:row-cols-3 gap-rows-8 max-sm:gap-1" id="productGrid">
+          <div class="col-12 py-10 text-center text-secondary">Loading products…</div>
+        </div>
+
+        <hr>
+        <div class="d-flex my-4" id="pagination"></div>
+      </main>
+
+    </div>
+  </div>
+</section>
+`;
+
+  const grid = outlet.querySelector('#productGrid');
+  const countEl = outlet.querySelector('#resultsCount');
+  const paginationEl = outlet.querySelector('#pagination');
+  const filtersPanel = outlet.querySelector('#filtersPanel');
+  const pageTitleEl = outlet.querySelector('#productsPageTitle');
+
+  if (!grid || !countEl) return;
+
+  const metaResults = await Promise.allSettled([
+    api.categories.list({ pageSize: 100 }),
+    api.brands.list({ pageSize: 100 }),
+  ]);
+
+  if (!isActiveRender(renderGen) || !outlet.isConnected) return;
+
+  const [catRes, brandRes] = metaResults;
+  if (catRes.status === 'fulfilled') allCategories = catRes.value.data || [];
+  if (brandRes.status === 'fulfilled') allBrands = brandRes.value.data || [];
+  if (catRes.status === 'rejected') console.error('[products-view] Failed to load categories:', catRes.reason);
+  if (brandRes.status === 'rejected') console.error('[products-view] Failed to load brands:', brandRes.reason);
+
+  if (categorySlug) {
+    categoryMeta = resolveBySlug(allCategories, categorySlug);
+  }
+  if (brandSlug) {
+    brandMeta = resolveBySlug(allBrands, brandSlug);
+  }
+
+  const resolvedTitle = categoryMeta?.name
+    || brandMeta?.name
+    || (categorySlug ? categorySlug.replace(/-/g, ' ') : '')
+    || (brandSlug ? brandSlug.replace(/-/g, ' ') : '')
+    || (search ? `Search: "${search}"` : 'All Products');
+
+  document.title = `${resolvedTitle} — StoreFront`;
+  if (pageTitleEl) pageTitleEl.textContent = resolvedTitle;
+
+  const breadcrumbsWithMeta = buildListingBreadcrumbs(ctx, {
+    categoryName: categoryMeta?.name,
+    brandName: brandMeta?.name,
+  });
+  const breadcrumbList = outlet.querySelector('.bg-neutral-100 ul');
+  if (breadcrumbList) {
+    breadcrumbList.innerHTML = renderBreadcrumbsHtml(breadcrumbsWithMeta);
+  }
+
+  if (filtersPanel) {
+    filtersPanel.innerHTML = `
           <details open class="mb-6">
             <summary class="font-semibold text-lg">Categories</summary>
             <div class="pt-3">
@@ -184,34 +225,13 @@ export async function mountProducts(outlet, params) {
                 <option value="name_asc" ${sort === 'name_asc' ? 'selected' : ''}>Name: A–Z</option>
               </select>
             </div>
-          </details>
+          </details>`;
+  }
 
-        </div>
-      </aside>
+  const categoryId = categoryMeta?.id ?? null;
+  const brandId = brandMeta?.id ?? null;
 
-      <main class="md:col-9">
-        <header class="d-flex align-items-center border-bottom mb-4 pb-4">
-          <div id="resultsCount" class="text-secondary" style="font-size:14px;">Loading…</div>
-        </header>
-
-        <div class="row row-cols-2 lg:row-cols-3 gap-rows-8 max-sm:gap-1" id="productGrid">
-          <div class="col-12 py-10 text-center text-secondary">Loading products…</div>
-        </div>
-
-        <hr>
-        <div class="d-flex my-4" id="pagination"></div>
-      </main>
-
-    </div>
-  </div>
-</section>
-`;
-
-  const grid = outlet.querySelector('#productGrid');
-  const countEl = outlet.querySelector('#resultsCount');
-  const paginationEl = outlet.querySelector('#pagination');
-
-  if (metaError && !allCategories.length && !allBrands.length) {
+  if (!allCategories.length && !allBrands.length && catRes.status === 'rejected' && brandRes.status === 'rejected') {
     grid.innerHTML = `<div class="col-12 py-10 text-center"><p class="text-secondary mb-3">Could not load catalog filters.</p><button class="btn btn-primary" id="retryBtn">Retry</button></div>`;
     outlet.querySelector('#retryBtn')?.addEventListener('click', () => goToProductListing(ctx));
     return;
@@ -240,12 +260,16 @@ export async function mountProducts(outlet, params) {
     };
 
     const res = await api.products.list(query);
+    if (!isActiveRender(renderGen) || !outlet.isConnected) return;
+
     products = (res.data || []).map(mapListProduct);
     pagination = res.pagination;
   } catch (err) {
     listError = err;
     console.error('[products-view] Error fetching products:', err);
   }
+
+  if (!isActiveRender(renderGen) || !outlet.isConnected) return;
 
   if (listError) {
     grid.innerHTML = `<div class="col-12 py-10 text-center"><p class="text-secondary mb-3">Could not load products. Please try again.</p><button class="btn btn-primary" id="retryListBtn">Retry</button></div>`;
@@ -254,30 +278,40 @@ export async function mountProducts(outlet, params) {
     return;
   }
 
-  const total = pagination?.total ?? products.length;
-  const from = total === 0 ? 0 : ((pagination?.page ?? page) - 1) * (pagination?.limit ?? DEFAULT_PAGE_SIZE) + 1;
-  const to = Math.min(from + products.length - 1, total);
+  try {
+    const total = pagination?.total ?? products.length;
+    const from = total === 0 ? 0 : ((pagination?.page ?? page) - 1) * (pagination?.limit ?? DEFAULT_PAGE_SIZE) + 1;
+    const to = Math.min(from + products.length - 1, total);
 
-  countEl.textContent = total
-    ? `Showing ${from}–${to} of ${total} products`
-    : 'No products found';
+    countEl.textContent = total
+      ? `Showing ${from}–${to} of ${total} products`
+      : 'No products found';
 
-  if (products.length === 0) {
-    grid.innerHTML = `<div class="col-12 py-10 text-center text-secondary">No products found. <a href="${buildClearProductListingFiltersHref()}" data-spa class="text-primary">Clear filters</a></div>`;
-  } else {
-    grid.innerHTML = products.map(productFigureHtml).join('');
-  }
+    if (products.length === 0) {
+      grid.innerHTML = `<div class="col-12 py-10 text-center text-secondary">No products found. <a href="${buildClearProductListingFiltersHref()}" data-spa class="text-primary">Clear filters</a></div>`;
+    } else {
+      grid.innerHTML = products.map(productFigureHtml).join('');
+    }
 
-  if (pagination) {
-    paginationEl.innerHTML = paginationControls(pagination, {
-      buildHref: (p) => buildProductListingPageHref(ctx, p),
-      limit: pageSize,
-    });
-    bindPaginationControls(outlet, (nextLimit) => {
-      goToProductListing(ctx, { pageSize: nextLimit });
-    });
-  } else {
-    paginationEl.innerHTML = '';
+    if (paginationEl) {
+      if (pagination) {
+        paginationEl.innerHTML = paginationControls(pagination, {
+          buildHref: (p) => buildProductListingPageHref(ctx, p),
+          limit: pageSize,
+        });
+        bindPaginationControls(outlet, (nextLimit) => {
+          goToProductListing(ctx, { pageSize: nextLimit });
+        });
+      } else {
+        paginationEl.innerHTML = '';
+      }
+    }
+  } catch (err) {
+    console.error('[products-view] Error rendering products:', err);
+    grid.innerHTML = `<div class="col-12 py-10 text-center"><p class="text-secondary mb-3">Could not display products. Please try again.</p><button class="btn btn-primary" id="retryRenderBtn">Retry</button></div>`;
+    countEl.textContent = '';
+    outlet.querySelector('#retryRenderBtn')?.addEventListener('click', () => goToProductListing(ctx));
+    return;
   }
 
   outlet.querySelector('.sort-select')?.addEventListener('change', (e) => {
