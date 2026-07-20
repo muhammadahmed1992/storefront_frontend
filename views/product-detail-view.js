@@ -14,14 +14,23 @@ import {
 } from '../utils/storefront-catalog.js';
 import { productListFilter } from '../services/list-query.js';
 import { formatCurrency } from '../utils/currency.js';
+import { hasFeature, FEATURES } from '../utils/features.js';
+import {
+  sortStorefrontCampaigns,
+  findCampaignForProduct,
+  campaignBadgeHtml,
+  campaignEndsInDays,
+} from '../utils/campaign-storefront.js';
 
-function relatedCardHtml(p) {
+function relatedCardHtml(p, campaign) {
   const href = Routes.productFromCatalog(p);
   const img = p.image || 'uikit-images/product-basic/1.png';
+  const badge = campaign ? campaignBadgeHtml(campaign) : '';
   return `
 <div>
   <figure class="relative">
-    <a href="${href}" class="d-block overflow-hidden rounded bg-neutral-200 h-80 max-sm:h-60" data-spa>
+    <a href="${href}" class="d-block overflow-hidden rounded bg-neutral-200 h-80 max-sm:h-60" data-spa style="position:relative;">
+      ${badge}
       <img src="${img}" class="w-full h-full" style="object-fit:contain;" alt="${p.name}" loading="lazy">
     </a>
     <figcaption class="py-3 d-grid gap-1">
@@ -150,6 +159,28 @@ export async function mountProduct(outlet, params) {
 async function renderProductDetail(outlet, { product, categorySlug, slug, skuParam, renderGen }) {
   const catSlug = categorySlug || slugify(product.categoryName || product.category_name || '');
   const brandSlug = product.brandSlug || product.brand_slug || slugify(product.brandName || '');
+
+  let activeCampaigns = [];
+  let productCampaign = null;
+  if (hasFeature(FEATURES.CAMPAIGNS)) {
+    try {
+      const cRes = await api.storefront.listCampaigns({ pageSize: 100 });
+      activeCampaigns = sortStorefrontCampaigns(cRes.data || []);
+      productCampaign = findCampaignForProduct(product, activeCampaigns);
+    } catch (err) {
+      console.warn('[product-detail] campaigns load failed:', err);
+    }
+  }
+
+  const campaignEndsLabel = productCampaign
+    ? (() => {
+        const days = campaignEndsInDays(productCampaign.validUntil);
+        if (days == null) return '';
+        if (days === 0) return 'Ends today';
+        if (days === 1) return 'Ends in 1 day';
+        return `Ends in ${days} days`;
+      })()
+    : '';
 
   let selectedVariant = pickVariant(product, skuParam);
   let galleryUrls = [];
@@ -309,6 +340,12 @@ async function renderProductDetail(outlet, { product, categorySlug, slug, skuPar
     <div class="card p-4 border-primary border-width-2">
       <div class="mb-1" id="priceDisplay">${pricingHtml(initialPricing, 'PKR', { size: 'lg' })}</div>
       <p class="text-green text-sm mb-3" id="saveDisplay" ${initialPricing.hasDiscount ? '' : 'style="display:none"'}>${initialPricing.hasDiscount ? `You save ${formatCurrency(initialPricing.referencePrice - initialPricing.finalPrice)} (${Math.round(initialPricing.discountPercent)}% off)` : ''}</p>
+      ${productCampaign ? `
+      <div class="mb-3 p-3 rounded" style="background:#fef2f2;border:1px solid #fecaca;">
+        <p class="mb-1" style="font-size:13px;font-weight:600;">Included in</p>
+        <p class="mb-1"><a href="${Routes.campaign(productCampaign.slug)}" class="text-initial" data-spa>${productCampaign.title} Campaign</a></p>
+        ${campaignEndsLabel ? `<p class="text-secondary mb-0" style="font-size:12px;">${campaignEndsLabel}</p>` : ''}
+      </div>` : ''}
       <p class="text-sm text-secondary mb-4">Price per piece, includes VAT</p>
 
       <div class="d-grid gap-2">
@@ -444,7 +481,9 @@ async function renderProductDetail(outlet, { product, categorySlug, slug, skuPar
       return;
     }
 
-    relatedGrid.innerHTML = related.map(relatedCardHtml).join('');
+    relatedGrid.innerHTML = related
+      .map((p) => relatedCardHtml(p, findCampaignForProduct(p, activeCampaigns)))
+      .join('');
 
     relatedGrid.addEventListener('click', (e) => {
       const btn = e.target.closest('.add-related-btn');

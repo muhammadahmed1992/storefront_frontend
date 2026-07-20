@@ -16,11 +16,8 @@ export function renderCheckoutTotalsHtml(preview, { showShipping = true } = {}) 
   ];
 
   if (Number(preview.campaignDiscount) > 0) {
-    const label = preview.appliedCampaignTitle
-      ? `Campaign (${preview.appliedCampaignTitle})`
-      : 'Campaign discount';
     lines.push(
-      `<li class="d-flex justify-content-between mb-2 text-green"><label>${label}:</label><var>-${formatCurrency(preview.campaignDiscount)}</var></li>`,
+      `<li class="d-flex justify-content-between mb-2 text-green"><label>Campaign discount:</label><var>-${formatCurrency(preview.campaignDiscount)}</var></li>`,
     );
   }
 

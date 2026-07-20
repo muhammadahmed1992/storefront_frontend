@@ -13,6 +13,8 @@ import { mountAdmin }        from './views/admin-view.js';
 import { mountLogin }        from './views/login-view.js';
 import { mountSignup }       from './views/signup-view.js';
 import { mountSaved }        from './views/saved-view.js';
+import { mountCampaigns }    from './views/campaigns-view.js';
+import { mountCampaignDetail } from './views/campaign-detail-view.js';
 import { cartStore }         from './components/api.js';
 import { MEGA_CATEGORIES, hydrateMegaMenuFromApi } from './components/nav-catalog.js';
 import AuthService from './services/auth.service.js';
@@ -36,6 +38,8 @@ registerView('admin',        mountAdmin);
 registerView('login',        mountLogin);
 registerView('signup',       mountSignup);
 registerView('saved',        mountSaved);
+registerView('campaigns',    mountCampaigns);
+registerView('campaign',     mountCampaignDetail);
 
 function esc(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');

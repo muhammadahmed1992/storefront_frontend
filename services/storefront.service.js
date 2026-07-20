@@ -21,6 +21,17 @@ const StorefrontService = {
     }));
   },
 
+  getCampaign(slug) {
+    return http.get(`/api/storefront/campaigns/${encodeURIComponent(slug)}`);
+  },
+
+  listCampaignProducts(slug, params = {}) {
+    return fetchPaginated(
+      `/api/storefront/campaigns/${encodeURIComponent(slug)}/products`,
+      buildListQueryParams({ page: 1, pageSize: 24, purchasable: true, ...params }),
+    );
+  },
+
   validatePromo(code, subtotal) {
     return http.post('/api/promotions/validate', { code, subtotal });
   },

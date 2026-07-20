@@ -1,8 +1,10 @@
 import { api } from '../components/api.js';
 import { cartStore } from '../components/api.js';
 import { Routes } from '../utils/routing/navigation.js';
-import { mapListProduct, slugify, pricingHtml, mapVariantPricing } from '../utils/storefront-catalog.js';
+import { mapListProduct, slugify, pricingHtml, mapVariantPricing, previewUrl } from '../utils/storefront-catalog.js';
 import { formatCurrency } from '../utils/currency.js';
+import { hasFeature, FEATURES } from '../utils/features.js';
+import { sortStorefrontCampaigns, campaignDiscountLabel } from '../utils/campaign-storefront.js';
 
 function productCardHtml(p) {
   const price = Number(p.price ?? 0);
@@ -200,14 +202,21 @@ export async function mountHome(outlet) {
   let categories = [];
 
   try {
-    const [prodRes, catRes, campaignRes] = await Promise.all([
+    const requests = [
       api.products.list({ pageSize: 20, sortBy: 'created_at', sortDir: 'desc', purchasable: true }),
       api.categories.list({ pageSize: 8, sortBy: 'display_order', sortDir: 'asc' }),
-      api.storefront.listCampaigns({ pageSize: 6 }).catch(() => ({ data: [] })),
-    ]);
-    allProducts = (prodRes.data || []).map(mapListProduct);
-    categories = catRes.data || [];
-    renderCampaigns(campaignRes.data || []);
+    ];
+    if (hasFeature(FEATURES.CAMPAIGNS)) {
+      requests.push(api.storefront.listCampaigns({ pageSize: 6 }).catch(() => ({ data: [] })));
+    }
+    const results = await Promise.all(requests);
+    allProducts = (results[0].data || []).map(mapListProduct);
+    categories = results[1].data || [];
+    if (hasFeature(FEATURES.CAMPAIGNS) && results[2]) {
+      renderCampaigns(sortStorefrontCampaigns(results[2].data || []));
+    } else {
+      outlet.querySelector('#campaignsSection')?.remove();
+    }
   } catch (err) {
     console.error('[home-view] load failed:', err);
   }
@@ -220,18 +229,30 @@ export async function mountHome(outlet) {
       section?.remove();
       return;
     }
-    grid.innerHTML = campaigns.map((c) => `
+
+    const header = section?.querySelector('header');
+    if (header && campaigns.length >= 2) {
+      header.innerHTML = `
+      <h4 class="mb-0">Active campaigns</h4>
+      <a href="${Routes.campaigns()}" class="ml-auto text-primary" data-spa>View all campaigns</a>`;
+    }
+
+    grid.innerHTML = campaigns.map((c) => {
+      const href = Routes.campaign(c.slug || c.id);
+      const img = previewUrl(c.imageUrl);
+      return `
 <div class="col">
-  <article class="card p-4 h-full">
-    <h5 class="mb-2">${c.title}</h5>
-    ${c.description ? `<p class="text-secondary mb-3" style="font-size:13px;">${c.description}</p>` : ''}
-    <p class="mb-0">
-      ${c.discountType === 'percent'
-        ? `<strong class="text-primary">${Number(c.discountValue)}% off</strong>`
-        : `<strong class="text-primary">${formatCurrency(Number(c.discountValue))} off</strong>`}
-    </p>
+  <article class="card h-full overflow-hidden">
+    ${img ? `<a href="${href}" data-spa><img src="${img}" alt="" class="w-100%" style="height:140px;object-fit:cover;"></a>` : ''}
+    <div class="p-4 d-grid gap-2">
+      <p class="text-primary mb-0" style="font-size:13px;font-weight:600;">${campaignDiscountLabel(c)}</p>
+      <h5 class="mb-1"><a href="${href}" class="text-initial text-decoration-none" data-spa>${c.title}</a></h5>
+      ${c.description ? `<p class="text-secondary mb-0" style="font-size:13px;">${c.description}</p>` : ''}
+      <a href="${href}" class="btn btn-neutral btn-sm mt-2" data-spa>Shop Now</a>
+    </div>
   </article>
-</div>`).join('');
+</div>`;
+    }).join('');
   }
 
   const dealsRow = outlet.querySelector('#dealsRow');

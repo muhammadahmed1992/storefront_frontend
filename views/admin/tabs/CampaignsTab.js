@@ -5,7 +5,16 @@
  */
 
 import { ICON } from '../config/icons.js';
-import { esc, fmtDate, toDatetimeLocalValue, fromDatetimeLocalValue } from '../utils/helpers.js';
+import {
+  esc,
+  fmtDate,
+  toDatetimeLocalValue,
+  fromDatetimeLocalValue,
+  fileAccept,
+  toPreviewUrl,
+  isManagedUploadPath,
+} from '../utils/helpers.js';
+import { api } from '../../../components/api.js';
 import CampaignsService from '../../../services/campaigns.service.js';
 import {
   campaignStatusLabel,
@@ -49,6 +58,13 @@ function normalizeTargetType(value) {
 
 function targetTypeLabel(value) {
   return TARGET_TYPES.find((t) => t.value === normalizeTargetType(value))?.label || value;
+}
+
+async function uploadImageFromInput(inputEl, folder = 'general') {
+  const file = inputEl?.files?.[0];
+  if (!file) throw new Error('Please select an image file first.');
+  const result = await api.uploads.uploadImage(file, { folder });
+  return result.relativePath;
 }
 
 function renderSearchableCheckboxList({
@@ -322,6 +338,8 @@ async function openCampaignForm(el, campaign, stores, showToast) {
   const categories = catalogStore.categories || [];
   const brands = catalogStore.brands || [];
   const products = productsStore.products || [];
+  const imageUrl = String(campaign?.imageUrl ?? campaign?.image_url ?? '').trim();
+  let imageCleared = false;
 
   const formHtml = `
 <div class="modal-overlay" id="campaignModal">
@@ -334,6 +352,29 @@ async function openCampaignForm(el, campaign, stores, showToast) {
       <div class="form-group">
         <label>Campaign Name <span style="color:#dc2626;">*</span></label>
         <input type="text" name="name" value="${esc(campaign?.title || '')}" required placeholder="e.g., Summer Sale 2026">
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label>URL Slug</label>
+          <input type="text" name="slug" value="${esc(campaign?.slug || '')}" placeholder="auto-generated from name">
+        </div>
+        <div class="form-group">
+          <label>Display Priority</label>
+          <input type="number" name="priority" min="0" step="1" value="${esc(String(campaign?.priority ?? 0))}">
+          <p class="field-help" style="font-size:12px;color:#9ca3af;">Higher numbers appear first on the homepage.</p>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Banner Image</label>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <input type="file" id="campaignImageFile" accept="${fileAccept}" style="flex:1;min-width:220px;">
+        </div>
+        <input name="image_url" id="campaignImagePath" value="${esc(imageUrl)}" placeholder="Uploaded relative path" readonly style="margin-top:6px;background:#f8fafc;">
+        <div style="margin-top:8px;">
+          <app-thumbnail id="campaignImageThumb" src="${esc(toPreviewUrl(imageUrl))}" alt="Campaign banner preview" size="120" fit="cover" is-close-button="true"></app-thumbnail>
+        </div>
       </div>
 
       <div class="form-group">
@@ -474,6 +515,24 @@ async function openCampaignForm(el, campaign, stores, showToast) {
     if (e.target === modal) closeModal();
   });
 
+  modal.querySelector('#campaignImageFile')?.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    const thumb = modal.querySelector('#campaignImageThumb');
+    if (!thumb) return;
+    if (file) thumb.setInput(file);
+    else thumb.setInput(toPreviewUrl(modal.querySelector('#campaignImagePath')?.value || ''));
+  });
+
+  modal.querySelector('#campaignImageThumb')?.addEventListener('thumbnail:close', () => {
+    imageCleared = true;
+    const pathInput = modal.querySelector('#campaignImagePath');
+    const fileInput = modal.querySelector('#campaignImageFile');
+    const thumb = modal.querySelector('#campaignImageThumb');
+    if (pathInput) pathInput.value = '';
+    if (fileInput) fileInput.value = '';
+    thumb?.setInput('');
+  });
+
   document.getElementById('saveCampaignBtn').addEventListener('click', async () => {
     const form = document.getElementById('campaignForm');
     if (!form.checkValidity()) {
@@ -481,12 +540,21 @@ async function openCampaignForm(el, campaign, stores, showToast) {
       return;
     }
 
+    const saveBtn = document.getElementById('saveCampaignBtn');
+    const fileInput = modal.querySelector('#campaignImageFile');
+    const pathInput = modal.querySelector('#campaignImagePath');
     const formData = new FormData(form);
     const targetType = formData.get('target_type') || 'store';
     const startRaw = formData.get('start_date');
     const endRaw = formData.get('end_date');
+    const existingImageUrl = String(campaign?.imageUrl ?? campaign?.image_url ?? '').trim();
+    let nextImageUrl = String(pathInput?.value || formData.get('image_url') || '').trim();
+    const selectedFile = fileInput?.files?.[0];
+
     const data = {
       title: formData.get('name'),
+      slug: String(formData.get('slug') || '').trim() || undefined,
+      priority: formData.get('priority') !== '' ? Number(formData.get('priority')) : 0,
       description: formData.get('description') || null,
       discountType: formData.get('discount_type') || 'percent',
       discountValue: Number(formData.get('discount_value')),
@@ -536,6 +604,22 @@ async function openCampaignForm(el, campaign, stores, showToast) {
     }
 
     try {
+      saveBtn.disabled = true;
+      if (selectedFile) {
+        nextImageUrl = await uploadImageFromInput(fileInput, 'campaigns');
+        if (pathInput) pathInput.value = nextImageUrl;
+        data.imageUrl = nextImageUrl;
+      } else if (isEdit && imageCleared && existingImageUrl) {
+        if (isManagedUploadPath(existingImageUrl)) {
+          await api.uploads.deleteImage(existingImageUrl).catch(() => {});
+        }
+        data.imageUrl = null;
+      } else if (isEdit && nextImageUrl) {
+        data.imageUrl = nextImageUrl;
+      } else if (!isEdit) {
+        data.imageUrl = nextImageUrl || null;
+      }
+
       if (isEdit) {
         await campaignsStore.updateCampaign(campaign.id, data);
         showToast('Campaign updated successfully', 'success');
@@ -546,6 +630,8 @@ async function openCampaignForm(el, campaign, stores, showToast) {
       closeModal();
     } catch (err) {
       showToast(err.message || 'Failed to save campaign', 'error');
+    } finally {
+      saveBtn.disabled = false;
     }
   });
 }

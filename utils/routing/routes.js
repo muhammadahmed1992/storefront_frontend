@@ -14,6 +14,8 @@ export const VIEWS = Object.freeze({
   CATEGORIES: 'categories',
   CATEGORY: 'category',
   BRANDS: 'brands',
+  CAMPAIGNS: 'campaigns',
+  CAMPAIGN: 'campaign',
   CART: 'cart',
   CHECKOUT: 'checkout',
   CONFIRMATION: 'confirmation',
@@ -25,7 +27,7 @@ export const VIEWS = Object.freeze({
 
 /** Segments that cannot be used as category/product slugs. */
 export const RESERVED_SEGMENTS = new Set([
-  'products', 'brands', 'categories', 'cart', 'checkout', 'confirmation',
+  'products', 'brands', 'categories', 'campaigns', 'cart', 'checkout', 'confirmation',
   'login', 'signup', 'saved', 'admin', 'product',
 ]);
 
@@ -105,6 +107,13 @@ export function buildRoute(view, extra = {}) {
   if (view === VIEWS.SAVED) return '/saved';
   if (view === VIEWS.ADMIN) return '/admin';
 
+  if (view === VIEWS.CAMPAIGNS) return '/campaigns';
+
+  if (view === VIEWS.CAMPAIGN) {
+    const slug = extra.slug || extra.campaignSlug || '';
+    return slug ? `/campaigns/${enc(slug)}` : '/campaigns';
+  }
+
   if (view === VIEWS.CATEGORIES) {
     const qParams = buildListingQuery(extra, {});
     const q = buildQueryString(qParams, { schema: 'index' });
@@ -168,8 +177,17 @@ export function parsePath(pathname) {
   if (path === '/login') return { view: VIEWS.LOGIN, pathParams: {} };
   if (path === '/signup') return { view: VIEWS.SIGNUP, pathParams: {} };
   if (path === '/saved') return { view: VIEWS.SAVED, pathParams: {} };
+  if (path === '/campaigns') return { view: VIEWS.CAMPAIGNS, pathParams: {} };
   if (path === '/admin' || path.startsWith('/admin/')) {
     return { view: VIEWS.ADMIN, pathParams: {} };
+  }
+
+  const campaignDetailM = path.match(/^\/campaigns\/([^/]+)$/);
+  if (campaignDetailM) {
+    return {
+      view: VIEWS.CAMPAIGN,
+      pathParams: { slug: decodeURIComponent(campaignDetailM[1]) },
+    };
   }
 
   const brandsM = path.match(/^\/brands\/([^/]+)$/);
@@ -237,15 +255,18 @@ export const Routes = {
   signup: () => buildRoute(VIEWS.SIGNUP),
   saved: () => buildRoute(VIEWS.SAVED),
   admin: () => buildRoute(VIEWS.ADMIN),
+  campaigns: () => buildRoute(VIEWS.CAMPAIGNS),
+  campaign: (slug) => buildRoute(VIEWS.CAMPAIGN, { slug }),
 };
 
 export function isSpaPath(pathname) {
   const path = pathname || '/';
-  if (['/', '/products', '/categories', '/brands', '/cart', '/checkout', '/confirmation',
+  if (['/', '/products', '/categories', '/brands', '/campaigns', '/cart', '/checkout', '/confirmation',
     '/login', '/signup', '/saved', '/admin'].includes(path)) return true;
   if (path.startsWith('/admin/')) return true;
   if (path.startsWith('/brands/')) return true;
   if (path.startsWith('/categories/')) return true;
+  if (path.startsWith('/campaigns/')) return true;
   if (/^\/product\/.+/.test(path)) return true;
 
   const segs = path.slice(1).split('/').filter(Boolean);

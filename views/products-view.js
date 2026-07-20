@@ -26,17 +26,28 @@ import {
   pricingHtml,
   mapVariantPricing,
 } from '../utils/storefront-catalog.js';
+import { hasFeature, FEATURES } from '../utils/features.js';
+import {
+  sortStorefrontCampaigns,
+  findCampaignForProduct,
+  findCampaignForCategory,
+  findCampaignForBrand,
+  campaignBadgeHtml,
+  campaignBannerHtml,
+} from '../utils/campaign-storefront.js';
 
-function productFigureHtml(p) {
+function productFigureHtml(p, campaign) {
   const href = Routes.productFromCatalog(p);
   const img = p.image || '';
   const pricing = mapVariantPricing(p.variant, p);
   const purchasable = p.isPurchasable !== false;
+  const badge = campaign ? campaignBadgeHtml(campaign) : '';
 
   return `
 <div>
   <figure class="relative">
-    <a href="${href}" class="d-block overflow-hidden rounded bg-neutral-200 h-80 max-sm:h-60" data-spa>
+    <a href="${href}" class="d-block overflow-hidden rounded bg-neutral-200 h-80 max-sm:h-60" data-spa style="position:relative;">
+      ${badge}
       <img src="${img || 'uikit-images/product-basic/1.png'}" class="w-full h-full" style="object-fit:contain;" alt="${p.name}" loading="lazy">
     </a>
     <figcaption class="py-3 d-grid gap-1">
@@ -110,6 +121,7 @@ export async function mountProducts(outlet, params) {
       </aside>
 
       <main class="md:col-9">
+        <div id="campaignListingBanner"></div>
         <header class="d-flex align-items-center border-bottom mb-4 pb-4">
           <div id="resultsCount" class="text-secondary" style="font-size:14px;">Loading…</div>
         </header>
@@ -238,6 +250,30 @@ export async function mountProducts(outlet, params) {
   const categoryId = categoryMeta?.id ?? null;
   const brandId = brandMeta?.id ?? null;
 
+  let activeCampaigns = [];
+  if (hasFeature(FEATURES.CAMPAIGNS)) {
+    try {
+      const campaignRes = await api.storefront.listCampaigns({ pageSize: 100 });
+      activeCampaigns = sortStorefrontCampaigns(campaignRes.data || []);
+    } catch (err) {
+      console.warn('[products-view] campaigns load failed:', err);
+    }
+  }
+
+  const listingCampaign = categoryId
+    ? findCampaignForCategory(categoryId, activeCampaigns)
+    : brandId
+      ? findCampaignForBrand(brandId, activeCampaigns)
+      : null;
+  const bannerEl = outlet.querySelector('#campaignListingBanner');
+  if (bannerEl) {
+    bannerEl.innerHTML = listingCampaign
+      ? campaignBannerHtml(listingCampaign, {
+          detailHref: Routes.campaign(listingCampaign.slug),
+        })
+      : '';
+  }
+
   if (!allCategories.length && !allBrands.length && catRes.status === 'rejected' && brandRes.status === 'rejected') {
     grid.innerHTML = `<div class="col-12 py-10 text-center"><p class="text-secondary mb-3">Could not load catalog filters.</p><button class="btn btn-primary" id="retryBtn">Retry</button></div>`;
     outlet.querySelector('#retryBtn')?.addEventListener('click', () => goToProductListing(ctx));
@@ -297,7 +333,9 @@ export async function mountProducts(outlet, params) {
     if (products.length === 0) {
       grid.innerHTML = `<div class="col-12 py-10 text-center text-secondary">No products found. <a href="${buildClearProductListingFiltersHref()}" data-spa class="text-primary">Clear filters</a></div>`;
     } else {
-      grid.innerHTML = products.map(productFigureHtml).join('');
+      grid.innerHTML = products
+        .map((p) => productFigureHtml(p, findCampaignForProduct(p, activeCampaigns)))
+        .join('');
     }
 
     if (paginationEl) {

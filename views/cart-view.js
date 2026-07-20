@@ -11,9 +11,7 @@ export async function mountCart(outlet) {
     const el = outlet.querySelector('#promoMessage');
     if (!el) return;
     const preview = cartStore.pricingPreview;
-    if (preview?.discountSource === 'campaign' && preview.campaignDiscount > 0) {
-      el.innerHTML = `<span class="text-green">Campaign <strong>${preview.appliedCampaignTitle || 'discount'}</strong> applied (${formatCurrency(preview.campaignDiscount)} off)</span>`;
-    } else if (preview?.discountSource === 'promo' && preview.appliedPromoCode) {
+    if (preview?.discountSource === 'promo' && preview.appliedPromoCode) {
       el.innerHTML = `<span class="text-green">Promo <strong>${preview.appliedPromoCode}</strong> applied (${formatCurrency(preview.promoDiscount)} off)</span>`;
     } else if (el.dataset.error) {
       el.innerHTML = `<span class="text-red">${el.dataset.error}</span>`;
