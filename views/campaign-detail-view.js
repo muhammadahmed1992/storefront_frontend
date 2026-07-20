@@ -6,8 +6,9 @@ import {
   campaignDiscountLabel,
   formatCampaignPeriod,
   campaignEndsInDays,
-  campaignBadgeHtml,
-  findCampaignForProduct,
+  sortStorefrontCampaigns,
+  productEffectiveDiscountBadgeHtml,
+  campaignMembershipHintHtml,
 } from '../utils/campaign-storefront.js';
 import {
   mapListProduct,
@@ -26,11 +27,12 @@ function esc(s) {
     .replace(/"/g, '&quot;');
 }
 
-function productCardHtml(p, campaign) {
+function productCardHtml(p, { campaigns, membershipCampaign }) {
   const href = Routes.productFromCatalog(p);
   const img = p.image || 'uikit-images/product-basic/1.png';
   const pricing = mapVariantPricing(p.variant, p);
-  const badge = campaign ? campaignBadgeHtml(campaign) : '';
+  const badge = productEffectiveDiscountBadgeHtml(p, campaigns, pricing.finalPrice);
+  const membership = membershipCampaign ? campaignMembershipHintHtml(membershipCampaign) : '';
 
   return `
 <div>
@@ -43,6 +45,7 @@ function productCardHtml(p, campaign) {
       <p class="mb-1 overflow-hidden" style="height:40px;">
         <a href="${href}" class="text-initial hover:text-primary text-decoration-none" style="font-size:13px;" data-spa>${esc(p.name)}</a>
       </p>
+      ${membership}
       <p class="mb-2">${pricingHtml(pricing, p.currency || 'PKR')}</p>
       <button class="btn btn-neutral lg:w-full add-to-cart-btn"
         data-id="${p.id}" data-item-id="${p.variant ? `${p.id}-v${p.variant.id}` : p.id}"
@@ -109,6 +112,17 @@ export async function mountCampaignDetail(outlet, params) {
       : '';
   const banner = previewUrl(campaign.imageUrl);
 
+  let activeCampaigns = [];
+  if (hasFeature(FEATURES.CAMPAIGNS)) {
+    try {
+      const campaignRes = await api.storefront.listCampaigns({ pageSize: 100 });
+      activeCampaigns = sortStorefrontCampaigns(campaignRes.data || []);
+    } catch (err) {
+      console.warn('[campaign-detail] campaigns load failed:', err);
+      activeCampaigns = [campaign];
+    }
+  }
+
   async function renderProducts(page = 1) {
     const root = outlet.querySelector('#campaignDetailRoot');
     root.innerHTML = `
@@ -140,7 +154,7 @@ export async function mountCampaignDetail(outlet, params) {
       }
 
       grid.innerHTML = products
-        .map((p) => `<div class="col">${productCardHtml(p, findCampaignForProduct(p, [campaign]))}</div>`)
+        .map((p) => `<div class="col">${productCardHtml(p, { campaigns: activeCampaigns, membershipCampaign: campaign })}</div>`)
         .join('');
 
       const pag = root.querySelector('#campaignPagination');

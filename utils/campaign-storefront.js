@@ -81,6 +81,74 @@ export function findCampaignForProduct(product, campaigns) {
   return matches[0] || null;
 }
 
+function roundMoney(value) {
+  return Math.round(Number(value) * 100) / 100;
+}
+
+/** Mirrors backend computeDiscountAmount for a single line subtotal. */
+export function computeCampaignDiscountAmount(subtotal, campaign) {
+  const amount = Number(subtotal ?? 0);
+  if (!campaign || amount <= 0) {
+    return { discountAmount: 0, totalAfterDiscount: roundMoney(amount) };
+  }
+
+  const minOrder = Number(campaign.minOrderAmount ?? campaign.min_order_amount ?? 0);
+  if (amount < minOrder) {
+    return { discountAmount: 0, totalAfterDiscount: roundMoney(amount) };
+  }
+
+  const discountType = campaign.discountType ?? campaign.discount_type ?? 'percent';
+  const discountValue = Number(campaign.discountValue ?? campaign.discount_value ?? 0);
+  let discountAmount =
+    discountType === 'fixed_amount'
+      ? discountValue
+      : amount * (discountValue / 100);
+
+  const maxDiscount = campaign.maxDiscountAmount ?? campaign.max_discount_amount;
+  if (maxDiscount != null && Number(maxDiscount) > 0) {
+    discountAmount = Math.min(discountAmount, Number(maxDiscount));
+  }
+
+  discountAmount = roundMoney(Math.min(discountAmount, amount));
+  return {
+    discountAmount,
+    totalAfterDiscount: roundMoney(Math.max(0, amount - discountAmount)),
+  };
+}
+
+/** Best eligible campaign for one product unit — same selection rule as checkout. */
+export function findBestCheckoutCampaignForProduct(product, campaigns, unitPrice) {
+  const price = Number(unitPrice ?? 0);
+  if (!product || price <= 0) return null;
+
+  let bestCampaign = null;
+  let bestAmount = 0;
+
+  for (const campaign of campaigns || []) {
+    if (!productMatchesCampaign(product, campaign)) continue;
+    const { discountAmount } = computeCampaignDiscountAmount(price, campaign);
+    if (discountAmount > bestAmount) {
+      bestAmount = discountAmount;
+      bestCampaign = campaign;
+    }
+  }
+
+  return bestCampaign;
+}
+
+/** Single storefront path for campaign discount badges on product cards. */
+export function productEffectiveDiscountBadgeHtml(product, campaigns, unitPrice) {
+  const campaign = findBestCheckoutCampaignForProduct(product, campaigns, unitPrice);
+  if (!campaign) return '';
+  return campaignBadgeHtml(campaign);
+}
+
+export function campaignMembershipHintHtml(campaign) {
+  if (!campaign?.title) return '';
+  const title = escHtml(campaign.title);
+  return `<span class="text-secondary d-block" style="font-size:11px;margin-top:2px;">Included in ${title}</span>`;
+}
+
 export function findCampaignForCategory(categoryId, campaigns) {
   return (
     sortStorefrontCampaigns(campaigns).find(

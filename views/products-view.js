@@ -29,19 +29,18 @@ import {
 import { hasFeature, FEATURES } from '../utils/features.js';
 import {
   sortStorefrontCampaigns,
-  findCampaignForProduct,
   findCampaignForCategory,
   findCampaignForBrand,
-  campaignBadgeHtml,
   campaignBannerHtml,
+  productEffectiveDiscountBadgeHtml,
 } from '../utils/campaign-storefront.js';
 
-function productFigureHtml(p, campaign) {
+function productFigureHtml(p, campaigns) {
   const href = Routes.productFromCatalog(p);
   const img = p.image || '';
   const pricing = mapVariantPricing(p.variant, p);
   const purchasable = p.isPurchasable !== false;
-  const badge = campaign ? campaignBadgeHtml(campaign) : '';
+  const badge = productEffectiveDiscountBadgeHtml(p, campaigns, pricing.finalPrice);
 
   return `
 <div>
@@ -334,7 +333,7 @@ export async function mountProducts(outlet, params) {
       grid.innerHTML = `<div class="col-12 py-10 text-center text-secondary">No products found. <a href="${buildClearProductListingFiltersHref()}" data-spa class="text-primary">Clear filters</a></div>`;
     } else {
       grid.innerHTML = products
-        .map((p) => productFigureHtml(p, findCampaignForProduct(p, activeCampaigns)))
+        .map((p) => productFigureHtml(p, activeCampaigns))
         .join('');
     }
 

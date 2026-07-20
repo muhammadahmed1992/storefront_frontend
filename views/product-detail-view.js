@@ -17,15 +17,16 @@ import { formatCurrency } from '../utils/currency.js';
 import { hasFeature, FEATURES } from '../utils/features.js';
 import {
   sortStorefrontCampaigns,
-  findCampaignForProduct,
-  campaignBadgeHtml,
+  findBestCheckoutCampaignForProduct,
+  productEffectiveDiscountBadgeHtml,
   campaignEndsInDays,
 } from '../utils/campaign-storefront.js';
 
-function relatedCardHtml(p, campaign) {
+function relatedCardHtml(p, campaigns) {
   const href = Routes.productFromCatalog(p);
   const img = p.image || 'uikit-images/product-basic/1.png';
-  const badge = campaign ? campaignBadgeHtml(campaign) : '';
+  const pricing = mapVariantPricing(p.variant, p);
+  const badge = productEffectiveDiscountBadgeHtml(p, campaigns, pricing.finalPrice);
   return `
 <div>
   <figure class="relative">
@@ -37,7 +38,7 @@ function relatedCardHtml(p, campaign) {
       <p class="mb-1" style="height:40px;overflow:hidden;font-size:13px;">
         <a href="${href}" class="text-initial hover:text-primary text-decoration-none" data-spa>${p.name}</a>
       </p>
-      <p class="mb-2">${pricingHtml(mapVariantPricing(p.variant, p), 'PKR')}</p>
+      <p class="mb-2">${pricingHtml(pricing, 'PKR')}</p>
       <button class="btn btn-neutral w-full add-related-btn"
         data-id="${p.id}" data-name="${String(p.name).replace(/"/g, '&quot;')}"
         data-price="${p.price}" data-img="${img}"
@@ -166,7 +167,12 @@ async function renderProductDetail(outlet, { product, categorySlug, slug, skuPar
     try {
       const cRes = await api.storefront.listCampaigns({ pageSize: 100 });
       activeCampaigns = sortStorefrontCampaigns(cRes.data || []);
-      productCampaign = findCampaignForProduct(product, activeCampaigns);
+      const defaultPricing = mapVariantPricing(pickDefaultVariant(product.variants), product);
+      productCampaign = findBestCheckoutCampaignForProduct(
+        product,
+        activeCampaigns,
+        defaultPricing.finalPrice,
+      );
     } catch (err) {
       console.warn('[product-detail] campaigns load failed:', err);
     }
@@ -482,7 +488,7 @@ async function renderProductDetail(outlet, { product, categorySlug, slug, skuPar
     }
 
     relatedGrid.innerHTML = related
-      .map((p) => relatedCardHtml(p, findCampaignForProduct(p, activeCampaigns)))
+      .map((p) => relatedCardHtml(p, activeCampaigns))
       .join('');
 
     relatedGrid.addEventListener('click', (e) => {
