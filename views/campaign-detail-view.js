@@ -46,7 +46,7 @@ function productCardHtml(p, { campaigns, membershipCampaign }) {
         <a href="${href}" class="text-initial hover:text-primary text-decoration-none" style="font-size:13px;" data-spa>${esc(p.name)}</a>
       </p>
       ${membership}
-      <p class="mb-2">${pricingHtml(pricing, p.currency || 'PKR')}</p>
+      <p class="mb-2">${pricingHtml(pricing, p.currency)}</p>
       <button class="btn btn-neutral lg:w-full add-to-cart-btn"
         data-id="${p.id}" data-item-id="${p.variant ? `${p.id}-v${p.variant.id}` : p.id}"
         data-name="${String(p.name).replace(/"/g, '&quot;')}"

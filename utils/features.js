@@ -9,6 +9,7 @@ export const FEATURES = {
   DISCOUNTS: 'discounts',
   CAMPAIGNS: 'campaigns',
   PROMOTIONS: 'promotions',
+  CURRENCY_CONFIGURATION: 'currency_configuration',
 };
 
 /** Tenant features loaded from GET /api/storefront/features (public storefront). */

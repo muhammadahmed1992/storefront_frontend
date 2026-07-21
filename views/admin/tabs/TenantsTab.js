@@ -9,7 +9,7 @@ import { esc, fmt, fmtDate } from '../utils/helpers.js';
 import { tenantStatusLabel, tenantStatusBadgeClass, TENANT_STATUS_FILTERS } from '../../../utils/tenant-lifecycle.js';
 import { superAdminStore as useSuperAdminStore } from '../../../stores/superAdminStore.js';
 
-const CONFIGURABLE_FEATURE_SLUGS = ['discounts', 'campaigns', 'promotions'];
+const CONFIGURABLE_FEATURE_SLUGS = ['discounts', 'campaigns', 'promotions', 'currency_configuration'];
 
 function getConfigurableFeatures(features) {
   return (features || []).filter((f) => {

@@ -1,4 +1,5 @@
 import { navigate, Routes } from '../utils/routing/navigation.js';
+import { formatCurrency } from '../utils/currency.js';
 
 function getSaved() {
   try { return JSON.parse(localStorage.getItem('spa_saved') || '[]'); } catch { return []; }
@@ -57,7 +58,7 @@ export function mountSaved(outlet) {
           class="text-decoration-none text-neutral-1000 fw-medium"
           style="font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escHtml(item.name)}</a>
         <div style="margin-top:8px;font-size:16px;font-weight:700;color:var(--primary-500);">
-          PKR ${(item.price || 0).toLocaleString()}
+          ${formatCurrency(item.price || 0, item.currency)}
         </div>
         <div class="d-flex gap-2 mt-3">
           <a href="${Routes.product({ slug: item.slug || String(item.id) })}" data-spa class="btn btn-primary btn-sm flex-grow-1">

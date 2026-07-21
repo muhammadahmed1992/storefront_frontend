@@ -71,7 +71,7 @@ export async function mountCart(outlet) {
             </div>
             <div class="flex flex-grow py-1">
               <h5 class="mb-1 font-medium text-lg">${item.name}</h5>
-              <p class="text-secondary" style="font-size:13px;">Unit: ${pricingHtml(linePricing, item.currency || 'PKR')}</p>
+              <p class="text-secondary" style="font-size:13px;">Unit: ${pricingHtml(linePricing, item.currency)}</p>
             </div>
             <div class="py-1 max-sm:w-full max-sm:d-flex max-sm:align-items-center">
               <p class="sm:mb-4 sm:text-right max-sm:mr-10 max-sm:flex-grow">

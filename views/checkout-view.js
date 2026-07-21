@@ -177,6 +177,7 @@ export async function mountCheckout(outlet) {
         id: created.id,
         customerName: orderPayload.customerName,
         totalAmount: confirmedTotal,
+        currencyCode: created.currencyCode || created.currency_code,
         pricing: cartStore.pricingPreview,
         paymentMethod: 'cod',
         address: `${addressLine}, ${city}, ${country}`,

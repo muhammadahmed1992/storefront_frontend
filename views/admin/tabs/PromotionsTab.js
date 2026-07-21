@@ -9,6 +9,7 @@
 
 import { ICON } from '../config/icons.js';
 import { esc, fmt, fmtDate, toDatetimeLocalValue, fromDatetimeLocalValue } from '../utils/helpers.js';
+import { getTenantCurrency } from '../../../utils/tenant-currency.js';
 import PromotionsService from '../../../services/promotions.service.js';
 import {
   promoStatusLabel,
@@ -82,7 +83,7 @@ ${loading ? `
         ` : promoCodes.map(p => {
           const status = p.status || 'active';
           const archived = isMarketingArchived(p);
-          const discountType = p.discountType === 'percent' ? '%' : 'PKR';
+          const discountType = p.discountType === 'percent' ? '%' : getTenantCurrency();
           const usageText = p.maxUses ? `${p.usedCount || 0}/${p.maxUses}` : `${p.usedCount || 0}/∞`;
           
           return `
@@ -187,6 +188,8 @@ function openPromoCodeForm(el, promoCode, promotionsStore, showToast) {
     showToast('Archived promo codes cannot be edited. Restore the promo code first.', 'error');
     return;
   }
+
+  const storeCurrency = getTenantCurrency();
   
   const formHtml = `
 <div class="modal-overlay" id="promoModal">
@@ -208,7 +211,7 @@ function openPromoCodeForm(el, promoCode, promotionsStore, showToast) {
           <label>Discount Type <span style="color:#dc2626;">*</span></label>
           <select name="discount_type" required id="discountTypeSelect">
             <option value="percent" ${promoCode?.discountType === 'percent' || !isEdit ? 'selected' : ''}>Percentage (%)</option>
-            <option value="fixed_amount" ${promoCode?.discountType === 'fixed_amount' ? 'selected' : ''}>Fixed Amount (PKR)</option>
+            <option value="fixed_amount" ${promoCode?.discountType === 'fixed_amount' ? 'selected' : ''}>Fixed Amount (${esc(storeCurrency)})</option>
           </select>
         </div>
         
@@ -238,7 +241,7 @@ function openPromoCodeForm(el, promoCode, promotionsStore, showToast) {
         </div>
         
         <div class="form-group">
-          <label>Min Order Value (PKR) <span style="font-size:10px;font-weight:600;padding:1px 6px;border-radius:20px;margin-left:5px;background:#dbeafe;color:#1d4ed8;">optional</span></label>
+          <label>Min Order Value (${esc(storeCurrency)}) <span style="font-size:10px;font-weight:600;padding:1px 6px;border-radius:20px;margin-left:5px;background:#dbeafe;color:#1d4ed8;">optional</span></label>
           <input type="number" name="min_order_value" step="0.01" min="0" value="${promoCode?.minOrderAmount || ''}" placeholder="No minimum">
         </div>
       </div>

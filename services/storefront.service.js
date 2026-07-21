@@ -13,6 +13,10 @@ const StorefrontService = {
     return http.get('/api/storefront/features');
   },
 
+  getSettings() {
+    return http.get('/api/storefront/settings');
+  },
+
   listCampaigns(params = {}) {
     return fetchPaginated('/api/storefront/campaigns', buildListQueryParams({
       page: 1,

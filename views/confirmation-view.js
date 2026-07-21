@@ -11,7 +11,9 @@ export async function mountConfirmation(outlet) {
   const orderId = order?.orderId || 'ORD-UNKNOWN';
   const name = order?.customerName || 'Customer';
   const preview = order?.pricing || null;
-  const total = preview ? formatCurrency(previewTotal(preview)) : (order?.totalAmount ? formatCurrency(Number(order.totalAmount)) : '');
+  const total = preview
+    ? formatCurrency(previewTotal(preview), order?.currencyCode)
+    : (order?.totalAmount ? formatCurrency(Number(order.totalAmount), order?.currencyCode) : '');
 
   outlet.innerHTML = `
 <section class="py-10">

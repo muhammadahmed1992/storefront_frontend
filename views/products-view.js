@@ -54,7 +54,7 @@ function productFigureHtml(p, campaigns) {
         <a href="${href}" class="text-initial hover:text-primary text-decoration-none" style="font-size:13px;" data-spa>${p.name}</a>
       </p>
       ${p.brandName ? `<span class="text-secondary" style="font-size:12px;">${p.brandName}</span>` : ''}
-      <p class="mb-2">${pricingHtml(pricing, p.currency || 'PKR')}</p>
+      <p class="mb-2">${pricingHtml(pricing, p.currency)}</p>
       ${!purchasable ? '<span class="text-secondary" style="font-size:12px;">Currently unavailable</span>' : ''}
       <button class="btn btn-neutral lg:w-full add-to-cart-btn"
         data-id="${p.id}" data-item-id="${p.variant ? `${p.id}-v${p.variant.id}` : p.id}"

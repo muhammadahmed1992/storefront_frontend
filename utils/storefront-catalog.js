@@ -3,6 +3,7 @@
  */
 import { BASE_URL } from '../services/http.js';
 import { formatCurrency } from './currency.js';
+import { getTenantCurrency } from './tenant-currency.js';
 import { hasFeature, getTenantFeatures, FEATURES } from './features.js';
 import { Routes } from './routing/routes.js';
 import { appendQuery } from './routing/query-builder.js';
@@ -137,7 +138,7 @@ export function pricingBadgeHtml(pricing) {
   return `<span class="bg-red-100 text-red px-2 py-1 rounded-full" style="font-size:11px;">-${Math.round(pricing.discountPercent)}%</span>`;
 }
 
-export function pricingHtml(pricing, currency = 'PKR', { size = 'md' } = {}) {
+export function pricingHtml(pricing, currency = getTenantCurrency(), { size = 'md' } = {}) {
   const strongClass = size === 'lg' ? 'text-xl text-primary' : 'text-lg text-primary';
   if (pricing?.showReference) {
     return `

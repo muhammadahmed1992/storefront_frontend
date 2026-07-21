@@ -5,6 +5,7 @@
 
 import { ICON } from '../config/icons.js';
 import { esc, fmt, fmtDate, ORDER_STATUSES, statusBadge } from '../utils/helpers.js';
+import { formatCurrency } from '../../../utils/currency.js';
 import { useOrdersStore } from '../../../stores/ordersStore.js';
 
 /**
@@ -91,7 +92,7 @@ export function renderOrders(el, stores, showToast) {
             <td>${esc(o.customer_name || o.customerName || "—")}</td>
             <td>${esc(o.phone || "—")}</td>
             <td>${statusBadge(statusId, o.status)}</td>
-            <td class="right" style="font-weight:600;">PKR ${fmt(o.total_amount || o.totalAmount)}</td>
+            <td class="right" style="font-weight:600;">${formatCurrency(o.total_amount || o.totalAmount, o.currencyCode || o.currency_code)}</td>
             <td class="right">
               <button class="btn btn-default btn-sm view-order-btn" data-id="${esc(o.id || o.orderId)}">${ICON.eye} View</button>
             </td>
@@ -164,7 +165,7 @@ export function renderOrders(el, stores, showToast) {
   <div class="detail-row"><span class="detail-label">Delivery</span><span>${esc(o.delivery_type || o.deliveryType || "Standard")}</span></div>
   <div class="detail-row" style="grid-column:1/-1"><span class="detail-label">Delivery Address</span><span>${esc(o.address || "—")}</span></div>
   <div class="detail-row"><span class="detail-label">Notes</span><span>${esc(o.notes || "—")}</span></div>
-  <div class="detail-row"><span class="detail-label">Total</span><strong>PKR ${fmt(o.total_amount || o.totalAmount)}</strong></div>
+  <div class="detail-row"><span class="detail-label">Total</span><strong>${formatCurrency(o.total_amount || o.totalAmount, o.currencyCode || o.currency_code)}</strong></div>
 </div>
 <hr style="margin:14px 0;">
 <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">

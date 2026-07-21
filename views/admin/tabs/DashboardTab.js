@@ -5,6 +5,8 @@
 
 import { ICON } from '../config/icons.js';
 import { esc, fmt, statusBadge } from '../utils/helpers.js';
+import { formatCurrency } from '../../../utils/currency.js';
+import { getTenantCurrency } from '../../../utils/tenant-currency.js';
 
 let dashboardRenderGen = 0;
 let salesChartInstance = null;
@@ -48,7 +50,7 @@ export async function renderDashboard(el, stores, setTab) {
   </div>
   <div class="stat-card">
     <div class="stat-card-icon" style="background:#d1fae5;">${ICON.products.replace('stroke="currentColor"', 'stroke="#059669"')}</div>
-    <div class="stat-card-val">PKR ${fmt(totalRev)}</div>
+    <div class="stat-card-val">${formatCurrency(totalRev)}</div>
     <div class="stat-card-label">Gross Revenue</div>
     <div class="stat-card-sub" style="color:#059669;">from ${completedCnt} delivered orders</div>
   </div>
@@ -88,7 +90,7 @@ export async function renderDashboard(el, stores, setTab) {
               <td style="font-weight:600;color:#0d6efd;">${esc(o.order_number || o.orderId || "—")}</td>
               <td>${esc(o.customer_name || o.customerName || "—")}</td>
               <td>${statusBadge(o.status_id || o.statusId, o.status)}</td>
-              <td class="right">PKR ${fmt(o.total_amount || o.totalAmount)}</td>
+              <td class="right">${formatCurrency(o.total_amount || o.totalAmount, o.currencyCode || o.currency_code)}</td>
             </tr>
           `,
               )
@@ -142,7 +144,7 @@ async function initSalesChart(el, revenueByMonth) {
       labels: labels.length ? labels : ["No delivered orders yet"],
       datasets: [
         {
-          label: "Revenue (PKR)",
+          label: `Revenue (${getTenantCurrency()})`,
           data: labels.length ? data : [0],
           borderColor: "#0d6efd",
           backgroundColor: "rgba(13,110,253,.08)",

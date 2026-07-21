@@ -20,6 +20,8 @@ import { mountCampaignDetail } from './views/campaign-detail-view.js';
 import { MEGA_CATEGORIES, hydrateMegaMenuFromApi } from './components/nav-catalog.js';
 import AuthService from './services/auth.service.js';
 import { loadTenantFeatures, refreshTenantFeatures } from './utils/tenant-features.js';
+import { loadTenantCurrency, getTenantCurrency } from './utils/tenant-currency.js';
+import { getCurrencyLabel } from './utils/currency.js';
 import {
   showStorefrontToast,
   redirectCampaignUnavailable,
@@ -326,7 +328,7 @@ function renderHeader() {
       }
 
       <li class="ml-auto">
-        <a class="nav-link text-secondary" href="#" style="font-size:13px;">🇵🇰 Pakistan, PKR</a>
+        <a class="nav-link text-secondary" href="#" style="font-size:13px;">${esc(getCurrencyLabel(getTenantCurrency()))}</a>
       </li>
     </ul>
   </div>
@@ -443,7 +445,7 @@ async function restoreAuthSession() {
 /* ── Bootstrap: sync mega-menu from API, then paint header + router ── */
 (async function bootstrap() {
   await restoreAuthSession();
-  await Promise.all([hydrateMegaMenuFromApi(), loadTenantFeatures()]);
+  await Promise.all([hydrateMegaMenuFromApi(), loadTenantFeatures(), loadTenantCurrency()]);
   mountHeader();
   window.addEventListener('mega-menu:updated', () => {
     refreshHeader();

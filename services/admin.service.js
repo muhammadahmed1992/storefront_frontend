@@ -17,6 +17,16 @@ const AdminService = {
   saveNavigation(items) {
     return http.patch('/api/admin/navigation', { items });
   },
+
+  /** GET /api/admin/settings — { currencyCode, currencyEditable } */
+  getSettings() {
+    return http.get('/api/admin/settings');
+  },
+
+  /** PATCH /api/admin/settings — { currencyCode } */
+  updateSettings(payload) {
+    return http.patch('/api/admin/settings', payload);
+  },
 };
 
 export default AdminService;

@@ -64,6 +64,8 @@ import {
 } from "../utils/catalog-lifecycle.js";
 import { renderCampaigns } from "./admin/tabs/CampaignsTab.js";
 import { renderPromotions } from "./admin/tabs/PromotionsTab.js";
+import { renderSettings } from "./admin/tabs/SettingsTab.js";
+import { getTenantCurrency } from "../utils/tenant-currency.js";
 
 // Alias toast to showToast for compatibility with existing code
 const toast = showToast;
@@ -821,7 +823,7 @@ export async function mountAdmin(outlet) {
   function renderTab(key) {
     // Prevent Super Admin from accessing tenant business tabs
     if (userIsSuperAdmin) {
-      const tenantBusinessTabs = ['dashboard', 'orders', 'products', 'catalog', 'attrTypes', 'menu', 'campaigns', 'promotions'];
+      const tenantBusinessTabs = ['dashboard', 'orders', 'products', 'catalog', 'attrTypes', 'menu', 'settings', 'campaigns', 'promotions'];
       if (tenantBusinessTabs.includes(key)) {
         showToast('error', 'Super Admin cannot access tenant business data. Use Tenants tab to manage licensing.');
         setTab('tenants');
@@ -890,6 +892,9 @@ export async function mountAdmin(outlet) {
           })
           .catch((e) => console.error('[Admin] Navigation refresh failed:', e))
           .finally(() => renderMenu(content));
+        break;
+      case "settings":
+        void renderSettings(content, showToast);
         break;
       case "tenants":
         // Load tenant and feature data, then render
@@ -1276,11 +1281,11 @@ export async function mountAdmin(outlet) {
             <!-- Pricing + stock -->
             <div class="form-grid">
               <div class="form-group">
-                <label>Price — selling (PKR)</label>
+                <label>Price — selling (${esc(getTenantCurrency())})</label>
                 <input data-act="variant:price" data-vidx="${idx}" type="number" step="0.01" value="${esc(v.price)}" placeholder="e.g. 7500">
               </div>
               <div class="form-group">
-                <label>Trade price — distributor (PKR)</label>
+                <label>Trade price — distributor (${esc(getTenantCurrency())})</label>
                 <input data-act="variant:trade" data-vidx="${idx}" type="number" step="0.01" value="${esc(v.trade_price)}" placeholder="e.g. 6000">
               </div>
               ${

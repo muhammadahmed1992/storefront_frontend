@@ -21,6 +21,7 @@ import AdminService          from '../services/admin.service.js';
 import UploadsService        from '../services/uploads.service.js';
 import AuthService           from '../services/auth.service.js';
 import StorefrontService     from '../services/storefront.service.js';
+import { getTenantCurrency } from '../utils/tenant-currency.js';
 import { BASE_URL }          from '../services/http.js';
 
 /* ── Legacy-shaped objects so old call-sites keep working ─────────────────── */
@@ -257,7 +258,7 @@ export const cartStore = {
         sku: variant?.sku ?? product.sku,
         price: unitPrice,
         referencePrice,
-        currency: product.currency || 'PKR',
+        currency: product.currency || getTenantCurrency(),
         image: product.primaryImageUrl || product.image || product.images?.[0]?.imageUrl || null,
         stockQuantity: stock,
         quantity,

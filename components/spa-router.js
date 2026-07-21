@@ -27,6 +27,7 @@ import {
   resolveListingNavigateTarget,
 } from '../utils/routing/listing-route.js';
 import { refreshTenantFeatures } from '../utils/tenant-features.js';
+import { refreshTenantCurrency } from '../utils/tenant-currency.js';
 import { hasFeature, FEATURES } from '../utils/features.js';
 import { redirectCampaignUnavailable } from '../utils/feature-ux.js';
 
@@ -161,6 +162,9 @@ export async function renderCurrent() {
 
   await refreshTenantFeatures({ emit: false, force: false }).catch((err) => {
     console.warn('[spa-router] feature refresh failed:', err);
+  });
+  await refreshTenantCurrency().catch((err) => {
+    console.warn('[spa-router] currency refresh failed:', err);
   });
 
   let { view, params } = parseRoute();

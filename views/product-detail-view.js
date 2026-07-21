@@ -38,7 +38,7 @@ function relatedCardHtml(p, campaigns) {
       <p class="mb-1" style="height:40px;overflow:hidden;font-size:13px;">
         <a href="${href}" class="text-initial hover:text-primary text-decoration-none" data-spa>${p.name}</a>
       </p>
-      <p class="mb-2">${pricingHtml(pricing, 'PKR')}</p>
+      <p class="mb-2">${pricingHtml(pricing)}</p>
       <button class="btn btn-neutral w-full add-related-btn"
         data-id="${p.id}" data-name="${String(p.name).replace(/"/g, '&quot;')}"
         data-price="${p.price}" data-img="${img}"
@@ -247,7 +247,7 @@ async function renderProductDetail(outlet, { product, categorySlug, slug, skuPar
     const variantSelect = outlet.querySelector('#variantSelect');
 
     if (titleEl) titleEl.textContent = displayTitle;
-    if (priceEl) priceEl.innerHTML = pricingHtml(pricing, 'PKR', { size: 'lg' });
+    if (priceEl) priceEl.innerHTML = pricingHtml(pricing, undefined, { size: 'lg' });
     if (saveEl) {
       saveEl.textContent = pricing.hasDiscount
         ? `You save ${formatCurrency(pricing.referencePrice - pricing.finalPrice)} (${Math.round(pricing.discountPercent)}% off)`
@@ -344,7 +344,7 @@ async function renderProductDetail(outlet, { product, categorySlug, slug, skuPar
 
   <aside class="lg:col-3 md:col-6">
     <div class="card p-4 border-primary border-width-2">
-      <div class="mb-1" id="priceDisplay">${pricingHtml(initialPricing, 'PKR', { size: 'lg' })}</div>
+      <div class="mb-1" id="priceDisplay">${pricingHtml(initialPricing, undefined, { size: 'lg' })}</div>
       <p class="text-green text-sm mb-3" id="saveDisplay" ${initialPricing.hasDiscount ? '' : 'style="display:none"'}>${initialPricing.hasDiscount ? `You save ${formatCurrency(initialPricing.referencePrice - initialPricing.finalPrice)} (${Math.round(initialPricing.discountPercent)}% off)` : ''}</p>
       ${productCampaign ? `
       <div class="mb-3 p-3 rounded" style="background:#fef2f2;border:1px solid #fecaca;">
