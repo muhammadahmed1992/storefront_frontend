@@ -52,7 +52,7 @@ export const NAV_ITEMS = [
   { key: "catalog", label: "Catalog", icon: ICON.catalog },
   { key: "attrTypes", label: "Attribute Types", icon: ICON.attrTypes },
   { key: "menu", label: "Menu Manager", icon: ICON.menu },
-  { key: "settings", label: "Settings", icon: ICON.settings, requiresFeature: 'currency_configuration' },
+  { key: "settings", label: "Settings", icon: ICON.settings },
   { key: "campaigns", label: "Campaigns", icon: ICON.campaigns, requiresFeature: 'campaigns' },
   { key: "promotions", label: "Promotions", icon: ICON.promotions, requiresFeature: 'promotions' },
 ];
