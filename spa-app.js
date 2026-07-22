@@ -21,7 +21,7 @@ import { MEGA_CATEGORIES, hydrateMegaMenuFromApi } from './components/nav-catalo
 import AuthService from './services/auth.service.js';
 import { loadTenantFeatures, refreshTenantFeatures } from './utils/tenant-features.js';
 import { loadTenantCurrency, getTenantCurrency } from './utils/tenant-currency.js';
-import { peekHomeBootstrap, applyHomeBootstrapTenantContext } from './utils/storefront-bootstrap.js';
+import { peekStorefrontBootstrap, applyStorefrontBootstrapTenantContext } from './utils/storefront-bootstrap.js';
 import { setAdminMenuConfig, refreshMegaCategoriesFromStorage } from './components/nav-catalog.js';
 import { getCurrencyLabel } from './utils/currency.js';
 import {
@@ -448,10 +448,10 @@ async function restoreAuthSession() {
 (async function bootstrap() {
   await restoreAuthSession();
 
-  const homeBootstrap = peekHomeBootstrap();
-  if (homeBootstrap) {
-    applyHomeBootstrapTenantContext(homeBootstrap);
-    const navItems = homeBootstrap.navigation?.items;
+  const storefrontBootstrap = peekStorefrontBootstrap();
+  if (storefrontBootstrap) {
+    applyStorefrontBootstrapTenantContext(storefrontBootstrap);
+    const navItems = storefrontBootstrap.navigation?.items;
     if (Array.isArray(navItems) && navItems.length) {
       setAdminMenuConfig(navItems);
       refreshMegaCategoriesFromStorage();
@@ -459,11 +459,11 @@ async function restoreAuthSession() {
   }
 
   await Promise.all([
-    homeBootstrap ? Promise.resolve(getEnabledFeatures()) : loadTenantFeatures(),
-    homeBootstrap?.tenantSettings?.currencyCode
+    storefrontBootstrap ? Promise.resolve(getEnabledFeatures()) : loadTenantFeatures(),
+    storefrontBootstrap?.tenantSettings?.currencyCode
       ? Promise.resolve(getTenantCurrency())
       : loadTenantCurrency(),
-    homeBootstrap?.navigation?.items?.length
+    storefrontBootstrap?.navigation?.items?.length
       ? Promise.resolve()
       : hydrateMegaMenuFromApi(),
   ]);

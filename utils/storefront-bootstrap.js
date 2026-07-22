@@ -1,15 +1,34 @@
 /**
- * Server-rendered homepage bootstrap consumed by the SPA on first paint.
+ * Server-rendered storefront bootstrap consumed by the SPA on first paint.
  */
 import { setTenantFeatures } from './features.js';
 import { setTenantCurrency } from './tenant-currency.js';
 
-export function peekHomeBootstrap() {
+export function peekStorefrontBootstrap() {
   const payload = window.__STOREFRONT_BOOTSTRAP__;
-  return payload?.page === 'home' && payload?.preRendered ? payload : null;
+  return payload?.preRendered ? payload : null;
+}
+
+export function peekHomeBootstrap() {
+  const payload = peekStorefrontBootstrap();
+  return payload?.page === 'home' ? payload : null;
+}
+
+export function peekCategoryBootstrap(categorySlug = null) {
+  const payload = peekStorefrontBootstrap();
+  if (payload?.page !== 'category') return null;
+  if (categorySlug && payload.categorySlug !== categorySlug) return null;
+  return payload;
 }
 
 /** Read and clear the one-time bootstrap payload. */
+export function consumeStorefrontBootstrap() {
+  const payload = peekStorefrontBootstrap();
+  if (!payload) return null;
+  delete window.__STOREFRONT_BOOTSTRAP__;
+  return payload;
+}
+
 export function consumeHomeBootstrap() {
   const payload = peekHomeBootstrap();
   if (!payload) return null;
@@ -17,8 +36,15 @@ export function consumeHomeBootstrap() {
   return payload;
 }
 
-/** Seed tenant feature/currency state without extra API calls on SSR home loads. */
-export function applyHomeBootstrapTenantContext(bootstrap) {
+export function consumeCategoryBootstrap(categorySlug = null) {
+  const payload = peekCategoryBootstrap(categorySlug);
+  if (!payload) return null;
+  delete window.__STOREFRONT_BOOTSTRAP__;
+  return payload;
+}
+
+/** Seed tenant feature/currency state without extra API calls on SSR loads. */
+export function applyStorefrontBootstrapTenantContext(bootstrap) {
   if (!bootstrap) return;
   if (Array.isArray(bootstrap.enabledFeatures)) {
     setTenantFeatures(bootstrap.enabledFeatures);
@@ -27,9 +53,17 @@ export function applyHomeBootstrapTenantContext(bootstrap) {
   if (code) setTenantCurrency(code);
 }
 
+export function applyHomeBootstrapTenantContext(bootstrap) {
+  applyStorefrontBootstrapTenantContext(bootstrap);
+}
+
 /** Apply SSR navigation payload to the mega-menu cache. */
 export function applyHomeBootstrapNavigation(bootstrap) {
   const items = bootstrap?.navigation?.items;
   if (!Array.isArray(items) || !items.length) return false;
   return items;
+}
+
+export function applyStorefrontBootstrapNavigation(bootstrap) {
+  return applyHomeBootstrapNavigation(bootstrap);
 }

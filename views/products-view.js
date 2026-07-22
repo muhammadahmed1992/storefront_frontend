@@ -34,6 +34,64 @@ import {
   campaignBannerHtml,
   productEffectiveDiscountBadgeHtml,
 } from '../utils/campaign-storefront.js';
+import { consumeCategoryBootstrap } from '../utils/storefront-bootstrap.js';
+
+function matchesCategoryBootstrapContext(ctx, bootstrap) {
+  const listing = bootstrap?.listingContext;
+  if (!listing) return false;
+  return ctx.primary === LISTING_PRIMARY.CATEGORY
+    && ctx.primarySlug === listing.categorySlug
+    && ctx.page === listing.page
+    && ctx.pageSize === listing.pageSize
+    && ctx.sortBy === listing.sortBy
+    && ctx.sortDir === listing.sortDir
+    && !ctx.filters.search
+    && !ctx.filters.minPrice
+    && !ctx.filters.maxPrice
+    && !getBrandSlug(ctx);
+}
+
+function wireProductListingListeners(outlet, ctx, products) {
+  outlet.querySelector('.sort-select')?.addEventListener('change', (e) => {
+    goToProductListing(ctx, { sort: e.target.value });
+  });
+
+  outlet.querySelector('.apply-price-btn')?.addEventListener('click', () => {
+    const nextMin = outlet.querySelector('#priceMin')?.value.trim() ?? '';
+    const nextMax = outlet.querySelector('#priceMax')?.value.trim() ?? '';
+    goToProductListing(ctx, {
+      minPrice: nextMin,
+      maxPrice: nextMax,
+    });
+  });
+
+  bindPaginationControls(outlet, (nextLimit) => {
+    goToProductListing(ctx, { pageSize: nextLimit });
+  });
+
+  outlet.addEventListener('click', (e) => {
+    const btn = e.target.closest('.add-to-cart-btn');
+    if (btn) {
+      if (btn.disabled) return;
+      const { id, name, price, img } = btn.dataset;
+      const product = products.find((p) => String(p.id) === String(id));
+      cartStore.add(
+        {
+          id: parseInt(id, 10) || 0,
+          name,
+          price: parseFloat(price) || 0,
+          primaryImageUrl: img,
+          stockQuantity: product?.variant?.stockQuantity ?? 99,
+        },
+        1,
+        product?.variant || null,
+      );
+      window.dispatchEvent(new CustomEvent('toast:show', {
+        detail: { message: `${name.slice(0, 30)} added to cart!`, type: 'success' },
+      }));
+    }
+  });
+}
 
 function productFigureHtml(p, campaigns) {
   const href = Routes.productFromCatalog(p);
@@ -78,6 +136,25 @@ export async function mountProducts(outlet, params) {
   const maxPrice = ctx.filters.maxPrice || '';
   const { page, pageSize } = ctx;
   const sort = getSortComposite(ctx);
+
+  const categoryBootstrap = categorySlug
+    ? consumeCategoryBootstrap(categorySlug)
+    : null;
+  const isSsrCategory = Boolean(
+    categoryBootstrap
+    && outlet.getAttribute('data-storefront-ssr') === 'category'
+    && matchesCategoryBootstrapContext(ctx, categoryBootstrap),
+  );
+
+  if (isSsrCategory) {
+    const products = (categoryBootstrap.products || []).map(mapListProduct);
+    const activeCampaigns = sortStorefrontCampaigns(categoryBootstrap.campaigns || []);
+    const categoryMeta = categoryBootstrap.category || null;
+    const resolvedTitle = categoryMeta?.name || categorySlug.replace(/-/g, ' ');
+    document.title = `${resolvedTitle} — StoreFront`;
+    wireProductListingListeners(outlet, ctx, products);
+    return;
+  }
 
   let categoryMeta = null;
   let brandMeta = null;
@@ -358,39 +435,5 @@ export async function mountProducts(outlet, params) {
     return;
   }
 
-  outlet.querySelector('.sort-select')?.addEventListener('change', (e) => {
-    goToProductListing(ctx, { sort: e.target.value });
-  });
-
-  outlet.querySelector('.apply-price-btn')?.addEventListener('click', () => {
-    const nextMin = outlet.querySelector('#priceMin')?.value.trim() ?? '';
-    const nextMax = outlet.querySelector('#priceMax')?.value.trim() ?? '';
-    goToProductListing(ctx, {
-      minPrice: nextMin,
-      maxPrice: nextMax,
-    });
-  });
-
-  outlet.addEventListener('click', (e) => {
-    const btn = e.target.closest('.add-to-cart-btn');
-    if (btn) {
-      if (btn.disabled) return;
-      const { id, name, price, img } = btn.dataset;
-      const product = products.find((p) => String(p.id) === String(id));
-      cartStore.add(
-        {
-          id: parseInt(id, 10) || 0,
-          name,
-          price: parseFloat(price) || 0,
-          primaryImageUrl: img,
-          stockQuantity: product?.variant?.stockQuantity ?? 99,
-        },
-        1,
-        product?.variant || null,
-      );
-      window.dispatchEvent(new CustomEvent('toast:show', {
-        detail: { message: `${name.slice(0, 30)} added to cart!`, type: 'success' },
-      }));
-    }
-  });
+  wireProductListingListeners(outlet, ctx, products);
 }

@@ -200,7 +200,16 @@ export async function renderCurrent() {
     && outlet.getAttribute('data-storefront-ssr') === 'home'
     && window.__STOREFRONT_BOOTSTRAP__?.page === 'home';
 
-  if (!isSsrHome) {
+  const categorySlugParam = params.get('category') || '';
+  const isSsrCategoryListing =
+    view === 'products'
+    && categorySlugParam
+    && outlet.getAttribute('data-storefront-ssr') === 'category'
+    && outlet.getAttribute('data-category-slug') === categorySlugParam
+    && window.__STOREFRONT_BOOTSTRAP__?.page === 'category'
+    && window.__STOREFRONT_BOOTSTRAP__?.categorySlug === categorySlugParam;
+
+  if (!isSsrHome && !isSsrCategoryListing) {
     outlet.innerHTML = '';
   }
 
