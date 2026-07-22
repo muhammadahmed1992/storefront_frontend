@@ -18,6 +18,7 @@ import {
   paginationControls,
   bindPaginationControls,
 } from '../utils/storefront-catalog.js';
+import { consumeCampaignBootstrap } from '../utils/storefront-bootstrap.js';
 
 function esc(s) {
   return String(s ?? '')
@@ -25,6 +26,37 @@ function esc(s) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+function matchesCampaignBootstrapContext(bootstrap) {
+  const listing = bootstrap?.listingContext;
+  if (!listing) return false;
+  const params = new URLSearchParams(window.location.search);
+  const page = Number(params.get('page') || 1);
+  return listing.page === page && listing.pageSize === 24 && page === 1;
+}
+
+function wireCampaignDetailListeners(outlet, products) {
+  outlet.querySelector('#campaignProductsGrid')?.querySelectorAll('.add-to-cart-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      const product = products.find((p) => String(p.id) === String(btn.dataset.id));
+      cartStore.add(
+        {
+          id: parseInt(btn.dataset.id, 10) || 0,
+          name: btn.dataset.name,
+          price: parseFloat(btn.dataset.price) || 0,
+          primaryImageUrl: btn.dataset.img,
+          stockQuantity: product?.variant?.stockQuantity ?? 99,
+        },
+        1,
+        product?.variant || null,
+      );
+      window.dispatchEvent(new CustomEvent('toast:show', {
+        detail: { message: `${String(btn.dataset.name).slice(0, 30)} added to cart!`, type: 'success' },
+      }));
+    });
+  });
 }
 
 function productCardHtml(p, { campaigns, membershipCampaign }) {
@@ -66,6 +98,22 @@ export async function mountCampaignDetail(outlet, params) {
   <h4 class="mb-3">Campaign not found</h4>
   <a href="${Routes.home()}" class="btn btn-primary" data-spa>Back to home</a>
 </div></section>`;
+    return;
+  }
+
+  const campaignBootstrap = consumeCampaignBootstrap(slug);
+  const isSsrCampaign = Boolean(
+    campaignBootstrap
+    && outlet.getAttribute('data-storefront-ssr') === 'campaign'
+    && matchesCampaignBootstrapContext(campaignBootstrap),
+  );
+
+  if (isSsrCampaign) {
+    const campaign = campaignBootstrap.campaign || {};
+    const products = (campaignBootstrap.products || []).map(mapListProduct);
+    const activeCampaigns = sortStorefrontCampaigns(campaignBootstrap.campaigns || []);
+    document.title = `${campaign.title || slug} — StoreFront`;
+    wireCampaignDetailListeners(outlet, products);
     return;
   }
 
@@ -159,22 +207,16 @@ export async function mountCampaignDetail(outlet, params) {
 
       const pag = root.querySelector('#campaignPagination');
       if (pag && res.pagination) {
-        pag.innerHTML = paginationControls(res.pagination, page);
+        const buildHref = (nextPage) => (
+          nextPage <= 1
+            ? Routes.campaign(slug)
+            : `${Routes.campaign(slug)}?page=${nextPage}`
+        );
+        pag.innerHTML = paginationControls(res.pagination, { buildHref, limit: 24 });
         bindPaginationControls(pag, (nextPage) => renderProducts(nextPage));
       }
 
-      grid.querySelectorAll('.add-to-cart-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          cartStore.add({
-            id: btn.dataset.id,
-            itemId: btn.dataset.itemId,
-            name: btn.dataset.name,
-            price: Number(btn.dataset.price),
-            image: btn.dataset.img,
-            quantity: 1,
-          });
-        });
-      });
+      wireCampaignDetailListeners(outlet, products);
     } catch (err) {
       console.error('[campaign-detail] products failed:', err);
       root.querySelector('#campaignProductsGrid').innerHTML =

@@ -220,7 +220,16 @@ export async function renderCurrent() {
     && window.__STOREFRONT_BOOTSTRAP__?.page === 'brand'
     && window.__STOREFRONT_BOOTSTRAP__?.brandSlug === brandSlugParam;
 
-  if (!isSsrHome && !isSsrCategoryListing && !isSsrBrandListing) {
+  const campaignSlugParam = params.get('slug') || '';
+  const isSsrCampaignDetail =
+    view === 'campaign'
+    && campaignSlugParam
+    && outlet.getAttribute('data-storefront-ssr') === 'campaign'
+    && outlet.getAttribute('data-campaign-slug') === campaignSlugParam
+    && window.__STOREFRONT_BOOTSTRAP__?.page === 'campaign'
+    && window.__STOREFRONT_BOOTSTRAP__?.campaignSlug === campaignSlugParam;
+
+  if (!isSsrHome && !isSsrCategoryListing && !isSsrBrandListing && !isSsrCampaignDetail) {
     outlet.innerHTML = '';
   }
 
