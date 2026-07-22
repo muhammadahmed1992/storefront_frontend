@@ -21,6 +21,13 @@ export function peekCategoryBootstrap(categorySlug = null) {
   return payload;
 }
 
+export function peekBrandBootstrap(brandSlug = null) {
+  const payload = peekStorefrontBootstrap();
+  if (payload?.page !== 'brand') return null;
+  if (brandSlug && payload.brandSlug !== brandSlug) return null;
+  return payload;
+}
+
 /** Read and clear the one-time bootstrap payload. */
 export function consumeStorefrontBootstrap() {
   const payload = peekStorefrontBootstrap();
@@ -38,6 +45,13 @@ export function consumeHomeBootstrap() {
 
 export function consumeCategoryBootstrap(categorySlug = null) {
   const payload = peekCategoryBootstrap(categorySlug);
+  if (!payload) return null;
+  delete window.__STOREFRONT_BOOTSTRAP__;
+  return payload;
+}
+
+export function consumeBrandBootstrap(brandSlug = null) {
+  const payload = peekBrandBootstrap(brandSlug);
   if (!payload) return null;
   delete window.__STOREFRONT_BOOTSTRAP__;
   return payload;

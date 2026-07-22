@@ -34,7 +34,7 @@ import {
   campaignBannerHtml,
   productEffectiveDiscountBadgeHtml,
 } from '../utils/campaign-storefront.js';
-import { consumeCategoryBootstrap } from '../utils/storefront-bootstrap.js';
+import { consumeCategoryBootstrap, consumeBrandBootstrap } from '../utils/storefront-bootstrap.js';
 
 function matchesCategoryBootstrapContext(ctx, bootstrap) {
   const listing = bootstrap?.listingContext;
@@ -49,6 +49,21 @@ function matchesCategoryBootstrapContext(ctx, bootstrap) {
     && !ctx.filters.minPrice
     && !ctx.filters.maxPrice
     && !getBrandSlug(ctx);
+}
+
+function matchesBrandBootstrapContext(ctx, bootstrap) {
+  const listing = bootstrap?.listingContext;
+  if (!listing) return false;
+  return ctx.primary === LISTING_PRIMARY.BRAND
+    && ctx.primarySlug === listing.brandSlug
+    && ctx.page === listing.page
+    && ctx.pageSize === listing.pageSize
+    && ctx.sortBy === listing.sortBy
+    && ctx.sortDir === listing.sortDir
+    && !ctx.filters.search
+    && !ctx.filters.minPrice
+    && !ctx.filters.maxPrice
+    && !getCategorySlug(ctx);
 }
 
 function wireProductListingListeners(outlet, ctx, products) {
@@ -140,17 +155,33 @@ export async function mountProducts(outlet, params) {
   const categoryBootstrap = categorySlug
     ? consumeCategoryBootstrap(categorySlug)
     : null;
+  const brandBootstrap = brandSlug
+    ? consumeBrandBootstrap(brandSlug)
+    : null;
   const isSsrCategory = Boolean(
     categoryBootstrap
     && outlet.getAttribute('data-storefront-ssr') === 'category'
     && matchesCategoryBootstrapContext(ctx, categoryBootstrap),
   );
+  const isSsrBrand = Boolean(
+    brandBootstrap
+    && outlet.getAttribute('data-storefront-ssr') === 'brand'
+    && matchesBrandBootstrapContext(ctx, brandBootstrap),
+  );
 
   if (isSsrCategory) {
     const products = (categoryBootstrap.products || []).map(mapListProduct);
-    const activeCampaigns = sortStorefrontCampaigns(categoryBootstrap.campaigns || []);
     const categoryMeta = categoryBootstrap.category || null;
     const resolvedTitle = categoryMeta?.name || categorySlug.replace(/-/g, ' ');
+    document.title = `${resolvedTitle} — StoreFront`;
+    wireProductListingListeners(outlet, ctx, products);
+    return;
+  }
+
+  if (isSsrBrand) {
+    const products = (brandBootstrap.products || []).map(mapListProduct);
+    const brandMeta = brandBootstrap.brand || null;
+    const resolvedTitle = brandMeta?.name || brandSlug.replace(/-/g, ' ');
     document.title = `${resolvedTitle} — StoreFront`;
     wireProductListingListeners(outlet, ctx, products);
     return;
