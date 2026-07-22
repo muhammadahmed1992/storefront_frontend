@@ -35,6 +35,13 @@ export function peekCampaignBootstrap(campaignSlug = null) {
   return payload;
 }
 
+export function peekProductBootstrap(productSlug = null) {
+  const payload = peekStorefrontBootstrap();
+  if (payload?.page !== 'product') return null;
+  if (productSlug && payload.productSlug !== productSlug) return null;
+  return payload;
+}
+
 /** Read and clear the one-time bootstrap payload. */
 export function consumeStorefrontBootstrap() {
   const payload = peekStorefrontBootstrap();
@@ -66,6 +73,13 @@ export function consumeBrandBootstrap(brandSlug = null) {
 
 export function consumeCampaignBootstrap(campaignSlug = null) {
   const payload = peekCampaignBootstrap(campaignSlug);
+  if (!payload) return null;
+  delete window.__STOREFRONT_BOOTSTRAP__;
+  return payload;
+}
+
+export function consumeProductBootstrap(productSlug = null) {
+  const payload = peekProductBootstrap(productSlug);
   if (!payload) return null;
   delete window.__STOREFRONT_BOOTSTRAP__;
   return payload;

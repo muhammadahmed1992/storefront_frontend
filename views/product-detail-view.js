@@ -22,6 +22,172 @@ import {
   campaignEndsInDays,
 } from '../utils/campaign-storefront.js';
 
+import { consumeProductBootstrap } from '../utils/storefront-bootstrap.js';
+
+function matchesProductBootstrapContext(bootstrap, { slug, skuParam }) {
+  const listing = bootstrap?.listingContext;
+  if (!listing || listing.primary !== 'product') return false;
+  if (listing.productSlug !== slug) return false;
+  if (skuParam) return false;
+  return true;
+}
+
+function wireRelatedProductListeners(outlet, related, activeCampaigns) {
+  const relatedGrid = outlet.querySelector('#relatedGrid');
+  if (!relatedGrid || !related.length) return;
+
+  relatedGrid.addEventListener('click', (e) => {
+    const btn = e.target.closest('.add-related-btn');
+    if (!btn || btn.disabled) return;
+    const { id, name, price, img } = btn.dataset;
+    const item = related.find((p) => String(p.id) === String(id));
+    cartStore.add(
+      {
+        id: parseInt(id, 10) || 0,
+        name,
+        price: parseFloat(price) || 0,
+        primaryImageUrl: img,
+        stockQuantity: item?.variant?.stockQuantity ?? 99,
+      },
+      1,
+      item?.variant || null,
+    );
+    window.dispatchEvent(new CustomEvent('toast:show', {
+      detail: { message: `${name.slice(0, 30)} added to cart!`, type: 'success' },
+    }));
+  });
+}
+
+function wireProductDetailInteractions(outlet, {
+  product,
+  categorySlug,
+  slug,
+  skuParam,
+  related = [],
+  activeCampaigns = [],
+}) {
+  const catSlug = categorySlug || slugify(product.categoryName || product.category_name || '');
+  let selectedVariant = pickVariant(product, skuParam);
+  const productImages = (product.images || []).slice().sort((a, b) => {
+    if (a.isPrimary && !b.isPrimary) return -1;
+    if (!a.isPrimary && b.isPrimary) return 1;
+    return (a.displayOrder ?? 0) - (b.displayOrder ?? 0);
+  });
+
+  function resolveGalleryUrls() {
+    const urls = productImages.length
+      ? productImages.map((img) => previewUrl(img.imageUrl || img.image_url))
+      : [previewUrl(product.primaryImageUrl || product.primary_image_url) || 'uikit-images/product-basic/1.png'];
+    return urls.filter(Boolean);
+  }
+
+  let galleryUrls = resolveGalleryUrls();
+  const mainImg = galleryUrls[0];
+
+  function updateVariantUI() {
+    if (!selectedVariant) return;
+    const pricing = mapVariantPricing(selectedVariant, product);
+    const stock = variantStock(selectedVariant);
+    const purchasable = product.isPurchasable !== false && isPurchasableVariant(selectedVariant);
+    const nextTitle = selectedVariant?.displayName || product.name;
+
+    document.title = `${nextTitle} — StoreFront`;
+
+    const priceEl = outlet.querySelector('#priceDisplay');
+    const saveEl = outlet.querySelector('#saveDisplay');
+    const stockEl = outlet.querySelector('#stockDisplay');
+    const titleEl = outlet.querySelector('#productTitle');
+    const addBtn = outlet.querySelector('#addToCartBtn');
+    const buyBtn = outlet.querySelector('#buyNowBtn');
+    const mainImgEl = outlet.querySelector('#mainImg');
+    const variantSelect = outlet.querySelector('#variantSelect');
+    const breadProduct = outlet.querySelector('#breadProduct');
+
+    if (titleEl) titleEl.textContent = nextTitle;
+    if (breadProduct) breadProduct.textContent = nextTitle;
+    if (priceEl) priceEl.innerHTML = pricingHtml(pricing, undefined, { size: 'lg' });
+    if (saveEl) {
+      saveEl.textContent = pricing.hasDiscount
+        ? `You save ${formatCurrency(pricing.referencePrice - pricing.finalPrice)} (${Math.round(pricing.discountPercent)}% off)`
+        : '';
+      saveEl.style.display = pricing.hasDiscount ? '' : 'none';
+    }
+    if (stockEl) {
+      stockEl.className = purchasable ? 'text-green d-flex align-items-center mb-3' : 'text-secondary d-flex align-items-center mb-3';
+      stockEl.innerHTML = `${purchasable ? 'In stock' : (stock <= 0 ? 'Out of stock' : 'Currently unavailable')}${selectedVariant?.sku ? `<span class="text-muted ml-2">• SKU: ${selectedVariant.sku}</span>` : ''}`;
+    }
+    if (addBtn) addBtn.disabled = !purchasable;
+    if (buyBtn) buyBtn.disabled = !purchasable;
+    if (variantSelect && selectedVariant?.id) {
+      variantSelect.value = String(selectedVariant.id);
+    }
+    if (mainImgEl && galleryUrls[0]) {
+      mainImgEl.src = galleryUrls[0];
+      mainImgEl.alt = nextTitle;
+    }
+  }
+
+  outlet.querySelectorAll('.thumb-btn').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      const mainImgEl = outlet.querySelector('#mainImg');
+      if (mainImgEl) mainImgEl.src = btn.dataset.src;
+    });
+  });
+
+  const qtyInput = outlet.querySelector('#qtyInput');
+  outlet.querySelector('#qtyMinus')?.addEventListener('click', () => {
+    qtyInput.value = Math.max(1, (parseInt(qtyInput.value, 10) || 1) - 1);
+  });
+  outlet.querySelector('#qtyPlus')?.addEventListener('click', () => {
+    qtyInput.value = Math.min(99, (parseInt(qtyInput.value, 10) || 1) + 1);
+  });
+
+  outlet.querySelector('#variantSelect')?.addEventListener('change', (e) => {
+    const vid = parseInt(e.target.value, 10);
+    selectedVariant = product.variants.find((v) => v.id === vid) || selectedVariant;
+    if (selectedVariant?.sku && catSlug && slug) {
+      silentReplace('product', { category: catSlug, slug, sku: selectedVariant.sku });
+    }
+    updateVariantUI();
+  });
+
+  function doAddToCart() {
+    if (!selectedVariant) return;
+    const stock = variantStock(selectedVariant);
+    const purchasable = product.isPurchasable !== false && isPurchasableVariant(selectedVariant);
+    if (!purchasable) return;
+    const qty = parseInt(qtyInput?.value || '1', 10) || 1;
+    const lineName = selectedVariant.displayName || product.name;
+    const pricing = mapVariantPricing(selectedVariant, product);
+    cartStore.add(
+      {
+        id: product.id,
+        name: lineName,
+        price: pricing.finalPrice,
+        finalPrice: pricing.finalPrice,
+        referencePrice: pricing.referencePrice,
+        primaryImageUrl: mainImg,
+        stockQuantity: stock,
+        showMrp: product.showMrp ?? product.show_mrp,
+      },
+      qty,
+      selectedVariant,
+    );
+    window.dispatchEvent(new CustomEvent('toast:show', {
+      detail: { message: `${lineName.slice(0, 30)} added to cart!`, type: 'success' },
+    }));
+  }
+
+  outlet.querySelector('#addToCartBtn')?.addEventListener('click', doAddToCart);
+  outlet.querySelector('#buyNowBtn')?.addEventListener('click', () => {
+    doAddToCart();
+    navigate('cart');
+  });
+
+  wireRelatedProductListeners(outlet, related, activeCampaigns);
+}
+
 function relatedCardHtml(p, campaigns) {
   const href = Routes.productFromCatalog(p);
   const img = p.image || 'uikit-images/product-basic/1.png';
@@ -96,6 +262,32 @@ export async function mountProduct(outlet, params) {
   const categorySlug = params.get('category') || '';
   const slug = params.get('slug') || '';
   const skuParam = params.get('sku') || '';
+
+  const productBootstrap = consumeProductBootstrap(slug);
+  const isSsrProduct = Boolean(
+    productBootstrap
+    && outlet.getAttribute('data-storefront-ssr') === 'product'
+    && outlet.getAttribute('data-product-slug') === slug
+    && matchesProductBootstrapContext(productBootstrap, { slug, skuParam }),
+  );
+
+  if (isSsrProduct) {
+    const product = productBootstrap.product;
+    const related = (productBootstrap.relatedProducts || []).map(mapListProduct);
+    const activeCampaigns = sortStorefrontCampaigns(productBootstrap.campaigns || []);
+    const catSlug = productBootstrap.categorySlug || categorySlug;
+    const displayTitle = pickVariant(product, '')?.displayName || product.name;
+    document.title = `${displayTitle} — StoreFront`;
+    wireProductDetailInteractions(outlet, {
+      product,
+      categorySlug: catSlug,
+      slug,
+      skuParam: '',
+      related,
+      activeCampaigns,
+    });
+    return;
+  }
 
   outlet.innerHTML = `
 <section class="bg-neutral-100 py-4">
@@ -228,47 +420,6 @@ async function renderProductDetail(outlet, { product, categorySlug, slug, skuPar
 
   galleryUrls = resolveGalleryUrls();
 
-  function updateVariantUI() {
-    if (!selectedVariant) return;
-    const pricing = mapVariantPricing(selectedVariant, product);
-    const stock = variantStock(selectedVariant);
-    const purchasable = product.isPurchasable !== false && isPurchasableVariant(selectedVariant);
-    const displayTitle = selectedVariant?.displayName || product.name;
-
-    document.title = `${displayTitle} — StoreFront`;
-
-    const priceEl = outlet.querySelector('#priceDisplay');
-    const saveEl = outlet.querySelector('#saveDisplay');
-    const stockEl = outlet.querySelector('#stockDisplay');
-    const titleEl = outlet.querySelector('#productTitle');
-    const addBtn = outlet.querySelector('#addToCartBtn');
-    const buyBtn = outlet.querySelector('#buyNowBtn');
-    const mainImgEl = outlet.querySelector('#mainImg');
-    const variantSelect = outlet.querySelector('#variantSelect');
-
-    if (titleEl) titleEl.textContent = displayTitle;
-    if (priceEl) priceEl.innerHTML = pricingHtml(pricing, undefined, { size: 'lg' });
-    if (saveEl) {
-      saveEl.textContent = pricing.hasDiscount
-        ? `You save ${formatCurrency(pricing.referencePrice - pricing.finalPrice)} (${Math.round(pricing.discountPercent)}% off)`
-        : '';
-      saveEl.style.display = pricing.hasDiscount ? '' : 'none';
-    }
-    if (stockEl) {
-      stockEl.className = purchasable ? 'text-green d-flex align-items-center mb-3' : 'text-secondary d-flex align-items-center mb-3';
-      stockEl.innerHTML = `${purchasable ? 'In stock' : (stock <= 0 ? 'Out of stock' : 'Currently unavailable')}${selectedVariant?.sku ? `<span class="text-muted ml-2">• SKU: ${selectedVariant.sku}</span>` : ''}`;
-    }
-    if (addBtn) addBtn.disabled = !purchasable;
-    if (buyBtn) buyBtn.disabled = !purchasable;
-    if (variantSelect && selectedVariant?.id) {
-      variantSelect.value = String(selectedVariant.id);
-    }
-    if (mainImgEl && galleryUrls[0]) {
-      mainImgEl.src = galleryUrls[0];
-      mainImgEl.alt = displayTitle;
-    }
-  }
-
   const mainImg = galleryUrls[0];
   const initialPricing = mapVariantPricing(selectedVariant, product);
   const initialStock = variantStock(selectedVariant);
@@ -393,61 +544,13 @@ async function renderProductDetail(outlet, { product, categorySlug, slug, skuPar
 </div>
 `;
 
-  outlet.querySelectorAll('.thumb-btn').forEach((btn) => {
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      outlet.querySelector('#mainImg').src = btn.dataset.src;
-    });
-  });
-
-  const qtyInput = outlet.querySelector('#qtyInput');
-  outlet.querySelector('#qtyMinus')?.addEventListener('click', () => {
-    qtyInput.value = Math.max(1, (parseInt(qtyInput.value, 10) || 1) - 1);
-  });
-  outlet.querySelector('#qtyPlus')?.addEventListener('click', () => {
-    qtyInput.value = Math.min(99, (parseInt(qtyInput.value, 10) || 1) + 1);
-  });
-
-  outlet.querySelector('#variantSelect')?.addEventListener('change', (e) => {
-    const vid = parseInt(e.target.value, 10);
-    selectedVariant = product.variants.find((v) => v.id === vid) || selectedVariant;
-    if (selectedVariant?.sku && catSlug && slug) {
-      silentReplace('product', { category: catSlug, slug, sku: selectedVariant.sku });
-    }
-    updateVariantUI();
-  });
-
-  function doAddToCart() {
-    if (!selectedVariant) return;
-    const stock = variantStock(selectedVariant);
-    const purchasable = product.isPurchasable !== false && isPurchasableVariant(selectedVariant);
-    if (!purchasable) return;
-    const qty = parseInt(qtyInput?.value || '1', 10) || 1;
-    const lineName = selectedVariant.displayName || product.name;
-    const pricing = mapVariantPricing(selectedVariant, product);
-    cartStore.add(
-      {
-        id: product.id,
-        name: lineName,
-        price: pricing.finalPrice,
-        finalPrice: pricing.finalPrice,
-        referencePrice: pricing.referencePrice,
-        primaryImageUrl: mainImg,
-        stockQuantity: stock,
-        showMrp: product.showMrp ?? product.show_mrp,
-      },
-      qty,
-      selectedVariant,
-    );
-    window.dispatchEvent(new CustomEvent('toast:show', {
-      detail: { message: `${lineName.slice(0, 30)} added to cart!`, type: 'success' },
-    }));
-  }
-
-  outlet.querySelector('#addToCartBtn')?.addEventListener('click', doAddToCart);
-  outlet.querySelector('#buyNowBtn')?.addEventListener('click', () => {
-    doAddToCart();
-    navigate('cart');
+  wireProductDetailInteractions(outlet, {
+    product,
+    categorySlug: catSlug,
+    slug,
+    skuParam,
+    related: [],
+    activeCampaigns,
   });
 
   try {
@@ -491,26 +594,7 @@ async function renderProductDetail(outlet, { product, categorySlug, slug, skuPar
       .map((p) => relatedCardHtml(p, activeCampaigns))
       .join('');
 
-    relatedGrid.addEventListener('click', (e) => {
-      const btn = e.target.closest('.add-related-btn');
-      if (!btn || btn.disabled) return;
-      const { id, name, price, img } = btn.dataset;
-      const item = related.find((p) => String(p.id) === String(id));
-      cartStore.add(
-        {
-          id: parseInt(id, 10) || 0,
-          name,
-          price: parseFloat(price) || 0,
-          primaryImageUrl: img,
-          stockQuantity: item?.variant?.stockQuantity ?? 99,
-        },
-        1,
-        item?.variant || null,
-      );
-      window.dispatchEvent(new CustomEvent('toast:show', {
-        detail: { message: `${name.slice(0, 30)} added to cart!`, type: 'success' },
-      }));
-    });
+    wireRelatedProductListeners(outlet, related, activeCampaigns);
   } catch (err) {
     console.error('[product-detail] related products failed:', err);
     const relatedGrid = outlet.querySelector('#relatedGrid');

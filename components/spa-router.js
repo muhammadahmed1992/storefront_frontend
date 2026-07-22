@@ -229,7 +229,18 @@ export async function renderCurrent() {
     && window.__STOREFRONT_BOOTSTRAP__?.page === 'campaign'
     && window.__STOREFRONT_BOOTSTRAP__?.campaignSlug === campaignSlugParam;
 
-  if (!isSsrHome && !isSsrCategoryListing && !isSsrBrandListing && !isSsrCampaignDetail) {
+  const productSlugParam = params.get('slug') || '';
+  const productSkuParam = params.get('sku') || '';
+  const isSsrProductDetail =
+    view === 'product'
+    && productSlugParam
+    && !productSkuParam
+    && outlet.getAttribute('data-storefront-ssr') === 'product'
+    && outlet.getAttribute('data-product-slug') === productSlugParam
+    && window.__STOREFRONT_BOOTSTRAP__?.page === 'product'
+    && window.__STOREFRONT_BOOTSTRAP__?.productSlug === productSlugParam;
+
+  if (!isSsrHome && !isSsrCategoryListing && !isSsrBrandListing && !isSsrCampaignDetail && !isSsrProductDetail) {
     outlet.innerHTML = '';
   }
 
