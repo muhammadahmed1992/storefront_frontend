@@ -21,6 +21,8 @@ import { MEGA_CATEGORIES, hydrateMegaMenuFromApi } from './components/nav-catalo
 import AuthService from './services/auth.service.js';
 import { loadTenantFeatures, refreshTenantFeatures } from './utils/tenant-features.js';
 import { loadTenantCurrency, getTenantCurrency } from './utils/tenant-currency.js';
+import { peekHomeBootstrap, applyHomeBootstrapTenantContext } from './utils/storefront-bootstrap.js';
+import { setAdminMenuConfig, refreshMegaCategoriesFromStorage } from './components/nav-catalog.js';
 import { getCurrencyLabel } from './utils/currency.js';
 import {
   showStorefrontToast,
@@ -445,7 +447,26 @@ async function restoreAuthSession() {
 /* ── Bootstrap: sync mega-menu from API, then paint header + router ── */
 (async function bootstrap() {
   await restoreAuthSession();
-  await Promise.all([hydrateMegaMenuFromApi(), loadTenantFeatures(), loadTenantCurrency()]);
+
+  const homeBootstrap = peekHomeBootstrap();
+  if (homeBootstrap) {
+    applyHomeBootstrapTenantContext(homeBootstrap);
+    const navItems = homeBootstrap.navigation?.items;
+    if (Array.isArray(navItems) && navItems.length) {
+      setAdminMenuConfig(navItems);
+      refreshMegaCategoriesFromStorage();
+    }
+  }
+
+  await Promise.all([
+    homeBootstrap ? Promise.resolve(getEnabledFeatures()) : loadTenantFeatures(),
+    homeBootstrap?.tenantSettings?.currencyCode
+      ? Promise.resolve(getTenantCurrency())
+      : loadTenantCurrency(),
+    homeBootstrap?.navigation?.items?.length
+      ? Promise.resolve()
+      : hydrateMegaMenuFromApi(),
+  ]);
   mountHeader();
   window.addEventListener('mega-menu:updated', () => {
     refreshHeader();

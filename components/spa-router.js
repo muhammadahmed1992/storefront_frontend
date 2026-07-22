@@ -195,7 +195,14 @@ export async function renderCurrent() {
   window.scrollTo(0, 0);
 
   const generation = ++_renderGeneration;
-  outlet.innerHTML = '';
+  const isSsrHome =
+    view === 'home'
+    && outlet.getAttribute('data-storefront-ssr') === 'home'
+    && window.__STOREFRONT_BOOTSTRAP__?.page === 'home';
+
+  if (!isSsrHome) {
+    outlet.innerHTML = '';
+  }
 
   try {
     await handler(outlet, params);

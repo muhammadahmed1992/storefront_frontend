@@ -5,6 +5,7 @@ import { mapListProduct, slugify, pricingHtml, mapVariantPricing, previewUrl } f
 import { formatCurrency } from '../utils/currency.js';
 import { hasFeature, FEATURES } from '../utils/features.js';
 import { sortStorefrontCampaigns, campaignDiscountLabel } from '../utils/campaign-storefront.js';
+import { consumeHomeBootstrap } from '../utils/storefront-bootstrap.js';
 
 function productCardHtml(p) {
   const price = Number(p.price ?? 0);
@@ -37,7 +38,74 @@ function productCardHtml(p) {
 </div>`;
 }
 
+function startHomeTimer(outlet) {
+  const end = new Date();
+  end.setDate(end.getDate() + 3);
+  end.setHours(23, 59, 59, 0);
+
+  function tick() {
+    const diff = Math.max(0, end - Date.now());
+    const d = Math.floor(diff / 86400000);
+    const h = Math.floor((diff % 86400000) / 3600000);
+    const m = Math.floor((diff % 3600000) / 60000);
+    const s = Math.floor((diff % 60000) / 1000);
+    const pad = (n) => String(n).padStart(2, '0');
+    const timerD = outlet.querySelector('#timerD');
+    const timerH = outlet.querySelector('#timerH');
+    const timerM = outlet.querySelector('#timerM');
+    const timerS = outlet.querySelector('#timerS');
+    if (timerD) timerD.textContent = pad(d);
+    if (timerH) timerH.textContent = pad(h);
+    if (timerM) timerM.textContent = pad(m);
+    if (timerS) timerS.textContent = pad(s);
+  }
+
+  tick();
+  const timerInterval = setInterval(tick, 1000);
+  document.addEventListener('spa:rendered', () => clearInterval(timerInterval), { once: true });
+}
+
+function wireHomeInteractions(outlet, allProducts) {
+  outlet.addEventListener('click', (e) => {
+    const btn = e.target.closest('.add-to-cart-btn');
+    if (!btn || btn.disabled) return;
+    const { id, name, price, img } = btn.dataset;
+    const product = allProducts.find((p) => String(p.id) === String(id));
+    cartStore.add(
+      {
+        id: parseInt(id, 10) || 0,
+        name,
+        price: parseFloat(price) || 0,
+        primaryImageUrl: img,
+        stockQuantity: product?.variant?.stockQuantity ?? 99,
+      },
+      1,
+      product?.variant || null,
+    );
+    window.dispatchEvent(new CustomEvent('toast:show', {
+      detail: { message: `${name.slice(0, 30)} added to cart!`, type: 'success' },
+    }));
+  });
+
+  outlet.querySelector('#inquiryForm')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    alert('Thank you! Your inquiry has been sent.');
+    e.target.reset();
+  });
+}
+
 export async function mountHome(outlet) {
+  const bootstrap = consumeHomeBootstrap();
+  const isSsrHome = bootstrap?.preRendered && outlet.getAttribute('data-storefront-ssr') === 'home';
+
+  if (isSsrHome) {
+    document.title = 'StoreFront — Skincare & Beauty';
+    const allProducts = (bootstrap.featuredProducts || []).map(mapListProduct);
+    startHomeTimer(outlet);
+    wireHomeInteractions(outlet, allProducts);
+    return;
+  }
+
   document.title = 'StoreFront — Skincare & Beauty';
 
   outlet.innerHTML = `
@@ -180,23 +248,7 @@ export async function mountHome(outlet) {
 </section>
 `;
 
-  const end = new Date();
-  end.setDate(end.getDate() + 3);
-  end.setHours(23, 59, 59, 0);
-  function tick() {
-    const diff = Math.max(0, end - Date.now());
-    const d = Math.floor(diff / 86400000);
-    const h = Math.floor((diff % 86400000) / 3600000);
-    const m = Math.floor((diff % 3600000) / 60000);
-    const s = Math.floor((diff % 60000) / 1000);
-    const pad = (n) => String(n).padStart(2, '0');
-    outlet.querySelector('#timerD').textContent = pad(d);
-    outlet.querySelector('#timerH').textContent = pad(h);
-    outlet.querySelector('#timerM').textContent = pad(m);
-    outlet.querySelector('#timerS').textContent = pad(s);
-  }
-  tick();
-  const timerInterval = setInterval(tick, 1000);
+  startHomeTimer(outlet);
 
   let allProducts = [];
   let categories = [];
@@ -304,32 +356,5 @@ export async function mountHome(outlet) {
     recGrid.innerHTML = allProducts.slice(0, 10).map(productCardHtml).join('');
   }
 
-  outlet.addEventListener('click', (e) => {
-    const btn = e.target.closest('.add-to-cart-btn');
-    if (!btn || btn.disabled) return;
-    const { id, name, price, img } = btn.dataset;
-    const product = allProducts.find((p) => String(p.id) === String(id));
-    cartStore.add(
-      {
-        id: parseInt(id, 10) || 0,
-        name,
-        price: parseFloat(price) || 0,
-        primaryImageUrl: img,
-        stockQuantity: product?.variant?.stockQuantity ?? 99,
-      },
-      1,
-      product?.variant || null,
-    );
-    window.dispatchEvent(new CustomEvent('toast:show', {
-      detail: { message: `${name.slice(0, 30)} added to cart!`, type: 'success' },
-    }));
-  });
-
-  outlet.querySelector('#inquiryForm')?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    alert('Thank you! Your inquiry has been sent.');
-    e.target.reset();
-  });
-
-  document.addEventListener('spa:rendered', () => clearInterval(timerInterval), { once: true });
+  wireHomeInteractions(outlet, allProducts);
 }
