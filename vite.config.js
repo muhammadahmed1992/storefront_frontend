@@ -1,7 +1,10 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'path';
+import { storefrontSsrHtmlProxy } from './vite-ssr-html-proxy.plugin.js';
 
 export default defineConfig({
+  plugins: [storefrontSsrHtmlProxy()],
+
   // Root directory (where index.html is located)
   root: '.',
   appType: 'spa',
@@ -67,10 +70,15 @@ export default defineConfig({
     port: 8080,
     open: true,
     cors: true,
-    
+
     // Proxy API requests to backend
     proxy: {
       '/api': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+        secure: false,
+      },
+      '/uploads': {
         target: 'http://localhost:3000',
         changeOrigin: true,
         secure: false,
