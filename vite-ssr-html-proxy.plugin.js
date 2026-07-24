@@ -81,7 +81,11 @@ function isCacheableSsrRoute(pathname) {
     return true;
   }
 
-  if (path === '/products' || path === '/categories' || path === '/brands' || path === '/campaigns') {
+  if (path === '/products') {
+    return true;
+  }
+
+  if (path === '/categories' || path === '/brands' || path === '/campaigns') {
     return false;
   }
 

@@ -18,6 +18,8 @@ export function hasDynamicListingQuery(params, bootstrap) {
 
   if (page === 'category' && params.get('brand')) return true;
   if (page === 'brand' && params.get('category')) return true;
+  if (page === 'products' && params.get('brand')) return true;
+  if (page === 'products' && params.get('category')) return true;
 
   if (params.get('search')) return true;
   if (params.get('minPrice') || params.get('maxPrice')) return true;
@@ -63,6 +65,21 @@ export function matchesBrandBootstrapContext(ctx, bootstrap) {
     && !ctx.filters.minPrice
     && !ctx.filters.maxPrice
     && !getCategorySlug(ctx);
+}
+
+export function matchesProductsBootstrapContext(ctx, bootstrap) {
+  const listing = bootstrap?.listingContext;
+  if (!listing) return false;
+  return ctx.primary === LISTING_PRIMARY.PRODUCTS
+    && ctx.page === listing.page
+    && ctx.pageSize === listing.pageSize
+    && ctx.sortBy === listing.sortBy
+    && ctx.sortDir === listing.sortDir
+    && !ctx.filters.search
+    && !ctx.filters.minPrice
+    && !ctx.filters.maxPrice
+    && !getCategorySlug(ctx)
+    && !getBrandSlug(ctx);
 }
 
 const SKELETON_CARD = `

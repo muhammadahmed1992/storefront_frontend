@@ -202,6 +202,12 @@ export async function renderCurrent() {
 
   const categorySlugParam = params.get('category') || '';
   const brandSlugParam = params.get('brand') || '';
+  const path = normalizePathname(window.location.pathname);
+  const isSsrProductsShell =
+    view === 'products'
+    && path === '/products'
+    && outlet.getAttribute('data-storefront-ssr') === 'products';
+
   const isSsrCategoryShell =
     view === 'products'
     && categorySlugParam
@@ -234,7 +240,7 @@ export async function renderCurrent() {
     && window.__STOREFRONT_BOOTSTRAP__?.page === 'product'
     && window.__STOREFRONT_BOOTSTRAP__?.productSlug === productSlugParam;
 
-  if (!isSsrHome && !isSsrCategoryShell && !isSsrBrandShell && !isSsrCampaignDetail && !isSsrProductDetail) {
+  if (!isSsrHome && !isSsrProductsShell && !isSsrCategoryShell && !isSsrBrandShell && !isSsrCampaignDetail && !isSsrProductDetail) {
     outlet.innerHTML = '';
   }
 

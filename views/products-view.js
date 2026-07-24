@@ -1,6 +1,6 @@
 import { api } from '../components/api.js';
 import { cartStore } from '../components/api.js';
-import { getRenderGeneration, isActiveRender } from '../components/spa-router.js';
+import { getRenderGeneration, isActiveRender, normalizePathname } from '../components/spa-router.js';
 import {
   Routes,
   goToProductListing,
@@ -34,12 +34,13 @@ import {
   campaignBannerHtml,
   productEffectiveDiscountBadgeHtml,
 } from '../utils/campaign-storefront.js';
-import { consumeCategoryBootstrap, consumeBrandBootstrap } from '../utils/storefront-bootstrap.js';
+import { consumeCategoryBootstrap, consumeBrandBootstrap, consumeProductsBootstrap } from '../utils/storefront-bootstrap.js';
 import {
   applyProductListingGridSkeleton,
   clearListingCsrPending,
   matchesBrandBootstrapContext,
   matchesCategoryBootstrapContext,
+  matchesProductsBootstrapContext,
 } from '../utils/storefront-listing-bootstrap.js';
 
 function syncSsrListingFilterUi(outlet, ctx, { categorySlug, brandSlug, sort, minPrice, maxPrice }) {
@@ -48,8 +49,13 @@ function syncSsrListingFilterUi(outlet, ctx, { categorySlug, brandSlug, sort, mi
   });
 
   if (categorySlug) {
-    outlet.querySelectorAll('#filtersPanel a.filter-link[href*="/categories/"]').forEach((link) => {
-      if (link.getAttribute('href')?.includes(`/categories/${categorySlug}`)) {
+    outlet.querySelectorAll('#filtersPanel a.filter-link[href*="/categories/"], #filtersPanel a.filter-link[href*="category="]').forEach((link) => {
+      const href = link.getAttribute('href') || '';
+      if (
+        href.includes(`/categories/${categorySlug}`)
+        || href.includes(`category=${encodeURIComponent(categorySlug)}`)
+        || href.includes(`category=${categorySlug}`)
+      ) {
         link.classList.add('text-primary');
       }
     });
@@ -319,6 +325,8 @@ export async function mountProducts(outlet, params) {
   const { page, pageSize } = ctx;
   const sort = getSortComposite(ctx);
 
+  const isProductsHubPath = normalizePathname(window.location.pathname) === '/products';
+  const productsBootstrap = isProductsHubPath ? consumeProductsBootstrap() : null;
   const categoryBootstrap = categorySlug
     ? consumeCategoryBootstrap(categorySlug)
     : null;
@@ -335,6 +343,11 @@ export async function mountProducts(outlet, params) {
     && outlet.getAttribute('data-storefront-ssr') === 'brand'
     && matchesBrandBootstrapContext(ctx, brandBootstrap),
   );
+  const isSsrProducts = Boolean(
+    productsBootstrap
+    && outlet.getAttribute('data-storefront-ssr') === 'products'
+    && matchesProductsBootstrapContext(ctx, productsBootstrap),
+  );
   const isSsrCategoryShell = Boolean(
     categorySlug
     && outlet.getAttribute('data-storefront-ssr') === 'category'
@@ -344,6 +357,10 @@ export async function mountProducts(outlet, params) {
     brandSlug
     && outlet.getAttribute('data-storefront-ssr') === 'brand'
     && outlet.getAttribute('data-brand-slug') === brandSlug,
+  );
+  const isSsrProductsShell = Boolean(
+    isProductsHubPath
+    && outlet.getAttribute('data-storefront-ssr') === 'products',
   );
 
   if (isSsrCategory) {
@@ -364,6 +381,13 @@ export async function mountProducts(outlet, params) {
     return;
   }
 
+  if (isSsrProducts) {
+    const products = (productsBootstrap.products || []).map(mapListProduct);
+    document.title = 'All Products — StoreFront';
+    wireProductListingListeners(outlet, ctx, products);
+    return;
+  }
+
   if (isSsrCategoryShell && !isSsrCategory) {
     return mountFilteredListingOnSsrShell(outlet, ctx, renderGen, {
       bootstrap: categoryBootstrap,
@@ -373,6 +397,12 @@ export async function mountProducts(outlet, params) {
   if (isSsrBrandShell && !isSsrBrand) {
     return mountFilteredListingOnSsrShell(outlet, ctx, renderGen, {
       bootstrap: brandBootstrap,
+    });
+  }
+
+  if (isSsrProductsShell && !isSsrProducts) {
+    return mountFilteredListingOnSsrShell(outlet, ctx, renderGen, {
+      bootstrap: productsBootstrap,
     });
   }
 
