@@ -7,14 +7,9 @@ import {
   formatCampaignPeriod,
 } from '../utils/campaign-storefront.js';
 import { previewUrl } from '../utils/storefront-catalog.js';
-
-function esc(s) {
-  return String(s ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
+import { buildCampaignsIndexBreadcrumbs, renderBreadcrumbBar } from '../ui/breadcrumb.js';
+import { renderInlineLoading, renderInlineError } from '../ui/state.js';
+import { escHtml } from '../ui/html.js';
 
 export async function mountCampaigns(outlet) {
   document.title = 'Campaigns — StoreFront';
@@ -31,14 +26,7 @@ export async function mountCampaigns(outlet) {
   }
 
   outlet.innerHTML = `
-<section class="bg-neutral-100 py-4">
-  <div class="container">
-    <ul class="d-flex links-color-secondary text-secondary gap-1 flex-wrap mb-0">
-      <li><a href="${Routes.home()}" data-spa>Home</a></li>
-      <li><span class="px-1">/</span><span>Campaigns</span></li>
-    </ul>
-  </div>
-</section>
+${renderBreadcrumbBar(buildCampaignsIndexBreadcrumbs(), { pyClass: 'py-4' })}
 <section class="py-8">
   <div class="container">
     <header class="mb-6">
@@ -68,12 +56,12 @@ export async function mountCampaigns(outlet) {
         return `
 <div class="col">
   <article class="card h-full overflow-hidden">
-    ${img ? `<a href="${href}" data-spa><img src="${esc(img)}" alt="" class="w-100%" style="height:160px;object-fit:cover;"></a>` : ''}
+    ${img ? `<a href="${href}" data-spa><img src="${escHtml(img)}" alt="" class="w-100%" style="height:160px;object-fit:cover;"></a>` : ''}
     <div class="p-4 d-grid gap-2">
-      <p class="text-primary mb-0" style="font-size:13px;font-weight:600;">${esc(campaignDiscountLabel(c))}</p>
-      <h5 class="mb-1"><a href="${href}" class="text-initial text-decoration-none" data-spa>${esc(c.title)}</a></h5>
-      ${c.description ? `<p class="text-secondary mb-0" style="font-size:13px;">${esc(c.description)}</p>` : ''}
-      <p class="text-secondary mb-0" style="font-size:12px;">${esc(formatCampaignPeriod(c.validFrom, c.validUntil))}</p>
+      <p class="text-primary mb-0" style="font-size:13px;font-weight:600;">${escHtml(campaignDiscountLabel(c))}</p>
+      <h5 class="mb-1"><a href="${href}" class="text-initial text-decoration-none" data-spa>${escHtml(c.title)}</a></h5>
+      ${c.description ? `<p class="text-secondary mb-0" style="font-size:13px;">${escHtml(c.description)}</p>` : ''}
+      <p class="text-secondary mb-0" style="font-size:12px;">${escHtml(formatCampaignPeriod(c.validFrom, c.validUntil))}</p>
       <a href="${href}" class="btn btn-neutral btn-sm mt-2" data-spa>Shop Now</a>
     </div>
   </article>

@@ -42,12 +42,12 @@ class CartDrawer extends HTMLElement {
         .overlay {
           position: fixed;
           inset: 0;
-          background: rgba(0,0,0,.5);
+          background: var(--color-overlay);
           backdrop-filter: blur(3px);
-          z-index: 300;
+          z-index: var(--z-overlay);
           opacity: 0;
           pointer-events: none;
-          transition: opacity 300ms;
+          transition: opacity var(--transition-base);
         }
         .overlay.is-open { opacity: 1; pointer-events: auto; }
 
@@ -55,13 +55,13 @@ class CartDrawer extends HTMLElement {
           position: fixed;
           top: 0; right: 0; bottom: 0;
           width: min(420px, 100vw);
-          background: #fff;
-          z-index: 400;
+          background: var(--color-neutral-0);
+          z-index: var(--z-modal);
           display: flex;
           flex-direction: column;
           transform: translateX(100%);
-          transition: transform 350ms cubic-bezier(.4,0,.2,1);
-          box-shadow: -8px 0 40px rgba(0,0,0,.15);
+          transition: transform 350ms var(--ease-standard);
+          box-shadow: var(--shadow-drawer);
         }
         .drawer.is-open { transform: translateX(0); }
 
@@ -71,14 +71,14 @@ class CartDrawer extends HTMLElement {
           align-items: center;
           justify-content: space-between;
           padding: 1.25rem 1.5rem;
-          border-bottom: 1px solid #e0ddd5;
+          border-bottom: 1px solid var(--color-border);
           flex-shrink: 0;
         }
         .drawer__title {
-          font-family: 'Playfair Display', Georgia, serif;
+          font-family: var(--font-display);
           font-size: 1.25rem;
           font-weight: 700;
-          color: #1a2a4a;
+          color: var(--color-brand-navy);
           display: flex;
           align-items: center;
           gap: 0.5rem;
@@ -89,8 +89,8 @@ class CartDrawer extends HTMLElement {
           justify-content: center;
           min-width: 22px;
           height: 22px;
-          background: #1a2a4a;
-          color: #fff;
+          background: var(--color-brand-navy);
+          color: var(--color-neutral-0);
           font-size: 11px;
           font-weight: 700;
           border-radius: 999px;
@@ -99,13 +99,13 @@ class CartDrawer extends HTMLElement {
         .close-btn {
           width: 36px; height: 36px;
           display: flex; align-items: center; justify-content: center;
-          background: #f2f0eb;
-          border: none; border-radius: 6px;
+          background: var(--color-brand-surface);
+          border: none; border-radius: var(--radius-sm);
           cursor: pointer;
-          transition: background 150ms;
-          color: #1a1a1a;
+          transition: background var(--transition-fast);
+          color: var(--color-text);
         }
-        .close-btn:hover { background: #e0ddd5; }
+        .close-btn:hover { background: var(--color-border); }
         .close-btn svg { width: 18px; height: 18px; }
 
         /* Items scroll area */
@@ -118,7 +118,7 @@ class CartDrawer extends HTMLElement {
           gap: 1rem;
         }
         .drawer__items::-webkit-scrollbar { width: 4px; }
-        .drawer__items::-webkit-scrollbar-thumb { background: #e0ddd5; border-radius: 2px; }
+        .drawer__items::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 2px; }
 
         /* Empty state */
         .empty {
@@ -128,12 +128,12 @@ class CartDrawer extends HTMLElement {
           align-items: center;
           justify-content: center;
           gap: 1rem;
-          color: #8a8a8a;
+          color: var(--color-text-muted);
           text-align: center;
           padding: 3rem 2rem;
         }
         .empty__icon { font-size: 3.5rem; opacity: .4; }
-        .empty__title { font-size: 1.125rem; font-weight: 600; color: #1a2a4a; }
+        .empty__title { font-size: 1.125rem; font-weight: 600; color: var(--color-brand-navy); }
         .empty__text { font-size: 0.875rem; line-height: 1.5; }
         .empty__cta {
           display: inline-flex;
@@ -141,15 +141,15 @@ class CartDrawer extends HTMLElement {
           gap: 0.5rem;
           margin-top: 0.5rem;
           padding: 0.75rem 1.5rem;
-          background: #1a2a4a;
-          color: #fff;
-          border-radius: 6px;
+          background: var(--color-brand-navy);
+          color: var(--color-neutral-0);
+          border-radius: var(--radius-sm);
           text-decoration: none;
           font-size: 0.875rem;
           font-weight: 600;
-          transition: background 150ms;
+          transition: background var(--transition-fast);
         }
-        .empty__cta:hover { background: #2c3f6b; }
+        .empty__cta:hover { background: var(--color-brand-navy-light); }
 
         /* Cart item */
         .cart-item {
@@ -157,24 +157,24 @@ class CartDrawer extends HTMLElement {
           gap: 0.875rem;
           align-items: flex-start;
           padding: 0.875rem;
-          background: #f8f7f4;
+          background: var(--color-brand-off-white);
           border-radius: 10px;
-          border: 1px solid #eeece7;
+          border: 1px solid var(--color-border-light);
         }
         .item-img {
           width: 72px;
           height: 72px;
           object-fit: contain;
-          background: #fff;
-          border-radius: 8px;
+          background: var(--color-neutral-0);
+          border-radius: var(--radius-md);
           flex-shrink: 0;
           padding: 4px;
         }
         .item-img-placeholder {
           width: 72px;
           height: 72px;
-          background: #e0ddd5;
-          border-radius: 8px;
+          background: var(--color-border);
+          border-radius: var(--radius-md);
           flex-shrink: 0;
           display: flex;
           align-items: center;
@@ -185,7 +185,7 @@ class CartDrawer extends HTMLElement {
         .item-name {
           font-size: 0.8125rem;
           font-weight: 600;
-          color: #1a1a1a;
+          color: var(--color-text);
           line-height: 1.3;
           display: -webkit-box;
           -webkit-line-clamp: 2;
@@ -193,7 +193,7 @@ class CartDrawer extends HTMLElement {
           overflow: hidden;
           margin-bottom: 0.25rem;
         }
-        .item-sku { font-size: 0.6875rem; color: #8a8a8a; margin-bottom: 0.5rem; }
+        .item-sku { font-size: 0.6875rem; color: var(--color-text-muted); margin-bottom: 0.5rem; }
         .item-controls {
           display: flex;
           align-items: center;
@@ -204,9 +204,9 @@ class CartDrawer extends HTMLElement {
           display: flex;
           align-items: center;
           gap: 0.25rem;
-          background: #fff;
-          border: 1px solid #e0ddd5;
-          border-radius: 6px;
+          background: var(--color-neutral-0);
+          border: 1px solid var(--color-border);
+          border-radius: var(--radius-sm);
           padding: 0 0.25rem;
         }
         .qty-btn {
@@ -216,30 +216,30 @@ class CartDrawer extends HTMLElement {
           border: none;
           cursor: pointer;
           font-size: 1rem;
-          color: #1a2a4a;
+          color: var(--color-brand-navy);
           font-weight: 700;
           transition: background 150ms;
           border-radius: 4px;
         }
-        .qty-btn:hover { background: #f2f0eb; }
+        .qty-btn:hover { background: var(--color-brand-surface); }
         .qty-val { font-size: 0.875rem; font-weight: 600; min-width: 20px; text-align: center; }
-        .item-price { font-size: 0.9375rem; font-weight: 700; color: #1a2a4a; }
+        .item-price { font-size: 0.9375rem; font-weight: 700; color: var(--color-brand-navy); }
         .remove-btn {
           width: 28px; height: 28px;
           display: flex; align-items: center; justify-content: center;
           background: none;
           border: none;
           cursor: pointer;
-          color: #8a8a8a;
+          color: var(--color-text-muted);
           border-radius: 4px;
           transition: color 150ms, background 150ms;
         }
-        .remove-btn:hover { color: #c0392b; background: #fdf0ef; }
+        .remove-btn:hover { color: var(--color-error-muted); background: color-mix(in srgb, var(--color-error-muted) 8%, transparent); }
         .remove-btn svg { width: 15px; height: 15px; }
 
         /* Footer */
         .drawer__foot {
-          border-top: 1px solid #e0ddd5;
+          border-top: 1px solid var(--color-border);
           padding: 1.25rem 1.5rem;
           flex-shrink: 0;
           display: flex;
@@ -251,14 +251,14 @@ class CartDrawer extends HTMLElement {
           justify-content: space-between;
           align-items: center;
           font-size: 0.875rem;
-          color: #5a5a5a;
+          color: var(--color-text-secondary);
         }
         .summary-row--total {
           font-size: 1.0625rem;
           font-weight: 700;
-          color: #1a2a4a;
+          color: var(--color-brand-navy);
           padding-top: 0.75rem;
-          border-top: 1px solid #e0ddd5;
+          border-top: 1px solid var(--color-border);
         }
         .footer-btns {
           display: flex;
@@ -271,10 +271,10 @@ class CartDrawer extends HTMLElement {
           justify-content: center;
           gap: 0.5rem;
           padding: 0.875rem 0.75rem;
-          background: #1a2a4a;
-          color: #fff;
+          background: var(--color-brand-navy);
+          color: var(--color-neutral-0);
           border: none;
-          border-radius: 6px;
+          border-radius: var(--radius-sm);
           font-family: inherit;
           font-size: 0.875rem;
           font-weight: 700;
@@ -285,7 +285,7 @@ class CartDrawer extends HTMLElement {
           transition: background 150ms;
           white-space: nowrap;
         }
-        .checkout-btn:hover { background: #2c3f6b; }
+        .checkout-btn:hover { background: var(--color-brand-navy-light); }
         .viewcart-btn {
           flex: 1;
           display: flex;
@@ -293,9 +293,9 @@ class CartDrawer extends HTMLElement {
           justify-content: center;
           padding: 0.875rem 0.75rem;
           background: transparent;
-          color: #1a2a4a;
-          border: 1.5px solid #1a2a4a;
-          border-radius: 6px;
+          color: var(--color-brand-navy);
+          border: 1.5px solid var(--color-brand-navy);
+          border-radius: var(--radius-sm);
           font-family: inherit;
           font-size: 0.875rem;
           font-weight: 600;
@@ -304,7 +304,7 @@ class CartDrawer extends HTMLElement {
           transition: all 150ms;
           white-space: nowrap;
         }
-        .viewcart-btn:hover { background: #1a2a4a; color: #fff; }
+        .viewcart-btn:hover { background: var(--color-brand-navy); color: var(--color-neutral-0); }
 
         .promo-row {
           display: flex;
@@ -315,18 +315,18 @@ class CartDrawer extends HTMLElement {
           padding: 0.625rem 0.75rem;
           font-family: inherit;
           font-size: 0.875rem;
-          border: 1.5px solid #e0ddd5;
-          border-radius: 6px;
+          border: 1.5px solid var(--color-border);
+          border-radius: var(--radius-sm);
           outline: none;
           transition: border-color 150ms;
         }
-        .promo-input:focus { border-color: #1a2a4a; }
+        .promo-input:focus { border-color: var(--color-brand-navy); }
         .promo-apply {
           padding: 0.625rem 1rem;
-          background: #b89a5a;
-          color: #fff;
+          background: var(--color-brand-gold);
+          color: var(--color-neutral-0);
           border: none;
-          border-radius: 6px;
+          border-radius: var(--radius-sm);
           font-family: inherit;
           font-size: 0.875rem;
           font-weight: 600;
@@ -334,7 +334,7 @@ class CartDrawer extends HTMLElement {
           white-space: nowrap;
           transition: background 150ms;
         }
-        .promo-apply:hover { background: #d4b97a; }
+        .promo-apply:hover { background: var(--color-brand-gold-light); }
       </style>
 
       <div class="overlay" id="overlay"></div>

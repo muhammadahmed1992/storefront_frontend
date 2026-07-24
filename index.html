@@ -22,12 +22,16 @@
   <!-- Vite will handle module resolution, no need for importmap in dev -->
   <!-- In production build, axios will be bundled -->
 
+  <!-- Canonical design tokens (single source of truth — load first) -->
+  <link rel="stylesheet" href="styles/design-tokens.css" />
   <!-- Tailwind CSS (processed by Vite) -->
   <link rel="stylesheet" href="styles/tailwind.css" />
   <!-- Admin Panel CSS (extracted from inline styles) -->
   <link rel="stylesheet" href="views/admin/styles/admin.css" />
   <!-- UI Kit CSS (will be gradually replaced) -->
   <link rel="stylesheet" href="styles/uikit-final.css" />
+  <!-- Re-bind UI Kit / legacy vars to canonical tokens -->
+  <link rel="stylesheet" href="styles/token-bridge.css" />
   <!-- SPA outlet min-height guard -->
   <link rel="stylesheet" href="styles/spa-pages.css" />
 </head>

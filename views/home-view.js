@@ -3,40 +3,10 @@ import { cartStore } from '../components/api.js';
 import { Routes } from '../utils/routing/navigation.js';
 import { mapListProduct, slugify, pricingHtml, mapVariantPricing, previewUrl } from '../utils/storefront-catalog.js';
 import { formatCurrency } from '../utils/currency.js';
+import { renderProductCard } from '../ui/product/product-card.js';
 import { hasFeature, FEATURES } from '../utils/features.js';
 import { sortStorefrontCampaigns, campaignDiscountLabel } from '../utils/campaign-storefront.js';
 import { consumeHomeBootstrap } from '../utils/storefront-bootstrap.js';
-
-function productCardHtml(p) {
-  const price = Number(p.price ?? 0);
-  const showMrp = p.showMrp === true;
-  const discountEnabled = p.discountEnabled === true;
-  const mrp = showMrp ? Number(p.mrp || 0) : 0;
-  const hasDiscount = discountEnabled && showMrp && mrp > 0 && price > 0 && price < mrp;
-  const img = p.image || 'uikit-images/product-basic/1.png';
-  const href = Routes.productFromCatalog(p);
-  return `
-<div>
-  <a href="${href}" class="card hover:border-color-primary-300 overflow-hidden text-decoration-none d-block" data-spa>
-    <div class="bg-neutral-200">
-      <img src="${img}" class="w-100% h-55" alt="${p.name}" loading="lazy" style="object-fit:contain;">
-    </div>
-    <div class="p-4 d-grid gap-2">
-      <div>
-        ${hasDiscount ? `<del class="text-secondary mr-2">${formatCurrency(mrp)}</del>` : ''}
-        <strong>${formatCurrency(price)}</strong>
-      </div>
-      <p class="text-secondary" style="font-size:13px;">${p.name}</p>
-    </div>
-  </a>
-  <button class="btn btn-neutral w-100% mt-1 add-to-cart-btn"
-    data-id="${p.id}" data-name="${String(p.name).replace(/"/g, '&quot;')}"
-    data-price="${price}" data-img="${img}"
-    ${p.isPurchasable === false ? 'disabled style="opacity:.5"' : ''}>
-    Add to cart
-  </button>
-</div>`;
-}
 
 function startHomeTimer(outlet) {
   const end = new Date();
@@ -353,7 +323,7 @@ export async function mountHome(outlet) {
   if (!allProducts.length) {
     recGrid.innerHTML = `<div class="col-12 text-secondary p-4">No products to recommend yet.</div>`;
   } else {
-    recGrid.innerHTML = allProducts.slice(0, 10).map(productCardHtml).join('');
+    recGrid.innerHTML = allProducts.slice(0, 10).map((p) => renderProductCard(p, { variant: 'home' })).join('');
   }
 
   wireHomeInteractions(outlet, allProducts);

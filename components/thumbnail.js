@@ -24,9 +24,9 @@ class AppThumbnail extends HTMLElement {
           position: relative;
           width: var(--thumb-size, 120px);
           height: var(--thumb-size, 120px);
-          border: 1px solid #e5e7eb;
-          border-radius: 8px;
-          background: #f8fafc;
+          border: 1px solid var(--neutral-200);
+          border-radius: var(--radius-md);
+          background: var(--neutral-50);
           overflow: hidden;
         }
         img {
@@ -41,10 +41,10 @@ class AppThumbnail extends HTMLElement {
           right: 6px;
           width: 22px;
           height: 22px;
-          border: 1px solid #d1d5db;
-          border-radius: 999px;
-          background: rgba(255,255,255,.95);
-          color: #334155;
+          border: 1px solid var(--neutral-300);
+          border-radius: var(--radius-full);
+          background: color-mix(in srgb, var(--color-neutral-0) 95%, transparent);
+          color: var(--neutral-700);
           cursor: pointer;
           display: none;
           align-items: center;
@@ -53,7 +53,7 @@ class AppThumbnail extends HTMLElement {
           line-height: 1;
           padding: 0;
         }
-        .close:hover { background:#f1f5f9; }
+        .close:hover { background: var(--neutral-100); }
       </style>
       <div class="wrap">
         <img />

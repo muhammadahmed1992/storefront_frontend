@@ -22,7 +22,7 @@ class ToastNotification extends HTMLElement {
           bottom: 1.5rem;
           right: 1rem;
           left: 1rem;
-          z-index: 500;
+          z-index: var(--z-toast);
           display: flex;
           flex-direction: column-reverse;
           gap: 0.625rem;
@@ -39,22 +39,22 @@ class ToastNotification extends HTMLElement {
           align-items: flex-start;
           gap: 0.75rem;
           padding: 0.875rem 1rem;
-          background: #fff;
-          border-radius: 10px;
-          box-shadow: 0 8px 24px rgba(0,0,0,.14), 0 1px 3px rgba(0,0,0,.06);
-          border-left: 4px solid #1a2a4a;
+          background: var(--color-neutral-0);
+          border-radius: var(--radius-md);
+          box-shadow: var(--shadow-lg), var(--shadow-sm);
+          border-left: 4px solid var(--color-brand-navy);
           pointer-events: auto;
-          animation: slideIn 300ms cubic-bezier(.4,0,.2,1) forwards;
+          animation: slideIn 300ms var(--ease-standard) forwards;
           position: relative;
           overflow: hidden;
         }
-        .toast--success { border-left-color: #2d7a4a; }
-        .toast--error   { border-left-color: #c0392b; }
-        .toast--warning { border-left-color: #e67e22; }
-        .toast--info    { border-left-color: #1a2a4a; }
+        .toast--success { border-left-color: var(--color-success-muted); }
+        .toast--error   { border-left-color: var(--color-error-muted); }
+        .toast--warning { border-left-color: var(--color-warning-muted); }
+        .toast--info    { border-left-color: var(--color-brand-navy); }
 
         .toast.is-leaving {
-          animation: slideOut 300ms cubic-bezier(.4,0,.2,1) forwards;
+          animation: slideOut 300ms var(--ease-standard) forwards;
         }
 
         @keyframes slideIn {
@@ -77,12 +77,12 @@ class ToastNotification extends HTMLElement {
         .toast__title {
           font-size: 0.8125rem;
           font-weight: 700;
-          color: #1a1a1a;
+          color: var(--color-text);
           margin-bottom: 2px;
         }
         .toast__msg {
           font-size: 0.8125rem;
-          color: #5a5a5a;
+          color: var(--color-text-secondary);
           line-height: 1.4;
           white-space: pre-wrap;
           word-break: break-word;
@@ -93,19 +93,19 @@ class ToastNotification extends HTMLElement {
           background: none;
           border: none;
           cursor: pointer;
-          color: #8a8a8a;
+          color: var(--color-text-muted);
           display: flex;
           align-items: center;
           justify-content: center;
-          border-radius: 4px;
+          border-radius: var(--radius-sm);
           flex-shrink: 0;
-          transition: color 150ms, background 150ms;
+          transition: color var(--transition-fast), background var(--transition-fast);
           padding: 0;
           font-size: 1rem;
           line-height: 1;
           margin-top: -2px;
         }
-        .toast__close:hover { color: #1a1a1a; background: #f2f0eb; }
+        .toast__close:hover { color: var(--color-text); background: var(--color-brand-surface); }
 
         /* Progress bar */
         .toast__progress {
@@ -164,7 +164,12 @@ class ToastNotification extends HTMLElement {
   }
 
   _progressColor(type) {
-    return { success: '#2d7a4a', error: '#c0392b', warning: '#e67e22', info: '#1a2a4a' }[type] || '#1a2a4a';
+    return {
+      success: 'var(--color-success-muted)',
+      error: 'var(--color-error-muted)',
+      warning: 'var(--color-warning-muted)',
+      info: 'var(--color-brand-navy)',
+    }[type] || 'var(--color-brand-navy)';
   }
 }
 

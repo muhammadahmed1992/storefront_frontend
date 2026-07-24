@@ -1,6 +1,16 @@
 import { api } from '../components/api.js';
 import { cartStore } from '../components/api.js';
-import { navigate, silentReplace, Routes, buildProductListingHref, buildListingBreadcrumbs, renderBreadcrumbsHtml, createListingContextFromProduct, createEmptyListingContext } from '../utils/routing/navigation.js';
+import { renderProductCard } from '../ui/product/product-card.js';
+import { renderBreadcrumbsHtml } from '../ui/breadcrumb.js';
+import {
+  navigate,
+  silentReplace,
+  Routes,
+  buildProductListingHref,
+  buildListingBreadcrumbs,
+  createListingContextFromProduct,
+  createEmptyListingContext,
+} from '../utils/routing/navigation.js';
 import { getRenderGeneration, isActiveRender } from '../components/spa-router.js';
 import {
   mapListProduct,
@@ -189,29 +199,7 @@ function wireProductDetailInteractions(outlet, {
 }
 
 function relatedCardHtml(p, campaigns) {
-  const href = Routes.productFromCatalog(p);
-  const img = p.image || 'uikit-images/product-basic/1.png';
-  const pricing = mapVariantPricing(p.variant, p);
-  const badge = productEffectiveDiscountBadgeHtml(p, campaigns, pricing.finalPrice);
-  return `
-<div>
-  <figure class="relative">
-    <a href="${href}" class="d-block overflow-hidden rounded bg-neutral-200 h-80 max-sm:h-60" data-spa style="position:relative;">
-      ${badge}
-      <img src="${img}" class="w-full h-full" style="object-fit:contain;" alt="${p.name}" loading="lazy">
-    </a>
-    <figcaption class="py-3 d-grid gap-1">
-      <p class="mb-1" style="height:40px;overflow:hidden;font-size:13px;">
-        <a href="${href}" class="text-initial hover:text-primary text-decoration-none" data-spa>${p.name}</a>
-      </p>
-      <p class="mb-2">${pricingHtml(pricing)}</p>
-      <button class="btn btn-neutral w-full add-related-btn"
-        data-id="${p.id}" data-name="${String(p.name).replace(/"/g, '&quot;')}"
-        data-price="${p.price}" data-img="${img}"
-        ${p.isPurchasable === false ? 'disabled style="opacity:.5"' : ''}>Add to cart</button>
-    </figcaption>
-  </figure>
-</div>`;
+  return renderProductCard(p, { variant: 'related', campaigns });
 }
 
 async function resolveProduct(params) {

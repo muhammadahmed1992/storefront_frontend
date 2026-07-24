@@ -155,6 +155,30 @@ function buildMegaDropdown() {
 </div>`;
 }
 
+function buildMobileNavShell() {
+  return `
+<div class="mobile-nav-overlay" id="mobileNavOverlay" hidden aria-hidden="true"></div>
+<aside class="mobile-nav-drawer" id="mobileNavDrawer" aria-hidden="true" aria-label="Mobile navigation">
+  <div class="mobile-nav-head">
+    Browse
+    <button type="button" class="mobile-nav-close" id="mobileNavClose" aria-label="Close menu">✕</button>
+  </div>
+  <div class="mobile-nav-body">
+    ${(MEGA_CATEGORIES || []).map((cat) => `
+      <div class="mobile-nav-block">
+        <div class="mobile-nav-block-title">${esc(cat.icon || '')} ${esc(cat.label)}</div>
+        ${cat.groups.flatMap((g) => g.links).map((l) =>
+          `<a href="${l.href}" data-spa>${esc(l.label)}</a>`,
+        ).join('')}
+        <a class="mobile-nav-featured" href="${cat.featured?.href || Routes.products()}" data-spa>
+          ${esc(cat.featured?.label || `Shop all ${cat.label}`)} →
+        </a>
+      </div>
+    `).join('')}
+  </div>
+</aside>`;
+}
+
 /* ── Full header HTML ────────────────────────────────────────────── */
 function renderHeader() {
   const count = cartStore.count;
@@ -334,7 +358,8 @@ function renderHeader() {
       </li>
     </ul>
   </div>
-</nav>`;
+</nav>
+${buildMobileNavShell()}`;
 }
 
 /* ── Mount / refresh header ──────────────────────────────────────── */
@@ -411,6 +436,49 @@ function attachHeaderListeners(slot) {
       if (e.target.closest('a')) {
         dropdown.hidden = true;
         trigger.classList.remove('is-open');
+      }
+    });
+  }
+
+  /* ── Mobile navigation ─────────────────────────────────────────── */
+  const mobileBtn = slot.querySelector('#mobileMenuBtn');
+  const mobileOverlay = slot.querySelector('#mobileNavOverlay');
+  const mobileDrawer = slot.querySelector('#mobileNavDrawer');
+  const mobileClose = slot.querySelector('#mobileNavClose');
+
+  const closeMobileNav = () => {
+    mobileOverlay?.classList.remove('is-open');
+    mobileDrawer?.classList.remove('is-open');
+    mobileOverlay?.setAttribute('hidden', '');
+    mobileOverlay?.setAttribute('aria-hidden', 'true');
+    mobileDrawer?.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  };
+
+  const openMobileNav = () => {
+    mobileOverlay?.removeAttribute('hidden');
+    mobileOverlay?.classList.add('is-open');
+    mobileDrawer?.classList.add('is-open');
+    mobileOverlay?.setAttribute('aria-hidden', 'false');
+    mobileDrawer?.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  };
+
+  mobileBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openMobileNav();
+  });
+  mobileClose?.addEventListener('click', () => closeMobileNav());
+  mobileOverlay?.addEventListener('click', () => closeMobileNav());
+  mobileDrawer?.addEventListener('click', (e) => {
+    if (e.target.closest('a[data-spa]')) closeMobileNav();
+  });
+
+  if (!slot.dataset.mobileEscapeBound) {
+    slot.dataset.mobileEscapeBound = '1';
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && mobileDrawer?.classList.contains('is-open')) {
+        closeMobileNav();
       }
     });
   }

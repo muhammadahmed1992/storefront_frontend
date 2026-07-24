@@ -9,7 +9,6 @@ import {
   buildProductListingHref,
   buildProductListingPageHref,
   buildListingBreadcrumbs,
-  renderBreadcrumbsHtml,
   getCategorySlug,
   getBrandSlug,
   getSortComposite,
@@ -23,16 +22,16 @@ import {
   slugify,
   paginationControls,
   bindPaginationControls,
-  pricingHtml,
-  mapVariantPricing,
 } from '../utils/storefront-catalog.js';
+import { renderProductCard } from '../ui/product/product-card.js';
+import { renderBreadcrumbBar, renderBreadcrumbsHtml } from '../ui/breadcrumb.js';
+import { renderGridError, renderGridEmpty, bindRetryButton } from '../ui/state.js';
 import { hasFeature, FEATURES } from '../utils/features.js';
 import {
   sortStorefrontCampaigns,
   findCampaignForCategory,
   findCampaignForBrand,
   campaignBannerHtml,
-  productEffectiveDiscountBadgeHtml,
 } from '../utils/campaign-storefront.js';
 import { consumeCategoryBootstrap, consumeBrandBootstrap, consumeProductsBootstrap } from '../utils/storefront-bootstrap.js';
 import {
@@ -200,9 +199,9 @@ async function mountFilteredListingOnSsrShell(outlet, ctx, renderGen, options = 
   if (!isActiveRender(renderGen) || !outlet.isConnected) return;
 
   if (listError) {
-    grid.innerHTML = `<div class="col-12 py-10 text-center"><p class="text-secondary mb-3">Could not load products. Please try again.</p><button class="btn btn-primary" id="retryListBtn">Retry</button></div>`;
+    grid.innerHTML = renderGridError('Could not load products. Please try again.', { retryId: 'retryListBtn' });
     countEl.textContent = '';
-    outlet.querySelector('#retryListBtn')?.addEventListener('click', () => goToProductListing(ctx));
+    bindRetryButton(outlet, 'retryListBtn', () => goToProductListing(ctx));
     return;
   }
 
@@ -215,10 +214,10 @@ async function mountFilteredListingOnSsrShell(outlet, ctx, renderGen, options = 
     : 'No products found';
 
   if (products.length === 0) {
-    grid.innerHTML = `<div class="col-12 py-10 text-center text-secondary">No products found. <a href="${buildClearProductListingFiltersHref()}" data-spa class="text-primary">Clear filters</a></div>`;
+    grid.innerHTML = renderGridEmpty(`No products found. <a href="${buildClearProductListingFiltersHref()}" data-spa class="text-primary">Clear filters</a>`);
   } else {
     grid.innerHTML = products
-      .map((p) => productFigureHtml(p, activeCampaigns))
+      .map((p) => renderProductCard(p, { variant: 'listing', campaigns: activeCampaigns }))
       .join('');
   }
 
@@ -279,39 +278,6 @@ function wireProductListingListeners(outlet, ctx, products) {
       }));
     }
   });
-}
-
-function productFigureHtml(p, campaigns) {
-  const href = Routes.productFromCatalog(p);
-  const img = p.image || '';
-  const pricing = mapVariantPricing(p.variant, p);
-  const purchasable = p.isPurchasable !== false;
-  const badge = productEffectiveDiscountBadgeHtml(p, campaigns, pricing.finalPrice);
-
-  return `
-<div>
-  <figure class="relative">
-    <a href="${href}" class="d-block overflow-hidden rounded bg-neutral-200 h-80 max-sm:h-60" data-spa style="position:relative;">
-      ${badge}
-      <img src="${img || 'uikit-images/product-basic/1.png'}" class="w-full h-full" style="object-fit:contain;" alt="${p.name}" loading="lazy">
-    </a>
-    <figcaption class="py-3 d-grid gap-1">
-      <p class="mb-1 overflow-hidden" style="height:40px;">
-        <a href="${href}" class="text-initial hover:text-primary text-decoration-none" style="font-size:13px;" data-spa>${p.name}</a>
-      </p>
-      ${p.brandName ? `<span class="text-secondary" style="font-size:12px;">${p.brandName}</span>` : ''}
-      <p class="mb-2">${pricingHtml(pricing, p.currency)}</p>
-      ${!purchasable ? '<span class="text-secondary" style="font-size:12px;">Currently unavailable</span>' : ''}
-      <button class="btn btn-neutral lg:w-full add-to-cart-btn"
-        data-id="${p.id}" data-item-id="${p.variant ? `${p.id}-v${p.variant.id}` : p.id}"
-        data-name="${String(p.name).replace(/"/g, '&quot;')}"
-        data-price="${pricing.finalPrice}" data-img="${img}" data-slug="${p.slug || ''}"
-        ${!purchasable ? 'disabled style="opacity:.5"' : ''}>
-        Add to cart
-      </button>
-    </figcaption>
-  </figure>
-</div>`;
 }
 
 export async function mountProducts(outlet, params) {
@@ -418,13 +384,7 @@ export async function mountProducts(outlet, params) {
   const breadcrumbs = buildListingBreadcrumbs(ctx, {});
 
   outlet.innerHTML = `
-<section class="bg-neutral-100 py-3">
-  <div class="container">
-    <ul class="d-flex links-color-secondary text-secondary gap-1 flex-wrap mb-0">
-      ${renderBreadcrumbsHtml(breadcrumbs)}
-    </ul>
-  </div>
-</section>
+${renderBreadcrumbBar(breadcrumbs)}
 <section class="pb-4">
   <div class="container">
     <header class="py-8">
@@ -601,8 +561,8 @@ export async function mountProducts(outlet, params) {
   }
 
   if (!allCategories.length && !allBrands.length && catRes.status === 'rejected' && brandRes.status === 'rejected') {
-    grid.innerHTML = `<div class="col-12 py-10 text-center"><p class="text-secondary mb-3">Could not load catalog filters.</p><button class="btn btn-primary" id="retryBtn">Retry</button></div>`;
-    outlet.querySelector('#retryBtn')?.addEventListener('click', () => goToProductListing(ctx));
+    grid.innerHTML = renderGridError('Could not load catalog filters.', { retryId: 'retryBtn' });
+    bindRetryButton(outlet, 'retryBtn', () => goToProductListing(ctx));
     return;
   }
 
@@ -641,9 +601,9 @@ export async function mountProducts(outlet, params) {
   if (!isActiveRender(renderGen) || !outlet.isConnected) return;
 
   if (listError) {
-    grid.innerHTML = `<div class="col-12 py-10 text-center"><p class="text-secondary mb-3">Could not load products. Please try again.</p><button class="btn btn-primary" id="retryListBtn">Retry</button></div>`;
+    grid.innerHTML = renderGridError('Could not load products. Please try again.', { retryId: 'retryListBtn' });
     countEl.textContent = '';
-    outlet.querySelector('#retryListBtn')?.addEventListener('click', () => goToProductListing(ctx));
+    bindRetryButton(outlet, 'retryListBtn', () => goToProductListing(ctx));
     return;
   }
 
@@ -660,7 +620,7 @@ export async function mountProducts(outlet, params) {
       grid.innerHTML = `<div class="col-12 py-10 text-center text-secondary">No products found. <a href="${buildClearProductListingFiltersHref()}" data-spa class="text-primary">Clear filters</a></div>`;
     } else {
       grid.innerHTML = products
-        .map((p) => productFigureHtml(p, activeCampaigns))
+        .map((p) => renderProductCard(p, { variant: 'listing', campaigns: activeCampaigns }))
         .join('');
     }
 
