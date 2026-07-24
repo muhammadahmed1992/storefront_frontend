@@ -65,11 +65,13 @@
   --color-border-light:   #eeece7;
   --color-surface:        var(--color-neutral-0);
   --color-surface-muted:  var(--color-neutral-50);
+  --color-bg:             var(--color-neutral-50);
   --color-overlay:        rgba(0, 0, 0, 0.5);
 
   /* ── Typography ────────────────────────────────────────────────── */
   --font-display: 'Playfair Display', Georgia, serif;
   --font-body:    'Inter', system-ui, -apple-system, sans-serif;
+  --font-heading: var(--font-display);
   --font-family-base: var(--font-body);
 
   --text-xs:   0.75rem;

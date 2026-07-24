@@ -1,0 +1,175 @@
+/**
+ * Phase 13.3 — Visual language semantic tokens
+ * Extends design-tokens.css. All visual-language CSS references these variables.
+ */
+
+:root {
+  /* ── Typography roles ─────────────────────────────────────────── */
+  --type-display-size:    clamp(2.25rem, 4vw, 3rem);
+  --type-display-weight:  var(--font-bold);
+  --type-display-leading: 1.15;
+  --type-display-tracking: -0.02em;
+
+  --type-hero-size:       clamp(1.875rem, 3vw, 2.25rem);
+  --type-hero-weight:     var(--font-semibold);
+  --type-hero-leading:    1.2;
+
+  --type-h1-size:         var(--text-3xl);
+  --type-h1-weight:       var(--font-semibold);
+  --type-h1-leading:      var(--leading-tight);
+
+  --type-h2-size:         var(--text-2xl);
+  --type-h2-weight:       var(--font-semibold);
+  --type-h2-leading:      1.25;
+
+  --type-h3-size:         var(--text-xl);
+  --type-h3-weight:       var(--font-semibold);
+  --type-h3-leading:      1.3;
+
+  --type-h4-size:         var(--text-lg);
+  --type-h4-weight:       var(--font-medium);
+  --type-h4-leading:      1.35;
+
+  --type-body-lg-size:    var(--text-lg);
+  --type-body-lg-leading: var(--leading-normal);
+
+  --type-body-size:       var(--text-base);
+  --type-body-leading:    var(--leading-normal);
+
+  --type-small-size:      var(--text-sm);
+  --type-small-leading:   1.45;
+
+  --type-caption-size:    var(--text-xs);
+  --type-caption-leading: 1.4;
+
+  --type-label-size:      var(--text-xs);
+  --type-label-weight:    var(--font-semibold);
+  --type-label-tracking:  0.06em;
+
+  --type-price-size:      var(--text-lg);
+  --type-price-weight:    var(--font-semibold);
+  --type-price-leading:   1.2;
+
+  --type-discount-size:   var(--text-sm);
+  --type-discount-weight: var(--font-medium);
+
+  --type-badge-size:      0.6875rem;
+  --type-badge-weight:    var(--font-bold);
+  --type-badge-tracking:  0.04em;
+
+  /* ── Spacing rhythm ───────────────────────────────────────────── */
+  --rhythm-section-y:     var(--space-12);
+  --rhythm-section-y-lg:  var(--space-16);
+  --rhythm-stack:         var(--space-4);
+  --rhythm-stack-sm:      var(--space-2);
+  --rhythm-stack-lg:      var(--space-6);
+  --rhythm-card-padding:  var(--space-5);
+  --rhythm-grid-gap:      var(--space-6);
+  --rhythm-form-gap:      var(--space-4);
+  --rhythm-inline:        var(--space-3);
+
+  /* ── Elevation levels ─────────────────────────────────────────── */
+  --elevation-border:     1px solid var(--color-border-light);
+  --elevation-border-hover: 1px solid var(--color-neutral-200);
+  --elevation-0-shadow:   none;
+  --elevation-1-shadow:   var(--shadow-sm);
+  --elevation-2-shadow:   var(--shadow-md);
+  --elevation-3-shadow:   var(--shadow-lg);
+  --elevation-hover-lift: translateY(-1px);
+
+  /* ── Buttons ──────────────────────────────────────────────────── */
+  --btn-height:           2.5rem;
+  --btn-height-sm:        2rem;
+  --btn-height-lg:        2.75rem;
+  --btn-padding-x:        var(--space-5);
+  --btn-radius:           var(--radius-md);
+  --btn-font-size:        var(--text-sm);
+  --btn-font-weight:      var(--font-medium);
+  --btn-focus-ring:       0 0 0 3px color-mix(in srgb, var(--color-primary) 28%, transparent);
+
+  --btn-primary-bg:       var(--color-primary);
+  --btn-primary-bg-hover: var(--color-primary-hover);
+  --btn-primary-bg-active: var(--color-primary-active);
+  --btn-primary-text:     var(--color-neutral-0);
+
+  --btn-secondary-bg:     var(--color-neutral-100);
+  --btn-secondary-bg-hover: var(--color-neutral-200);
+  --btn-secondary-text:   var(--color-neutral-800);
+
+  --btn-outline-border:   var(--color-neutral-300);
+  --btn-outline-text:     var(--color-neutral-800);
+
+  --btn-ghost-text:       var(--color-neutral-700);
+  --btn-ghost-bg-hover:   var(--color-neutral-50);
+
+  --btn-danger-bg:        var(--color-error);
+  --btn-danger-bg-hover:  var(--color-error-muted);
+
+  /* ── Forms ────────────────────────────────────────────────────── */
+  --input-height:         2.625rem;
+  --input-radius:         var(--radius-md);
+  --input-border:         1px solid var(--color-neutral-200);
+  --input-border-focus:   var(--color-primary);
+  --input-bg:             var(--color-neutral-0);
+  --input-bg-muted:       var(--color-neutral-50);
+  --input-placeholder:    var(--color-text-muted);
+  --input-focus-ring:     var(--btn-focus-ring);
+  --input-padding-x:      var(--space-4);
+  --input-font-size:      var(--text-sm);
+
+  /* ── Cards ────────────────────────────────────────────────────── */
+  --card-radius:          var(--radius-lg);
+  --card-padding:         var(--rhythm-card-padding);
+  --card-border:          var(--elevation-border);
+  --card-shadow:          var(--elevation-0-shadow);
+  --card-shadow-hover:    var(--elevation-1-shadow);
+
+  /* ── Images ───────────────────────────────────────────────────── */
+  --img-product-ratio:    1 / 1;
+  --img-product-radius:   var(--radius-lg);
+  --img-product-bg:       var(--color-neutral-100);
+  --img-zoom-scale:       1.03;
+  --img-transition:       transform var(--transition-base) var(--ease-standard);
+
+  /* ── Badges ───────────────────────────────────────────────────── */
+  --badge-radius:         var(--radius-sm);
+  --badge-padding-x:      var(--space-2);
+  --badge-padding-y:      0.2rem;
+  --badge-discount-bg:    color-mix(in srgb, var(--color-error) 12%, transparent);
+  --badge-discount-text:  var(--color-error-muted);
+  --badge-sale-bg:        var(--color-error-muted);
+  --badge-sale-text:      var(--color-neutral-0);
+  --badge-new-bg:         color-mix(in srgb, var(--color-success) 14%, transparent);
+  --badge-new-text:       var(--color-success-muted);
+  --badge-campaign-bg:    var(--color-brand-navy);
+  --badge-campaign-text:  var(--color-neutral-0);
+  --badge-oos-bg:         var(--color-neutral-100);
+  --badge-oos-text:       var(--color-text-muted);
+  --badge-featured-bg:    var(--color-brand-gold);
+  --badge-featured-text:  var(--color-neutral-0);
+
+  /* ── Motion ───────────────────────────────────────────────────── */
+  --motion-hover:         var(--transition-fast);
+  --motion-enter:         var(--transition-base);
+  --motion-exit:          var(--transition-fast);
+  --motion-skeleton:      1.4s ease-in-out infinite;
+
+  /* ── Icons ────────────────────────────────────────────────────── */
+  --icon-size-sm:         1rem;
+  --icon-size-md:         1.25rem;
+  --icon-size-lg:         1.5rem;
+  --icon-stroke:          1.75;
+  --icon-gap:             var(--space-2);
+
+  /* ── Touch / a11y ─────────────────────────────────────────────── */
+  --touch-target-min:     2.75rem;
+  --focus-outline-width:  2px;
+  --focus-outline-offset: 2px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --rhythm-section-y:    var(--space-16);
+    --rhythm-section-y-lg: var(--space-20);
+  }
+}
