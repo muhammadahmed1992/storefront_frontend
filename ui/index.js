@@ -54,6 +54,21 @@ export {
   buildMegaDropdown,
   buildMobileNavShell,
 } from './header.js';
+export {
+  HOME_DEFAULT_CONTENT,
+  resolveHomeContent,
+} from './home/home-config.js';
+export {
+  renderHomePageShell,
+  renderHomeHero,
+  renderHomeSectionHeader,
+  renderHomeCampaignCard,
+  renderHomeCategoryCard,
+  renderHomePromoBlock,
+  renderHomeNewsletter,
+  renderHomeProductGrid,
+  renderHomeEmpty,
+} from './home/home-sections.js';
 export { mountTaxonomyIndex, getTaxonomyIndexConfig } from './taxonomy-index.js';
 export { renderProductCard, renderListingProductFigure } from './product/product-card.js';
 export {
