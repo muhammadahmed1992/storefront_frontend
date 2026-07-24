@@ -202,23 +202,17 @@ export async function renderCurrent() {
 
   const categorySlugParam = params.get('category') || '';
   const brandSlugParam = params.get('brand') || '';
-  const isSsrCategoryListing =
+  const isSsrCategoryShell =
     view === 'products'
     && categorySlugParam
-    && !brandSlugParam
     && outlet.getAttribute('data-storefront-ssr') === 'category'
-    && outlet.getAttribute('data-category-slug') === categorySlugParam
-    && window.__STOREFRONT_BOOTSTRAP__?.page === 'category'
-    && window.__STOREFRONT_BOOTSTRAP__?.categorySlug === categorySlugParam;
+    && outlet.getAttribute('data-category-slug') === categorySlugParam;
 
-  const isSsrBrandListing =
+  const isSsrBrandShell =
     view === 'products'
     && brandSlugParam
-    && !categorySlugParam
     && outlet.getAttribute('data-storefront-ssr') === 'brand'
-    && outlet.getAttribute('data-brand-slug') === brandSlugParam
-    && window.__STOREFRONT_BOOTSTRAP__?.page === 'brand'
-    && window.__STOREFRONT_BOOTSTRAP__?.brandSlug === brandSlugParam;
+    && outlet.getAttribute('data-brand-slug') === brandSlugParam;
 
   const campaignSlugParam = params.get('slug') || '';
   const isSsrCampaignDetail =
@@ -240,7 +234,7 @@ export async function renderCurrent() {
     && window.__STOREFRONT_BOOTSTRAP__?.page === 'product'
     && window.__STOREFRONT_BOOTSTRAP__?.productSlug === productSlugParam;
 
-  if (!isSsrHome && !isSsrCategoryListing && !isSsrBrandListing && !isSsrCampaignDetail && !isSsrProductDetail) {
+  if (!isSsrHome && !isSsrCategoryShell && !isSsrBrandShell && !isSsrCampaignDetail && !isSsrProductDetail) {
     outlet.innerHTML = '';
   }
 

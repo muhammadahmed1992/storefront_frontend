@@ -501,3 +501,43 @@
   object-fit: contain;
   padding: 2rem;
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   LISTING — filtered CSR transition on SSR shell
+═══════════════════════════════════════════════════════════════════ */
+html[data-storefront-listing-csr="pending"] #productGrid > *:not(.listing-grid-skeleton-card) {
+  display: none !important;
+}
+
+.listing-skeleton-pulse {
+  animation: listing-skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes listing-skeleton-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+.listing-skeleton-line {
+  height: 12px;
+}
+
+.listing-skeleton-line--title {
+  width: 85%;
+  height: 14px;
+}
+
+.listing-skeleton-line--brand {
+  width: 45%;
+}
+
+.listing-skeleton-line--price {
+  width: 35%;
+  height: 18px;
+}
+
+.listing-skeleton-line--btn {
+  width: 100%;
+  height: 40px;
+  margin-top: 4px;
+}

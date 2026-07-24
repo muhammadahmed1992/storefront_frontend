@@ -35,35 +35,202 @@ import {
   productEffectiveDiscountBadgeHtml,
 } from '../utils/campaign-storefront.js';
 import { consumeCategoryBootstrap, consumeBrandBootstrap } from '../utils/storefront-bootstrap.js';
+import {
+  applyProductListingGridSkeleton,
+  clearListingCsrPending,
+  matchesBrandBootstrapContext,
+  matchesCategoryBootstrapContext,
+} from '../utils/storefront-listing-bootstrap.js';
 
-function matchesCategoryBootstrapContext(ctx, bootstrap) {
-  const listing = bootstrap?.listingContext;
-  if (!listing) return false;
-  return ctx.primary === LISTING_PRIMARY.CATEGORY
-    && ctx.primarySlug === listing.categorySlug
-    && ctx.page === listing.page
-    && ctx.pageSize === listing.pageSize
-    && ctx.sortBy === listing.sortBy
-    && ctx.sortDir === listing.sortDir
-    && !ctx.filters.search
-    && !ctx.filters.minPrice
-    && !ctx.filters.maxPrice
-    && !getBrandSlug(ctx);
+function syncSsrListingFilterUi(outlet, ctx, { categorySlug, brandSlug, sort, minPrice, maxPrice }) {
+  outlet.querySelectorAll('.filter-link').forEach((link) => {
+    link.classList.remove('text-primary');
+  });
+
+  if (categorySlug) {
+    outlet.querySelectorAll('#filtersPanel a.filter-link[href*="/categories/"]').forEach((link) => {
+      if (link.getAttribute('href')?.includes(`/categories/${categorySlug}`)) {
+        link.classList.add('text-primary');
+      }
+    });
+  }
+
+  if (brandSlug) {
+    outlet.querySelectorAll('#filtersPanel a.filter-link[href*="brand="]').forEach((link) => {
+      const href = link.getAttribute('href') || '';
+      if (href.includes(`brand=${encodeURIComponent(brandSlug)}`) || href.includes(`brand=${brandSlug}`)) {
+        link.classList.add('text-primary');
+      }
+    });
+  }
+
+  const sortSelect = outlet.querySelector('.sort-select');
+  if (sortSelect) sortSelect.value = sort || 'newest';
+
+  const priceMin = outlet.querySelector('#priceMin');
+  const priceMax = outlet.querySelector('#priceMax');
+  if (priceMin) priceMin.value = minPrice || '';
+  if (priceMax) priceMax.value = maxPrice || '';
 }
 
-function matchesBrandBootstrapContext(ctx, bootstrap) {
-  const listing = bootstrap?.listingContext;
-  if (!listing) return false;
-  return ctx.primary === LISTING_PRIMARY.BRAND
-    && ctx.primarySlug === listing.brandSlug
-    && ctx.page === listing.page
-    && ctx.pageSize === listing.pageSize
-    && ctx.sortBy === listing.sortBy
-    && ctx.sortDir === listing.sortDir
-    && !ctx.filters.search
-    && !ctx.filters.minPrice
-    && !ctx.filters.maxPrice
-    && !getCategorySlug(ctx);
+async function mountFilteredListingOnSsrShell(outlet, ctx, renderGen, options = {}) {
+  const categorySlug = getCategorySlug(ctx);
+  const brandSlug = getBrandSlug(ctx);
+  const search = ctx.filters.search || '';
+  const minPrice = ctx.filters.minPrice || '';
+  const maxPrice = ctx.filters.maxPrice || '';
+  const { page, pageSize } = ctx;
+  const sort = getSortComposite(ctx);
+  const bootstrap = options.bootstrap || null;
+
+  clearListingCsrPending();
+
+  const grid = outlet.querySelector('#productGrid');
+  const countEl = outlet.querySelector('#resultsCount');
+  const paginationEl = outlet.querySelector('#pagination');
+  if (!grid || !countEl) return;
+
+  if (!grid.querySelector('.listing-grid-skeleton-card')) {
+    applyProductListingGridSkeleton(outlet);
+  } else if (countEl.textContent !== 'Loading…') {
+    countEl.textContent = 'Loading…';
+  }
+
+  syncSsrListingFilterUi(outlet, ctx, { categorySlug, brandSlug, sort, minPrice, maxPrice });
+
+  let allCategories = bootstrap?.categories || [];
+  let allBrands = bootstrap?.brands || [];
+
+  if (!allCategories.length || !allBrands.length) {
+    const metaResults = await Promise.allSettled([
+      allCategories.length ? Promise.resolve({ data: allCategories }) : api.categories.list({ pageSize: 100 }),
+      allBrands.length ? Promise.resolve({ data: allBrands }) : api.brands.list({ pageSize: 100 }),
+    ]);
+
+    if (!isActiveRender(renderGen) || !outlet.isConnected) return;
+
+    const [catRes, brandRes] = metaResults;
+    if (catRes.status === 'fulfilled') allCategories = catRes.value.data || [];
+    if (brandRes.status === 'fulfilled') allBrands = brandRes.value.data || [];
+  }
+
+  const categoryMeta = categorySlug ? resolveBySlug(allCategories, categorySlug) : null;
+  const brandMeta = brandSlug ? resolveBySlug(allBrands, brandSlug) : null;
+  const categoryId = categoryMeta?.id ?? null;
+  const brandId = brandMeta?.id ?? null;
+
+  const resolvedTitle = categoryMeta?.name
+    || brandMeta?.name
+    || bootstrap?.category?.name
+    || bootstrap?.brand?.name
+    || (categorySlug ? categorySlug.replace(/-/g, ' ') : '')
+    || (brandSlug ? brandSlug.replace(/-/g, ' ') : '')
+    || (search ? `Search: "${search}"` : 'All Products');
+
+  document.title = `${resolvedTitle} — StoreFront`;
+  const pageTitleEl = outlet.querySelector('#productsPageTitle');
+  if (pageTitleEl) pageTitleEl.textContent = resolvedTitle;
+
+  let activeCampaigns = bootstrap?.campaigns || [];
+  if (!activeCampaigns.length && hasFeature(FEATURES.CAMPAIGNS)) {
+    try {
+      const campaignRes = await api.storefront.listCampaigns({ pageSize: 100 });
+      activeCampaigns = sortStorefrontCampaigns(campaignRes.data || []);
+    } catch (err) {
+      console.warn('[products-view] campaigns load failed:', err);
+    }
+  } else {
+    activeCampaigns = sortStorefrontCampaigns(activeCampaigns);
+  }
+
+  if (!isActiveRender(renderGen) || !outlet.isConnected) return;
+
+  const listingCampaign = categoryId
+    ? findCampaignForCategory(categoryId, activeCampaigns)
+    : brandId
+      ? findCampaignForBrand(brandId, activeCampaigns)
+      : null;
+  const bannerEl = outlet.querySelector('#campaignListingBanner');
+  if (bannerEl) {
+    bannerEl.innerHTML = listingCampaign
+      ? campaignBannerHtml(listingCampaign, {
+          detailHref: Routes.campaign(listingCampaign.slug),
+        })
+      : '';
+  }
+
+  let listError = null;
+  let products = [];
+  let pagination = null;
+
+  try {
+    const filter = productListFilter({
+      categoryId: categoryId || undefined,
+      brandId: brandId || undefined,
+      minPrice: minPrice || undefined,
+      maxPrice: maxPrice || undefined,
+    });
+
+    const query = {
+      page,
+      pageSize,
+      sortBy: ctx.sortBy,
+      sortDir: ctx.sortDir,
+      search: search || undefined,
+      filter: Object.keys(filter).length ? filter : undefined,
+      purchasable: true,
+    };
+
+    const res = await api.products.list(query);
+    if (!isActiveRender(renderGen) || !outlet.isConnected) return;
+
+    products = (res.data || []).map(mapListProduct);
+    pagination = res.pagination;
+  } catch (err) {
+    listError = err;
+    console.error('[products-view] Error fetching products:', err);
+  }
+
+  if (!isActiveRender(renderGen) || !outlet.isConnected) return;
+
+  if (listError) {
+    grid.innerHTML = `<div class="col-12 py-10 text-center"><p class="text-secondary mb-3">Could not load products. Please try again.</p><button class="btn btn-primary" id="retryListBtn">Retry</button></div>`;
+    countEl.textContent = '';
+    outlet.querySelector('#retryListBtn')?.addEventListener('click', () => goToProductListing(ctx));
+    return;
+  }
+
+  const total = pagination?.total ?? products.length;
+  const from = total === 0 ? 0 : ((pagination?.page ?? page) - 1) * (pagination?.limit ?? DEFAULT_PAGE_SIZE) + 1;
+  const to = Math.min(from + products.length - 1, total);
+
+  countEl.textContent = total
+    ? `Showing ${from}–${to} of ${total} products`
+    : 'No products found';
+
+  if (products.length === 0) {
+    grid.innerHTML = `<div class="col-12 py-10 text-center text-secondary">No products found. <a href="${buildClearProductListingFiltersHref()}" data-spa class="text-primary">Clear filters</a></div>`;
+  } else {
+    grid.innerHTML = products
+      .map((p) => productFigureHtml(p, activeCampaigns))
+      .join('');
+  }
+
+  if (paginationEl) {
+    if (pagination) {
+      paginationEl.innerHTML = paginationControls(pagination, {
+        buildHref: (p) => buildProductListingPageHref(ctx, p),
+        limit: pageSize,
+      });
+      bindPaginationControls(outlet, (nextLimit) => {
+        goToProductListing(ctx, { pageSize: nextLimit });
+      });
+    } else {
+      paginationEl.innerHTML = '';
+    }
+  }
+
+  wireProductListingListeners(outlet, ctx, products);
 }
 
 function wireProductListingListeners(outlet, ctx, products) {
@@ -168,6 +335,16 @@ export async function mountProducts(outlet, params) {
     && outlet.getAttribute('data-storefront-ssr') === 'brand'
     && matchesBrandBootstrapContext(ctx, brandBootstrap),
   );
+  const isSsrCategoryShell = Boolean(
+    categorySlug
+    && outlet.getAttribute('data-storefront-ssr') === 'category'
+    && outlet.getAttribute('data-category-slug') === categorySlug,
+  );
+  const isSsrBrandShell = Boolean(
+    brandSlug
+    && outlet.getAttribute('data-storefront-ssr') === 'brand'
+    && outlet.getAttribute('data-brand-slug') === brandSlug,
+  );
 
   if (isSsrCategory) {
     const products = (categoryBootstrap.products || []).map(mapListProduct);
@@ -185,6 +362,18 @@ export async function mountProducts(outlet, params) {
     document.title = `${resolvedTitle} — StoreFront`;
     wireProductListingListeners(outlet, ctx, products);
     return;
+  }
+
+  if (isSsrCategoryShell && !isSsrCategory) {
+    return mountFilteredListingOnSsrShell(outlet, ctx, renderGen, {
+      bootstrap: categoryBootstrap,
+    });
+  }
+
+  if (isSsrBrandShell && !isSsrBrand) {
+    return mountFilteredListingOnSsrShell(outlet, ctx, renderGen, {
+      bootstrap: brandBootstrap,
+    });
   }
 
   let categoryMeta = null;
