@@ -29,7 +29,31 @@ export {
   renderGrid,
   renderPanel,
 } from './layout.js';
-export { FOOTER_LINK_GROUPS, FOOTER_COPYRIGHT, renderFooter, mountFooter } from './footer.js';
+export {
+  FOOTER_LINK_GROUPS,
+  FOOTER_SOCIAL_LINKS,
+  FOOTER_PAYMENT_BADGES,
+  FOOTER_COPYRIGHT,
+  FOOTER_TAGLINE,
+  renderFooter,
+  mountFooter,
+} from './footer.js';
+export {
+  DEFAULT_ANNOUNCEMENTS,
+  ANNOUNCEMENT_STORAGE_KEY,
+  resolveAnnouncements,
+  renderAnnouncementBar,
+  mountAnnouncementBar,
+} from './announcement-bar.js';
+export {
+  renderHeader,
+  mountHeader,
+  refreshHeader,
+  updateCartBadge,
+  attachHeaderListeners,
+  buildMegaDropdown,
+  buildMobileNavShell,
+} from './header.js';
 export { mountTaxonomyIndex, getTaxonomyIndexConfig } from './taxonomy-index.js';
 export { renderProductCard, renderListingProductFigure } from './product/product-card.js';
 export {

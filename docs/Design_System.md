@@ -22,6 +22,8 @@ All color, spacing, typography, radius, shadow, motion, and z-index values are d
 
 See also: [VISUAL_LANGUAGE.md](./VISUAL_LANGUAGE.md) for typography roles, component styling, motion, and interaction principles.
 
+See also: [SHELL.md](./SHELL.md) for header, footer, announcement bar, and SSR shell synchronization (Phase 13.4).
+
 ## Color system
 
 | Token | Purpose | Default |
