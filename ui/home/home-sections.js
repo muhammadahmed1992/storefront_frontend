@@ -17,13 +17,13 @@ function trustIcon(type) {
 
 export function renderHomeSectionHeader({ title, subtitle = '', href = '', linkLabel = '', className = 'home-section-head' }) {
   const link = href
-    ? `<a href="${escHtml(href)}" class="home-section-link" data-spa>${escHtml(linkLabel || 'View all')}</a>`
+    ? `<a href="${escHtml(href)}" class="home-section-link" data-spa>${escHtml(linkLabel || 'View all')} <span aria-hidden="true">→</span></a>`
     : '';
   return `
 <header class="${escHtml(className)}">
   <div class="home-section-head-text">
-    <h2 class="home-section-title type-h2">${escHtml(title)}</h2>
-    ${subtitle ? `<p class="home-section-subtitle section-subtitle">${escHtml(subtitle)}</p>` : ''}
+    <h2 class="home-section-title">${escHtml(title)}</h2>
+    ${subtitle ? `<p class="home-section-subtitle">${escHtml(subtitle)}</p>` : ''}
   </div>
   ${link}
 </header>`;
@@ -75,29 +75,39 @@ export function renderHomeHero(content, { primaryCampaign = null } = {}) {
   const image = primaryCampaign?.imageUrl
     ? previewUrl(primaryCampaign.imageUrl)
     : hero.imageUrl;
-  const primaryHref = hero.primaryCta?.href || Routes.products();
-  const secondaryHref = hero.secondaryCta?.href || Routes.categoryIndex();
   const campaignHref = primaryCampaign
     ? Routes.campaign(primaryCampaign.slug || primaryCampaign.id)
     : null;
+
+  const eyebrow = primaryCampaign
+    ? (campaignDiscountLabel(primaryCampaign) || hero.eyebrow)
+    : hero.eyebrow;
+  const title = primaryCampaign?.title || hero.title;
+  const subtitle = primaryCampaign?.description || hero.subtitle;
+  const primaryHref = campaignHref || hero.primaryCta?.href || Routes.products();
+  const primaryLabel = primaryCampaign
+    ? 'Shop offer'
+    : (hero.primaryCta?.label || 'Shop all products');
+  const secondaryHref = hero.secondaryCta?.href || Routes.categoryIndex();
   const showTimer = Boolean(primaryCampaign?.validUntil);
+  const showCampaignLink = Boolean(campaignHref && !primaryCampaign);
 
   return `
 <section class="home-hero vl-section" id="homeHero" aria-labelledby="homeHeroTitle">
   <div class="container">
     <div class="home-hero-grid">
       <div class="home-hero-copy">
-        <p class="home-hero-eyebrow type-label">${escHtml(hero.eyebrow)}</p>
-        <h1 class="home-hero-title type-hero" id="homeHeroTitle">${escHtml(hero.title)}</h1>
-        <p class="home-hero-subtitle type-body-lg">${escHtml(hero.subtitle)}</p>
+        <p class="home-hero-eyebrow type-label">${escHtml(eyebrow)}</p>
+        <h1 class="home-hero-title type-hero" id="homeHeroTitle">${escHtml(title)}</h1>
+        <p class="home-hero-subtitle type-body-lg">${escHtml(subtitle)}</p>
         <div class="home-hero-ctas">
-          <a href="${escHtml(primaryHref)}" class="btn btn-primary btn-lg home-hero-cta-primary" data-spa>${escHtml(hero.primaryCta?.label || 'Shop all products')}</a>
+          <a href="${escHtml(primaryHref)}" class="btn btn-primary btn-lg home-hero-cta-primary" data-spa>${escHtml(primaryLabel)}</a>
           <a href="${escHtml(secondaryHref)}" class="btn btn-outline-primary home-hero-cta-secondary" data-spa>${escHtml(hero.secondaryCta?.label || 'Browse categories')}</a>
-          ${campaignHref ? `<a href="${escHtml(campaignHref)}" class="btn btn-link home-hero-cta-campaign" data-spa>${escHtml(campaignDiscountLabel(primaryCampaign) || 'View offer')}</a>` : ''}
+          ${showCampaignLink ? `<a href="${escHtml(campaignHref)}" class="btn btn-link home-hero-cta-campaign" data-spa>${escHtml(campaignDiscountLabel(primaryCampaign) || 'View offer')}</a>` : ''}
         </div>
         ${showTimer ? `
         <div class="home-hero-timer" aria-live="polite" aria-label="Offer countdown">
-          <span class="type-label">Offer ends in</span>
+          <span class="home-hero-timer-label type-label">Offer ends in</span>
           <div class="home-timer" role="timer">
             <div><span class="home-timer-num" id="timerD">00</span><small>Days</small></div>
             <div><span class="home-timer-num" id="timerH">00</span><small>Hrs</small></div>
@@ -142,7 +152,7 @@ export function renderHomeCampaignCard(campaign) {
   const img = previewUrl(campaign.imageUrl);
   const daysLeft = campaignEndsInDays(campaign.validUntil);
   const countdown = daysLeft !== null && daysLeft >= 0
-    ? `<span class="home-campaign-countdown type-caption">${daysLeft === 0 ? 'Ends today' : `${daysLeft} day${daysLeft === 1 ? '' : 's'} left`}</span>`
+    ? `<span class="home-campaign-countdown"><span class="home-campaign-countdown-pill">${daysLeft === 0 ? 'Ends today' : `${daysLeft} day${daysLeft === 1 ? '' : 's'} left`}</span></span>`
     : '';
 
   return `
@@ -173,6 +183,7 @@ export function renderHomeCategoryCard(category) {
 
   return `
 <a href="${escHtml(href)}" class="home-category-card card-interactive" data-spa>
+  <span class="home-category-kicker type-label">Explore</span>
   <div class="home-category-media">
     ${img
       ? `<img src="${escHtml(img)}" alt="" class="home-category-image" loading="lazy">`

@@ -44,6 +44,54 @@ function startHomeTimer(outlet, endDate) {
   document.addEventListener('spa:rendered', () => clearInterval(timerInterval), { once: true });
 }
 
+function initHomeScrollReveal(outlet) {
+  const sections = outlet.querySelectorAll('.home-page > section, .home-page .home-section');
+  if (!sections.length) return;
+
+  const reveal = (el) => el.classList.add('is-visible');
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    sections.forEach(reveal);
+    return;
+  }
+
+  if (!('IntersectionObserver' in window)) {
+    sections.forEach(reveal);
+    return;
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        reveal(entry.target);
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.05, rootMargin: '0px 0px -24px 0px' });
+
+  sections.forEach((section) => {
+    if (section.id === 'homeHero') {
+      reveal(section);
+      return;
+    }
+    observer.observe(section);
+  });
+
+  setTimeout(() => {
+    sections.forEach((section) => {
+      if (!section.classList.contains('is-visible')) reveal(section);
+    });
+  }, 800);
+}
+
+function safeHydrateSection(label, fn) {
+  try {
+    fn();
+  } catch (err) {
+    console.error(`[home-view] ${label} failed:`, err);
+  }
+}
+
 function wireHomeInteractions(outlet, allProducts, content) {
   outlet.addEventListener('click', (e) => {
     const btn = e.target.closest('.add-to-cart-btn');
@@ -129,16 +177,18 @@ function populateProductSection(outlet, selector, products) {
 }
 
 function hydrateHomeSections(outlet, { products, categories, campaigns, content, primaryCampaign }) {
-  const hero = outlet.querySelector('#homeHero');
-  if (hero) {
-    hero.outerHTML = renderHomeHero(content, { primaryCampaign });
-  }
+  safeHydrateSection('hero', () => {
+    const hero = outlet.querySelector('#homeHero');
+    if (hero) {
+      hero.outerHTML = renderHomeHero(content, { primaryCampaign });
+    }
+  });
 
-  populateCampaigns(outlet, campaigns, content);
-  populateProductSection(outlet, '#featuredProductsGrid', products.slice(0, 5));
-  populateCategories(outlet, categories);
-  populateProductSection(outlet, '#newArrivalsGrid', products.slice(5, 9));
-  populateProductSection(outlet, '#recommendedGrid', products.slice(0, 10));
+  safeHydrateSection('campaigns', () => populateCampaigns(outlet, campaigns, content));
+  safeHydrateSection('featured products', () => populateProductSection(outlet, '#featuredProductsGrid', products.slice(0, 5)));
+  safeHydrateSection('categories', () => populateCategories(outlet, categories));
+  safeHydrateSection('new arrivals', () => populateProductSection(outlet, '#newArrivalsGrid', products.slice(5, 9)));
+  safeHydrateSection('recommended', () => populateProductSection(outlet, '#recommendedGrid', products.slice(0, 10)));
 
   startHomeTimer(outlet, primaryCampaign?.validUntil);
 }
@@ -163,7 +213,8 @@ export async function mountHome(outlet) {
     categories = bootstrap.featuredCategories || [];
     campaigns = hasFeature(FEATURES.CAMPAIGNS) ? (bootstrap.featuredCampaigns || []) : [];
     const primaryCampaign = campaigns[0] || null;
-    startHomeTimer(outlet, primaryCampaign?.validUntil);
+    hydrateHomeSections(outlet, { products: allProducts, categories, campaigns, content, primaryCampaign });
+    initHomeScrollReveal(outlet);
     wireHomeInteractions(outlet, allProducts, content);
     return;
   }
@@ -192,5 +243,6 @@ export async function mountHome(outlet) {
 
   const primaryCampaign = campaigns[0] || null;
   hydrateHomeSections(outlet, { products: allProducts, categories, campaigns, content, primaryCampaign });
+  initHomeScrollReveal(outlet);
   wireHomeInteractions(outlet, allProducts, content);
 }
