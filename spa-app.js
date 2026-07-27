@@ -144,6 +144,17 @@ async function restoreAuthSession() {
 
   document.addEventListener('spa:rendered', () => {
     refreshHeader();
+    
+    // Hide footer on admin screens
+    const { view } = parseRoute();
+    const footer = document.getElementById('spa-footer');
+    if (footer) {
+      if (view === 'admin') {
+        footer.style.display = 'none';
+      } else {
+        footer.style.display = '';
+      }
+    }
   });
 
   initSpaRouter();

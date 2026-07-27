@@ -35,6 +35,7 @@ import { isSuperAdmin } from "../utils/auth.js";
 import { hasFeature, FEATURES } from "../utils/features.js";
 import { refreshTenantFeatures } from "../utils/tenant-features.js";
 import { ICON, NAV_ITEMS, SUPER_ADMIN_NAV_ITEMS } from "./admin/config/icons.js";
+import { getTenantName } from "../utils/tenant-name.js";
 
 // Import menu configuration utilities
 import { saveMenuConfig } from "./admin/config/menu.js";
@@ -282,8 +283,9 @@ export async function mountAdmin(outlet) {
     @media(max-width:768px){ .admin-sidebar{ display:none; } }
     .admin-sidebar-logo {
       padding:18px 16px 14px; border-bottom:1px solid rgba(255,255,255,.1);
-      font-size:17px; font-weight:700; color:#fff; letter-spacing:-.02em;
-      display:flex; align-items:center; gap:10px;
+      font-size:15px; font-weight:700; color:#fff; letter-spacing:-.02em;
+      display:flex; align-items:center; gap:10px; line-height:1.3;
+      overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
     }
     .admin-sidebar-logo .logo-dot {
       width:30px; height:30px; background:#0d6efd; border-radius:7px;
@@ -636,7 +638,7 @@ export async function mountAdmin(outlet) {
       <div class="logo-dot">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
       </div>
-      PharmaCeris Admin
+      ${getTenantName()}
     </div>
     <nav class="admin-nav" id="adminNav">
       ${navItems.map(
