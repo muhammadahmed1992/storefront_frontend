@@ -2450,3 +2450,623 @@ body:has(.home-page) .shell-footer {
   }
 }
 
+/* ═══════════════════════════════════════════════════════════════════
+   PHASE 13.8 — PREMIUM PRODUCT DETAIL PAGE
+═══════════════════════════════════════════════════════════════════ */
+
+/* ── Layout (content-based proportions) ───────────────────────────── */
+.pdp-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-8);
+  padding-block: var(--space-6);
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+@media (min-width: 1024px) {
+  .pdp-layout {
+    grid-template-columns: minmax(480px, 1fr) minmax(400px, 480px) minmax(280px, 320px);
+    gap: var(--space-12);
+    align-items: start;
+  }
+}
+
+@media (min-width: 1200px) {
+  .pdp-layout {
+    gap: var(--space-16);
+  }
+}
+
+/* ── Gallery (natural sizing) ─────────────────────────────────────── */
+.pdp-gallery-figure {
+  margin: 0;
+}
+
+.pdp-gallery-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: 100%;
+  min-height: 400px;
+  background: var(--color-neutral-50);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--color-border-light);
+  margin-bottom: var(--space-4);
+  transition: box-shadow var(--transition-base);
+}
+
+.pdp-gallery-main:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.pdp-gallery-image {
+  width: 100%;
+  height: auto;
+  max-height: 600px;
+  object-fit: contain;
+  padding: var(--space-8);
+  transition: transform 0.4s var(--ease-standard);
+}
+
+.pdp-gallery-main:hover .pdp-gallery-image {
+  transform: scale(1.025);
+}
+
+.pdp-gallery-thumbs {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.pdp-thumb-btn {
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: 1.5px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  background: var(--color-neutral-50);
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
+}
+
+.pdp-thumb-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: var(--space-2);
+}
+
+.pdp-thumb-btn:hover {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-2px);
+}
+
+.pdp-thumb-btn.is-active {
+  border-color: var(--color-primary);
+  border-width: 2px;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 15%, transparent);
+}
+
+/* ── Information Column ───────────────────────────────────────────── */
+.pdp-info {
+  position: relative;
+}
+
+.pdp-info-inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* ── Brand ────────────────────────────────────────────────────────── */
+.pdp-brand {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-secondary);
+}
+
+.pdp-brand a {
+  color: inherit;
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.pdp-brand a:hover {
+  color: var(--color-primary);
+}
+
+/* ── Title ────────────────────────────────────────────────────────── */
+.pdp-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.5rem, 2.8vw, 2rem);
+  font-weight: var(--font-semibold);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--color-brand-navy);
+}
+
+/* ── Category ─────────────────────────────────────────────────────── */
+.pdp-category {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.pdp-category a {
+  color: inherit;
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.pdp-category a:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+/* ── Rating (placeholder for future) ──────────────────────────────── */
+.pdp-rating {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* ── Price ────────────────────────────────────────────────────────── */
+.pdp-price-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.pdp-price {
+  font-size: clamp(1.75rem, 3.5vw, 2.25rem);
+  font-weight: var(--font-bold);
+  line-height: 1;
+  color: var(--color-brand-navy);
+}
+
+.pdp-savings {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--font-medium);
+  color: var(--color-success);
+}
+
+.pdp-savings-percent {
+  color: var(--color-text-secondary);
+  font-weight: var(--font-regular);
+}
+
+/* ── Campaign Badge ───────────────────────────────────────────────── */
+.pdp-campaign {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: color-mix(in srgb, var(--color-brand-gold) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-brand-gold) 18%, transparent);
+  border-radius: var(--radius-md);
+}
+
+.pdp-campaign-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.pdp-campaign-title {
+  font-size: var(--text-base);
+  font-weight: var(--font-semibold);
+  color: var(--color-brand-navy);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.pdp-campaign-title:hover {
+  color: var(--color-primary);
+}
+
+.pdp-campaign-expiry {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+/* ── Stock Status ─────────────────────────────────────────────────── */
+.pdp-stock {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.pdp-stock--available {
+  color: var(--color-success);
+}
+
+.pdp-stock--unavailable {
+  color: var(--color-text-secondary);
+}
+
+.pdp-sku {
+  color: var(--color-text-muted);
+  font-weight: var(--font-regular);
+  font-size: var(--text-xs);
+}
+
+.pdp-sku::before {
+  content: '•';
+  margin-right: var(--space-2);
+}
+
+/* ── Highlights ───────────────────────────────────────────────────── */
+.pdp-highlights {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-md);
+}
+
+.pdp-highlight-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  line-height: 1.5;
+}
+
+.pdp-highlight-icon {
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+  color: var(--color-success);
+}
+
+/* ── Description Preview ──────────────────────────────────────────── */
+.pdp-description-preview {
+  font-size: var(--text-base);
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  max-height: 8em;
+  overflow: hidden;
+}
+
+/* ── Form Fields ──────────────────────────────────────────────────── */
+.pdp-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.pdp-field-label {
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  color: var(--color-text);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.pdp-select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-base);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-neutral-0);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.pdp-select:hover {
+  border-color: var(--color-neutral-300);
+}
+
+.pdp-select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 12%, transparent);
+}
+
+/* ── Quantity Control ─────────────────────────────────────────────── */
+.pdp-qty-control {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--color-neutral-0);
+}
+
+.pdp-qty-btn {
+  width: 2.75rem;
+  height: 2.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-neutral-50);
+  border: none;
+  font-size: var(--text-xl);
+  font-weight: var(--font-medium);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.pdp-qty-btn:hover {
+  background: var(--color-neutral-100);
+  color: var(--color-primary);
+}
+
+.pdp-qty-input {
+  flex: 1;
+  height: 2.75rem;
+  border: none;
+  border-left: 1px solid var(--color-border);
+  border-right: 1px solid var(--color-border);
+  text-align: center;
+  font-size: var(--text-base);
+  font-weight: var(--font-semibold);
+  background: var(--color-neutral-0);
+}
+
+.pdp-qty-input:focus {
+  outline: none;
+  background: var(--color-neutral-50);
+}
+
+/* Remove spinner arrows */
+.pdp-qty-input::-webkit-inner-spin-button,
+.pdp-qty-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.pdp-qty-input[type=number] {
+  -moz-appearance: textfield;
+}
+
+/* ── Actions ──────────────────────────────────────────────────────── */
+.pdp-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.pdp-btn-primary {
+  width: 100%;
+  min-height: 3rem;
+  padding-inline: var(--space-6);
+  font-size: var(--text-base);
+  font-weight: var(--font-semibold);
+  border-radius: var(--radius-md);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.pdp-btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--color-primary) 32%, transparent);
+}
+
+.pdp-btn-secondary {
+  width: 100%;
+  min-height: 3rem;
+  padding-inline: var(--space-6);
+  font-size: var(--text-base);
+  font-weight: var(--font-semibold);
+  border-radius: var(--radius-md);
+}
+
+/* ── Purchase Card (sticky sidebar) ───────────────────────────────── */
+.pdp-purchase {
+  position: relative;
+}
+
+@media (min-width: 1024px) {
+  .pdp-purchase {
+    position: sticky;
+    top: calc(var(--header-height) + var(--space-6));
+    align-self: start;
+  }
+}
+
+.pdp-purchase-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  background: var(--color-neutral-0);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+/* ── Below-fold Sections ──────────────────────────────────────────── */
+.pdp-section {
+  padding-block: clamp(2rem, 4vw, 3rem);
+  position: relative;
+}
+
+.pdp-section::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(3rem, 10vw);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--color-border), transparent);
+  opacity: 0.6;
+}
+
+.pdp-section:first-of-type::before {
+  display: block;
+}
+
+.pdp-content-width {
+  max-width: 70ch;
+  margin: 0 auto;
+}
+
+.pdp-section-title {
+  font-family: var(--font-heading);
+  font-size: clamp(1.25rem, 2.5vw, 1.625rem);
+  font-weight: var(--font-semibold);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin: 0 0 var(--space-5);
+  color: var(--color-brand-navy);
+}
+
+/* ── Description Section ──────────────────────────────────────────── */
+.pdp-description-section {
+  background: var(--color-neutral-0);
+}
+
+.pdp-description-content {
+  font-size: var(--text-base);
+  line-height: 1.65;
+  color: var(--color-text-secondary);
+}
+
+/* ── Specifications Section ───────────────────────────────────────── */
+.pdp-specifications-section {
+  background: var(--color-brand-off-white);
+  padding-block: clamp(1.75rem, 3.5vw, 2.5rem);
+}
+
+.pdp-spec-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+}
+
+.pdp-spec-grid dt {
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: var(--color-text);
+}
+
+.pdp-spec-grid dd {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.pdp-spec-grid dd a {
+  color: inherit;
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.pdp-spec-grid dd a:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+/* ── Related Products Section ─────────────────────────────────────── */
+.pdp-related-section {
+  background: var(--color-neutral-0);
+}
+
+/* ── Mobile Responsive ────────────────────────────────────────────── */
+@media (max-width: 1023px) {
+  .pdp-layout {
+    gap: var(--space-6);
+    grid-template-columns: 1fr;
+  }
+
+  .pdp-gallery-main {
+    aspect-ratio: 4 / 3;
+  }
+
+  .pdp-title {
+    font-size: clamp(1.25rem, 4vw, 1.5rem);
+  }
+
+  .pdp-price {
+    font-size: clamp(1.375rem, 5vw, 1.625rem);
+  }
+
+  .pdp-purchase {
+    order: 3;
+  }
+
+  .pdp-spec-grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+
+  .pdp-spec-grid dd {
+    margin-bottom: var(--space-3);
+  }
+
+  .pdp-spec-grid dd:last-child {
+    margin-bottom: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .pdp-layout {
+    gap: var(--space-5);
+    padding-block: var(--space-4);
+  }
+
+  .pdp-gallery-thumbs {
+    gap: var(--space-2);
+  }
+
+  .pdp-thumb-btn {
+    width: 56px;
+    height: 56px;
+  }
+
+  .pdp-purchase-card {
+    padding: var(--space-4);
+  }
+
+  .pdp-actions {
+    position: sticky;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: var(--space-3);
+    background: var(--color-neutral-0);
+    border-top: 1px solid var(--color-border-light);
+    box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.05);
+    z-index: var(--z-sticky);
+    margin: 0 calc(-1 * var(--gutter));
+  }
+}
+
+/* ── Reduced Motion ───────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .pdp-gallery-main:hover .pdp-gallery-image,
+  .pdp-btn-primary:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* ── Container width override for PDP ─────────────────────────────── */
+.pdp-layout .container {
+  max-width: 1440px;
+}
+

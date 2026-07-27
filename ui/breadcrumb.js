@@ -26,7 +26,7 @@ export function buildCampaignDetailBreadcrumbs(title, { titleId = '' } = {}) {
 export function renderBreadcrumbBar(items, { pyClass = 'py-3', listId = '' } = {}) {
   const listAttr = listId ? ` id="${listId}"` : '';
   return `
-<section class="bg-neutral-100 ${pyClass}">
+<section class="bg-neutral-100" style="padding: var(--space-6) 0;">
   <div class="container">
     <ul class="d-flex links-color-secondary text-secondary gap-1 flex-wrap mb-0"${listAttr}>
       ${renderBreadcrumbsHtml(items)}
