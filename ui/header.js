@@ -120,40 +120,65 @@ export function buildMegaDropdown() {
             </div>`;
               }
 
-              // Layout B: Single group OR auto-categories — Expanded single column
+              // Layout B: Curated navigation — Real categories + contextual routes
               if (layoutType === 'B') {
-                const contentSource = hasAdminGroups ? 'admin' : 'auto';
-                const links = contentSource === 'admin' 
-                  ? adminGroups[0].links
-                  : autoCategories.map(c => ({
+                const brandSlug = cat.brand_slug || String(cat.brand_id);
+                
+                // Build curated navigation sections
+                const sections = [];
+                
+                // Section 1: Real categories (if any exist)
+                if (hasAdminGroups) {
+                  sections.push({
+                    title: adminGroups[0].title || 'Categories',
+                    links: adminGroups[0].links,
+                  });
+                } else if (hasAutoCategories) {
+                  sections.push({
+                    title: 'Shop by Category',
+                    links: autoCategories.map(c => ({
                       label: c.name,
-                      href: `/categories/${c.slug}`,
+                      href: `/categories/${c.slug}?brand=${brandSlug}`,
                       thumbnailUrl: c.imageUrl,
                       itemCount: null,
-                    }));
-                const sectionTitle = contentSource === 'admin' 
-                  ? (adminGroups[0].title || 'Categories')
-                  : `Explore ${cat.label}`;
+                    })),
+                  });
+                }
+                
+                // Section 2: Curated storefront routes (brand-filtered)
+                sections.push({
+                  title: 'Discover',
+                  links: [
+                    { label: 'All Products', href: `/brands/${brandSlug}` },
+                    { label: 'Best Sellers', href: `/products?brand=${brandSlug}&sort=popular` },
+                    { label: 'New Arrivals', href: `/products?brand=${brandSlug}&sort=newest` },
+                    { label: 'Special Offers', href: `/products?brand=${brandSlug}&on_sale=true` },
+                  ],
+                });
 
                 return `
-            <div class="mega-content-expanded">
-              <header class="mega-content-head">
+            <div class="mega-content-curated">
+              <header class="mega-curated-head">
                 ${brandThumb ? `
-                <div class="mega-brand-logo mega-brand-logo--sm">
+                <div class="mega-brand-logo mega-brand-logo--compact">
                   <img src="${esc(brandThumb)}" alt="${esc(cat.label)}" loading="lazy" />
                 </div>` : ''}
-                <div>
-                  <h3 class="mega-brand-name">${esc(cat.label)}</h3>
-                  ${cat.tagline ? `<p class="mega-brand-tagline">${esc(cat.tagline)}</p>` : ''}
-                </div>
+                <h3 class="mega-brand-name mega-brand-name--compact">${esc(cat.label)}</h3>
               </header>
-              <div class="mega-link-group">
-                <h4 class="mega-group-title type-label">${esc(sectionTitle)}</h4>
-                ${renderMegaLinkList(links, linkHelpers)}
+              <div class="mega-curated-nav">
+                ${sections.map(section => `
+                <div class="mega-nav-section">
+                  <h4 class="mega-nav-section-title">${esc(section.title)}</h4>
+                  <ul class="mega-nav-list">
+                    ${section.links.map(link => `
+                    <li>
+                      <a href="${esc(link.href)}" class="mega-nav-link" data-spa>
+                        ${esc(link.label)}
+                      </a>
+                    </li>`).join('')}
+                  </ul>
+                </div>`).join('')}
               </div>
-              <a href="${esc(shopHref)}" class="mega-view-all" data-spa>
-                ${esc(shopLabel)} <span aria-hidden="true">→</span>
-              </a>
             </div>`;
               }
 
