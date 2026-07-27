@@ -32,6 +32,7 @@ import {
  * @property {string} [search]
  * @property {string} [minPrice]
  * @property {string} [maxPrice]
+ * @property {string} [onSale]
  */
 
 /**
@@ -51,6 +52,7 @@ const EMPTY_FILTERS = Object.freeze({
   search: '',
   minPrice: '',
   maxPrice: '',
+  onSale: '',
 });
 
 /** Default listing context (products hub). */
@@ -161,6 +163,9 @@ export function parseListingContext(params, pathParams = {}) {
   filters.search = params.get(QUERY_PARAMS.SEARCH) || '';
   filters.minPrice = params.get(QUERY_PARAMS.MIN_PRICE) || '';
   filters.maxPrice = params.get(QUERY_PARAMS.MAX_PRICE) || '';
+  if (params.get(QUERY_PARAMS.ON_SALE) === 'true') {
+    filters.onSale = 'true';
+  }
 
   const sortComposite = parseSortFromParams(params, 'productListing');
   const { sortBy, sortDir } = compositeToCanonical(sortComposite, 'productListing');
@@ -215,14 +220,16 @@ function normalizeUpdates(updates = {}) {
     out.filters = { ...(out.filters || {}), search: updates.search };
     delete out.search;
   }
-  if ('minPrice' in updates || 'maxPrice' in updates) {
+  if ('minPrice' in updates || 'maxPrice' in updates || 'onSale' in updates) {
     out.filters = {
       ...(out.filters || {}),
       ...(updates.minPrice !== undefined ? { minPrice: updates.minPrice } : {}),
       ...(updates.maxPrice !== undefined ? { maxPrice: updates.maxPrice } : {}),
+      ...(updates.onSale !== undefined ? { onSale: updates.onSale ? 'true' : '' } : {}),
     };
     delete out.minPrice;
     delete out.maxPrice;
+    delete out.onSale;
   }
   if ('sort' in updates && !('sortBy' in updates)) {
     const { sortBy, sortDir } = compositeToCanonical(updates.sort, 'productListing');
@@ -354,7 +361,7 @@ export function shouldResetListingPage(updates) {
 
   const resetKeys = [
     'category', 'brand', 'categorySlug', 'brandSlug', 'sort', 'sortBy', 'sortDir',
-    'pageSize', 'primary', 'primarySlug', 'filters', 'search', 'minPrice', 'maxPrice',
+    'pageSize', 'primary', 'primarySlug', 'filters', 'search', 'minPrice', 'maxPrice', 'onSale',
   ];
   return resetKeys.some((k) => k in normalized);
 }
@@ -396,6 +403,7 @@ export function listingContextToQueryParams(ctx) {
   }
   if (filters.minPrice) params[QUERY_PARAMS.MIN_PRICE] = filters.minPrice;
   if (filters.maxPrice) params[QUERY_PARAMS.MAX_PRICE] = filters.maxPrice;
+  if (filters.onSale === 'true') params[QUERY_PARAMS.ON_SALE] = 'true';
 
   return params;
 }
@@ -445,6 +453,7 @@ export function listingContextToViewState(ctx) {
     search: ctx.filters.search || '',
     minPrice: ctx.filters.minPrice || '',
     maxPrice: ctx.filters.maxPrice || '',
+    onSale: ctx.filters.onSale || '',
     sortBy: ctx.sortBy,
     sortDir: ctx.sortDir,
     sort: getSortComposite(ctx),

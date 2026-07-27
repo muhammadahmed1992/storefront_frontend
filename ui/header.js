@@ -1,10 +1,11 @@
 import { cartStore } from '../components/api.js';
 import { Routes, goToSearch } from '../utils/routing/navigation.js';
-import { MEGA_CATEGORIES } from '../components/nav-catalog.js';
+import { MEGA_CATEGORIES, resolveNavBrandSlug } from '../components/nav-catalog.js';
 import {
   resolveMegaEditorial,
   splitMegaGroups,
   renderMegaLinkList,
+  buildMegaDiscoverLinks,
 } from './mega-menu-config.js';
 import AuthService from '../services/auth.service.js';
 import { getTenantCurrency } from '../utils/tenant-currency.js';
@@ -122,7 +123,7 @@ export function buildMegaDropdown() {
 
               // Layout B: Curated navigation — Real categories + contextual routes
               if (layoutType === 'B') {
-                const brandSlug = cat.brand_slug || String(cat.brand_id);
+                const brandSlug = resolveNavBrandSlug(cat);
                 
                 // Build curated navigation sections
                 const sections = [];
@@ -138,7 +139,9 @@ export function buildMegaDropdown() {
                     title: 'Shop by Category',
                     links: autoCategories.map(c => ({
                       label: c.name,
-                      href: `/categories/${c.slug}?brand=${brandSlug}`,
+                      href: brandSlug
+                        ? `/categories/${c.slug}?brand=${brandSlug}`
+                        : `/categories/${c.slug}`,
                       thumbnailUrl: c.imageUrl,
                       itemCount: null,
                     })),
@@ -148,12 +151,7 @@ export function buildMegaDropdown() {
                 // Section 2: Curated storefront routes (brand-filtered)
                 sections.push({
                   title: 'Discover',
-                  links: [
-                    { label: 'All Products', href: `/brands/${brandSlug}` },
-                    { label: 'Best Sellers', href: `/products?brand=${brandSlug}&sort=popular` },
-                    { label: 'New Arrivals', href: `/products?brand=${brandSlug}&sort=newest` },
-                    { label: 'Special Offers', href: `/products?brand=${brandSlug}&on_sale=true` },
-                  ],
+                  links: buildMegaDiscoverLinks(cat),
                 });
 
                 return `

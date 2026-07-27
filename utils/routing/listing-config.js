@@ -18,6 +18,7 @@ export const PAGE_RESET_FIELDS = Object.freeze([
   'sort',
   'minPrice',
   'maxPrice',
+  'onSale',
   'pageSize',
 ]);
 
@@ -30,6 +31,7 @@ export const LISTING_QUERY_ORDER = Object.freeze([
   'category',
   'minPrice',
   'maxPrice',
+  'onSale',
   'pageSize',
   'page',
   'sku',

@@ -84,6 +84,7 @@ async function mountFilteredListingOnSsrShell(outlet, ctx, renderGen, options = 
   const search = ctx.filters.search || '';
   const minPrice = ctx.filters.minPrice || '';
   const maxPrice = ctx.filters.maxPrice || '';
+  const onSale = ctx.filters.onSale || '';
   const { page, pageSize } = ctx;
   const sort = getSortComposite(ctx);
   const bootstrap = options.bootstrap || null;
@@ -174,6 +175,7 @@ async function mountFilteredListingOnSsrShell(outlet, ctx, renderGen, options = 
       brandId: brandId || undefined,
       minPrice: minPrice || undefined,
       maxPrice: maxPrice || undefined,
+      onSale: onSale || undefined,
     });
 
     const query = {
@@ -288,6 +290,7 @@ export async function mountProducts(outlet, params) {
   const search = ctx.filters.search || '';
   const minPrice = ctx.filters.minPrice || '';
   const maxPrice = ctx.filters.maxPrice || '';
+  const onSale = ctx.filters.onSale || '';
   const { page, pageSize } = ctx;
   const sort = getSortComposite(ctx);
 
@@ -576,6 +579,7 @@ ${renderBreadcrumbBar(breadcrumbs)}
       brandId: brandId || undefined,
       minPrice: minPrice || undefined,
       maxPrice: maxPrice || undefined,
+      onSale: onSale || undefined,
     });
 
     const query = {
@@ -633,17 +637,17 @@ ${renderBreadcrumbBar(breadcrumbs)}
         bindPaginationControls(outlet, (nextLimit) => {
           goToProductListing(ctx, { pageSize: nextLimit });
         });
-      } else {
-        paginationEl.innerHTML = '';
-      }
+    } else {
+      paginationEl.innerHTML = '';
     }
+  }
   } catch (err) {
     console.error('[products-view] Error rendering products:', err);
     grid.innerHTML = `<div class="col-12 py-10 text-center"><p class="text-secondary mb-3">Could not display products. Please try again.</p><button class="btn btn-primary" id="retryRenderBtn">Retry</button></div>`;
     countEl.textContent = '';
     outlet.querySelector('#retryRenderBtn')?.addEventListener('click', () => goToProductListing(ctx));
-    return;
-  }
+      return;
+    }
 
   wireProductListingListeners(outlet, ctx, products);
 }

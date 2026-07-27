@@ -6,6 +6,7 @@ import { LISTING_DEFAULTS } from './query-params.js';
 /** UI-facing composite sort keys used by listing controls. */
 export const UI_SORT_KEYS = Object.freeze({
   NEWEST: 'newest',
+  POPULAR: 'popular',
   PRICE_ASC: 'price_asc',
   PRICE_DESC: 'price_desc',
   NAME_ASC: 'name_asc',
@@ -14,6 +15,7 @@ export const UI_SORT_KEYS = Object.freeze({
 
 const PRODUCT_SORT_MAP = Object.freeze({
   [UI_SORT_KEYS.NEWEST]: { sortBy: 'created_at', sortDir: 'desc' },
+  [UI_SORT_KEYS.POPULAR]: { sortBy: 'sales_count', sortDir: 'desc' },
   [UI_SORT_KEYS.PRICE_ASC]: { sortBy: 'selling_price', sortDir: 'asc' },
   [UI_SORT_KEYS.PRICE_DESC]: { sortBy: 'selling_price', sortDir: 'desc' },
   [UI_SORT_KEYS.NAME_ASC]: { sortBy: 'name', sortDir: 'asc' },
@@ -43,6 +45,8 @@ export function canonicalToComposite(sortBy, sortDir, schema = 'productListing')
   if (match) return match[0];
 
   if (sortBy === 'created_at' && sortDir === 'desc') return UI_SORT_KEYS.NEWEST;
+  if (sortBy === 'newest' && sortDir === 'desc') return UI_SORT_KEYS.NEWEST;
+  if (sortBy === 'sales_count' && sortDir === 'desc') return UI_SORT_KEYS.POPULAR;
   if (sortBy === 'name' && sortDir === 'asc') return UI_SORT_KEYS.NAME_ASC;
   if (sortBy === 'name' && sortDir === 'desc') return UI_SORT_KEYS.NAME_DESC;
   if (sortBy === 'selling_price' && sortDir === 'asc') return UI_SORT_KEYS.PRICE_ASC;
@@ -61,6 +65,10 @@ export function parseSortFromParams(params, schema = 'productListing') {
   const sortBy = params.get('sortBy');
   const sortDir = params.get('sortDir');
   if (sortBy) {
+    if (sortBy === 'newest') return UI_SORT_KEYS.NEWEST;
+    if (sortBy === 'sales_count') {
+      return canonicalToComposite('sales_count', sortDir || 'desc', schema);
+    }
     return canonicalToComposite(sortBy, sortDir || defaults.sortDir, schema);
   }
 

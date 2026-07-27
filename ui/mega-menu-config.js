@@ -3,6 +3,7 @@
  * No backend changes — reads optional bootstrap.homeContent.megaMenu / branding.
  */
 import { Routes } from '../utils/routing/navigation.js';
+import { resolveNavBrandSlug } from '../components/nav-catalog.js';
 import { peekStorefrontBootstrap } from '../utils/storefront-bootstrap.js';
 
 const DEFAULT_EDITORIAL = {
@@ -28,6 +29,26 @@ function readBootstrapEditorial() {
     || bootstrap?.branding?.megaMenuEditorial
     || bootstrap?.branding?.megaMenu
     || null;
+}
+
+/** Brand-scoped curated links for mega menu Discover section. */
+export function buildMegaDiscoverLinks(navItem) {
+  const brandSlug = resolveNavBrandSlug(navItem);
+  if (!brandSlug) return [];
+  return [
+    {
+      label: 'Best Sellers',
+      href: Routes.brandListing(brandSlug, { sortBy: 'sales_count', sortDir: 'desc' }),
+    },
+    {
+      label: 'New Arrivals',
+      href: Routes.brandListing(brandSlug, { sortBy: 'newest', sortDir: 'desc' }),
+    },
+    {
+      label: 'Special Offers',
+      href: Routes.brandListing(brandSlug, { onSale: true }),
+    },
+  ];
 }
 
 /** Resolve editorial panel for a category rail item. */
