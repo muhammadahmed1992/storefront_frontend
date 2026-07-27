@@ -306,7 +306,7 @@ class CartDrawer extends HTMLElement {
           color: var(--color-text-secondary);
         }
         .summary-row--total {
-          font-size: var(--text-xl);
+          font-size: var(--text-lg);
           font-weight: var(--font-bold);
           color: var(--color-brand-navy);
           padding-top: var(--space-3);
@@ -322,13 +322,13 @@ class CartDrawer extends HTMLElement {
           align-items: center;
           justify-content: center;
           gap: var(--space-2);
-          padding: var(--space-4) var(--space-5);
+          padding: var(--space-3) var(--space-4);
           background: var(--color-primary);
           color: var(--color-neutral-0);
           border: none;
           border-radius: var(--radius-md);
           font-family: inherit;
-          font-size: var(--text-base);
+          font-size: var(--text-sm);
           font-weight: var(--font-semibold);
           cursor: pointer;
           text-decoration: none;
