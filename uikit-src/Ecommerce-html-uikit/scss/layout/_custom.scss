@@ -1,0 +1,80 @@
+
+//
+// Here you can write own css for specific layout structure
+// If you have page spacific styles (or styles for only some component), put them into same page only.
+// Do NOT add every small styles as global style. 
+// You can add extra css into <body> or <head> if those styles used only in few places.
+
+
+// Times component
+.timer > * {
+    display: inline-block;
+    text-align: center;
+    margin-right: 2px;
+}
+.timer .num {
+    padding: 7px 3px;
+    display: block;
+    background-color: #444565;
+    min-width: 44px;
+    color: #fff;
+    font-size: 22px;
+    border-radius: 6px;
+    line-height: 1.2;
+}
+
+
+// Change all colors of links from parent class
+.links-secondary a { color: var(--text-color-secondary) !important };
+.links-base a { color: var(--text-color-base) !important };
+.links-primary a { color: var(--primary-600) !important };
+.links-dark a { color: #000 !important };
+.links-initial a { color: initial !important };
+.links-inherit a { color: inherit !important };
+
+
+.img-bg{
+  position: absolute;
+  top: 0; bottom: 0;
+  height: 100%; width: 100%;
+  object-fit: cover;
+  z-index:0;
+}
+
+
+.mix-blend-mode-multiply{ mix-blend-mode: multiply;}
+
+.banner{ 
+    position: relative; overflow: hidden;  background: var(--primary-200);
+    .caption{
+        padding: 24px;
+        position:relative; z-index: 10;
+    }
+}
+
+
+.cover-link::after {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1;
+    content: "";
+}
+
+
+// Product detail gallery
+.gallery-wrap .item-thumb {
+    &:hover{
+        border-color: var(--neutral-400);
+    }
+    width: 80px;
+    height: 80px;
+    border: 1px solid var(--border-color-default);
+    border-radius: var(--border-radius-base);
+    margin:2px;
+    display: inline-block;
+    overflow: hidden;
+    flex-shrink: 0;
+}

@@ -1,0 +1,150 @@
+$layout-utils: (
+  'd-initial' : (display:initial),
+  'd-block': (display: block),
+  'd-inline-block' : (display:inline-block),
+  'd-inline' : (display:inline),
+  'd-table'	: (display:table),
+  'd-table-row'	: (display:table-row),
+  'd-table-cell'	: (display:table-cell),
+  'd-inline-table' : (display:inline-table),
+  'd-table-caption' : (display:table-caption),
+  'd-grid' : (display:grid),
+  'd-inline-grid' : (display:inline-grid),
+  'd-flex': (display:flex),
+  'd-inline-flex' : (display:inline-flex),
+  'd-none' : (display:none),
+  'hidden' : (display:none),
+  'flex-basis-auto' : (flex-basis:auto),
+  'flex-basis-0' : (flex-basis:0),
+  'flex-basis-full' : (flex-basis:100%),
+  'flex-1' : (flex:1 1 0%),
+  'flex-auto' : (flex:1 1 auto),
+  'flex-none' : (flex:none),
+  'flex-shrink-0' : (flex-shrink:0),
+  'flex-shrink' : (flex-shrink:1),
+  'flex-shrink-initial' : (flex-shrink:initial),
+  'flex-grow-0' : (flex-grow:0),
+  'flex-grow' : (flex-grow:1),
+  'flex-grow-initial' : (flex-grow:initial),
+  'flex-row' : (flex-direction:row),
+  'flex-row-reverse' : (flex-direction:row-reverse),
+  'flex-col' : (flex-direction:column),
+  'flex-col-reverse' : (flex-direction:column-reverse),
+  'flex-wrap' : (flex-wrap:wrap),
+  'flex-wrap-reverse' : (flex-wrap:wrap-reverse),
+  'flex-nowrap' : (flex-wrap:nowrap),
+  'align-content-normal' : (align-content:normal),
+  'align-content-center' : (align-content:center),
+  'align-content-start' : (align-content:flex-start),
+  'align-content-end' : (align-content:flex-end),
+  'align-content-between' : (align-content:space-between),
+  'align-content-around' : (align-content:space-around),
+  'align-content-evenly' : (align-content:space-evenly),
+  'align-content-stretch' : (align-content: stretch),
+  'align-self-auto' : (align-self: auto),
+  'align-self-start' : (align-self: flex-start),
+  'align-self-end' : (align-self: flex-end),
+  'align-self-center' : (align-self: center),
+  'align-self-stretch' : (align-self: stretch),
+  'align-self-baseline' : (align-self: baseline),
+  'align-items-start' : (align-items:flex-start),
+  'align-items-end' : (align-items:flex-end),
+  'align-items-center' : (align-items:center),
+  'align-items-baseline' : (align-items:baseline),
+  'align-items-stretch' : (align-items:stretch),
+  'justify-content-normal' : (justify-content:normal),
+  'justify-content-start' : (justify-content:flex-start),
+  'justify-content-end' : (justify-content:flex-end),
+  'justify-content-center' : (justify-content:center),
+  'justify-content-between' : (justify-content:space-between),
+  'justify-content-around' : (justify-content:space-around),
+  'justify-content-evenly' : (justify-content:space-evenly),
+  'justify-content-stretch' : (justify-content:stretch),
+  'justify-items-start' : (justify-items:start),
+  'justify-items-end' : (justify-items:end),
+  'justify-items-center' : (justify-items:center),
+  'justify-items-stretch' : (justify-items:stretch),
+  'place-items-start' : (place-items: start),
+  'place-items-end' : (place-items: end),
+  'place-items-center' : (place-items: center),
+  'place-items-baseline' : (place-items: baseline),
+  'place-items-stretch' : (place-items: stretch),
+  'place-content-center' : (place-content: center),
+  'place-content-start' : (place-content: start),
+  'place-content-end' : (place-content: end),
+  'place-content-between' : (place-content: space-between),
+  'place-content-around' : (place-content: space-around),
+  'place-content-evenly' : (place-content: space-evenly),
+  'place-content-baseline' : (place-content: baseline),
+  'place-content-stretch' : (place-content: stretch),
+);
+
+// Helper class 
+// for shorter versions of justify-content-center + align-items-center
+.flex-center{ justify-content:center; align-items:center }
+
+
+// Generate the base utility classes; 
+@each $name, $properties in $layout-utils {
+  .#{$name} {
+    @each $property, $value in $properties {
+      #{$property}: #{$value};
+    }
+  }
+}
+
+// Generate responsive utility classes
+// breakpoints can be changed from base-settings.scss
+@each $breakpoint, $screen_size in $breakpoints {
+  
+  @media ($screen_size){
+    // breakpoinst styles
+    @each $name, $properties in $layout-utils {
+      .#{$breakpoint}\:#{$name} {
+        @each $property, $value in $properties {
+          #{$property}: #{$value}; 
+        } 
+      } 
+    } 
+    // end breakpoint
+  }
+}
+
+
+/// Hover based display manipulation
+.hover\:d-block:hover{ display:block}
+.hover\:d-inline:hover{ display:inline }
+.hover\:d-inline-block:hover{ display:inline-block }
+.hover\:d-flex:hover{ display:flex }
+.hover\:d-inline-flex:hover{ display:inline-flex }
+.hover\:d-grid:hover{ display:grid }
+.hover\:d-inline-grid:hover{ display:inline-grid }
+.hover\:d-none:hover{ display:none }
+.hover\:hidden:hover{ display:none }
+
+/// Hover based, but if parent is hvered
+.group:hover .group-hover\:d-block{ display:block}
+.group:hover .group-hover\:d-inline{ display:inline }
+.group:hover .group-hover\:d-inline-block{ display:inline-block }
+.group:hover .group-hover\:d-flex{ display:flex }
+.group:hover .group-hover\:d-inline-flex{ display:inline-flex }
+.group:hover .group-hover\:d-grid{ display:grid }
+.group:hover .group-hover\:d-inline-grid{ display:inline-grid }
+.group:hover .group-hover\:d-none{ display:none }
+.group:hover .group-hover\:hidden{ display:none }
+
+/// Show/hide based on theme color
+[data-theme=dark], .darkmode{
+  .dark\:d-block{ display:block}
+  .dark\:d-inline{ display:inline }
+  .dark\:d-inline-block{ display:inline-block }
+  .dark\:d-flex{ display:flex }
+  .dark\:d-inline-flex{ display:inline-flex }
+  .dark\:d-grid{ display:grid }
+  .dark\:d-inline-grid{ display:inline-grid }
+  .dark\:d-none{ display:none }
+  .dark\:hidden{ display:none }
+}
+
+
+

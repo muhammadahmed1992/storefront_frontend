@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="api-base-url" content="http://localhost:5113" />
+  <title>Pharmaceris — API Test Runner</title>
+
+  <!-- Axios importmap (same as main index.html) -->
+  <script type="importmap">
+  {
+    "imports": {
+      "axios": "https://cdn.jsdelivr.net/npm/axios@1.7.7/dist/esm/axios.min.js"
+    }
+  }
+  </script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 2rem;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid #1e293b;
+    }
+
+    header h1 { font-size: 1.5rem; font-weight: 700; }
+    header h1 span { color: #38bdf8; }
+
+    #summary {
+      font-size: 1rem;
+      font-weight: 600;
+      padding: .4rem 1rem;
+      border-radius: 999px;
+      background: #1e293b;
+      color: #94a3b8;
+      min-width: 140px;
+      text-align: center;
+    }
+    #summary.all-pass  { background: #064e3b; color: #34d399; }
+    #summary.some-fail { background: #7f1d1d; color: #fca5a5; }
+
+    #run-btn {
+      padding: .55rem 1.5rem;
+      background: #0ea5e9;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: .95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    #run-btn:hover:not(:disabled) { background: #0284c7; }
+    #run-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    .toolbar { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+
+    .base-url-row {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      font-size: .85rem;
+      color: #64748b;
+    }
+    .base-url-row input {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      padding: .3rem .6rem;
+      border-radius: 6px;
+      font-size: .85rem;
+      width: 260px;
+    }
+    .base-url-row input:focus { outline: 2px solid #38bdf8; }
+
+    section { margin-bottom: 2rem; }
+    section h2 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: .75rem;
+    }
+
+    ul { list-style: none; display: flex; flex-direction: column; gap: .4rem; }
+
+    li {
+      padding: .55rem .9rem;
+      border-radius: 6px;
+      font-size: .88rem;
+      background: #1e293b;
+      border-left: 4px solid #334155;
+    }
+    li.pass { border-left-color: #22c55e; }
+    li.fail { border-left-color: #ef4444; background: #1c1a1a; }
+
+    .detail { color: #fca5a5; font-size: .82rem; }
+
+    #empty-state {
+      text-align: center;
+      padding: 4rem 2rem;
+      color: #475569;
+    }
+    #empty-state p { margin-top: .5rem; font-size: .9rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Pharmaceris <span>API Tester</span></h1>
+  <div class="toolbar">
+    <div class="base-url-row">
+      <label for="base-url-input">Backend URL</label>
+      <input id="base-url-input" type="text" value="http://localhost:5113" />
+    </div>
+    <div id="summary">— / — passed</div>
+    <button id="run-btn">Run All Tests</button>
+  </div>
+</header>
+
+<div id="results">
+  <div id="empty-state">
+    <strong>Ready to run</strong>
+    <p>Click "Run All Tests" — your backend must be running at the URL above.</p>
+  </div>
+</div>
+
+<script src="../config/app-config.js"></script>
+<script type="module">
+  import { runAll } from './api-tester.js';
+  const cfgUrl = window.__APP_CONFIG__?.apiBaseUrl;
+  if (cfgUrl) {
+    document.getElementById('base-url-input').value = cfgUrl;
+    document.querySelector('meta[name="api-base-url"]').content = cfgUrl;
+  }
+
+  // Allow overriding the API base URL from the input field before running
+  document.getElementById('run-btn').addEventListener('click', () => {
+    const override = document.getElementById('base-url-input').value.trim();
+    if (override) {
+      document.querySelector('meta[name="api-base-url"]').content = override;
+    }
+    document.getElementById('empty-state')?.remove();
+    runAll();
+  });
+</script>
+</body>
+</html>

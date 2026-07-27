@@ -1,0 +1,66 @@
+@charset "UTF-8";
+/*!
+ * Final CSS ( https://finalcss.com )
+ * Copyright 2025 The Finalcss by Author Vosidiy M. 
+ * Licensed under MIT
+ */
+
+@import "breakpoint-config";
+
+// Base
+@import "theme";
+@import "variables-root";
+@import "reset";
+@import "grid-system";
+
+// Components
+@import "components/avatar"; 
+@import "components/alert";
+@import "components/button";
+@import "components/card";
+@import "components/dialog";
+@import "components/table";
+@import "components/form-label";
+@import "components/form-input";
+@import "components/form-select";
+@import "components/form-check-radio";
+@import "components/badge";
+@import "components/nav";
+@import "components/tabs"; 
+@import "components/dropdown";
+@import "components/tag-chip"; 
+@import "components/progress"; 
+
+// Utility classes
+@import "utilities/display-layout";
+@import "utilities/text-article";
+@import "utilities/visibility";
+@import "utilities/order";
+@import "utilities/gap";
+@import "utilities/float";
+@import "utilities/text-style";
+@import "utilities/text-size";
+@import "utilities/text-color";
+@import "utilities/border-style"; 
+@import "utilities/border-radius";
+@import "utilities/background"; 
+@import "utilities/gradient";
+@import "utilities/positions";
+@import "utilities/vertical-align";
+@import "utilities/object-fit";
+@import "utilities/overflow";
+@import "utilities/opacity";
+@import "utilities/shadow";
+@import "utilities/z-index";
+@import "utilities/cursor";
+@import "utilities/scale";
+@import "utilities/list";
+@import "utilities/ratio";
+@import "utilities/whitespace";
+@import "utilities/columns";
+@import "utilities/size"; 
+@import "utilities/margin"; 
+@import "utilities/padding"; 
+
+// Layouts and Temnplates (optional)
+@import "layout/custom";

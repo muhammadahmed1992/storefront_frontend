@@ -1,0 +1,797 @@
+<!DOCTYPE HTML>
+<html lang="en">
+
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+	<meta name="description" content="Type some info">
+	<meta name="author" content="Type name">
+
+	<title>Website layout sample </title>
+
+	<!-- FinalCSS -->
+	<link href="css/final.css" rel="stylesheet" type="text/css" />
+
+</head>
+<body>
+<header class="border-bottom bg-base">
+	<!-- header-main-part -->
+	<section>
+		<div class="container max-sm:px-2">
+			<div class="d-flex max-sm:flex-wrap py-3  gap-2 align-items-center justify-content-between">
+				<div class="d-flex align-items-center mr-6">
+					<button class="btn btn-default btn-icon mr-2 sm:d-none">
+						<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" color="currentColor" fill="none">
+								<path d="M4 5L20 5" stroke="currentColor" stroke-width="2"/>
+								<path d="M4 12L20 12" stroke="currentColor" stroke-width="2"/>
+								<path d="M4 19L20 19" stroke="currentColor" stroke-width="2"/>
+						</svg>
+					</button>
+		
+					<a href="https://ecommerce-ui.com" class="d-block flex-shrink-0 hover:opacity-80 d-flex text-decoration-none align-items-center m-0">
+						<img src="images/logo-shape.svg" height="40">
+						<div style="font-size:24px;" class="max-lg:hidden text-neutral-1000 text-xl font-semibold ml-1">Brand<span class="text-primary">name</span> </div>
+					</a>
+				</div>
+				
+				<!-- header search -->
+				<div class="flex-grow max-sm:order-2 max-sm:w-full lg:mr-5">
+					<form class="d-flex w-full mr-5 rounded">
+						<div class="relative w-full">
+							<input type="search" class="form-control bg-neutral-100 focus-none rounded-right-0" style="border:2px solid var(--primary-500); border-radius: 10px;" list="search_suggest" placeholder="Search country">
+						</div>
+						<button class="rounded-left-0 btn btn-primary" style="margin-left:-1px">
+							Search
+						</button>
+					</form>
+				</div>
+				<!-- header search end.// -->
+
+				<!-- header buttons -->
+				<div class="d-flex gap-4 ml-10">	
+					
+					<a href="#" class="d-flex group flex-col text-decoration-none text-center">  
+						<span class="text-base group-hover:text-primary"> 
+							<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"  stroke="currentColor" fill="none">
+								<path d="M20.198 3H3.802C3.05147 3 2.6762 3 2.41637 3.17726C2.28768 3.26505 2.18133 3.38109 2.10567 3.51627C1.9529 3.78921 1.99024 4.15793 2.06493 4.89537C2.18958 6.12624 2.2519 6.74168 2.57823 7.18168C2.74084 7.40095 2.94701 7.58519 3.18414 7.72315C3.65999 8 4.28635 8 5.53908 8H18.4609C19.7136 8 20.34 8 20.8159 7.72315C21.053 7.58519 21.2592 7.40095 21.4218 7.18168C21.7481 6.74168 21.8104 6.12624 21.9351 4.89537C22.0098 4.15793 22.0471 3.78921 21.8943 3.51627C21.8187 3.38109 21.7123 3.26505 21.5836 3.17726C21.3238 3 20.9485 3 20.198 3Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+								<path d="M3 8L3 13.0408C3 16.7928 3 18.6688 4.17157 19.8344C5.34315 21 7.22876 21 11 21H13C16.7712 21 18.6569 21 19.8284 19.8344C21 18.6688 21 16.7928 21 13.0408V8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+								<path d="M10 11H14" stroke-width="1.5" stroke-linecap="round"></path>
+							</svg> 
+						</span>
+						<span class="text-sm mt-1 text-secondary group-hover:text-underline  group-hover:text-primary">Orders</span>
+					</a>
+
+					<a href="#" class="d-flex group flex-col text-decoration-none text-center">  
+						<span class="text-base  group-hover:text-primary"> 
+							<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"  stroke="currentColor" fill="none">
+								<path d="M12 20.5C12 20.5 2 14.5 2 8.69444C2 5.82563 4.10526 3.5 7 3.5C8.5 3.5 10 4 12 6C14 4 15.5 3.5 17 3.5C19.8947 3.5 22 5.82563 22 8.69444C22 14.5 12 20.5 12 20.5Z"  stroke-width="1.5" />
+							</svg>
+						</span>
+						<span class="text-sm mt-1 text-secondary group-hover:text-underline group-hover:text-primary">Saved	</span>
+					</a>
+
+					<a href="#" class="d-flex group flex-col text-decoration-none text-center">  
+						<span class="text-base  group-hover:text-primary"> 
+							<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"  stroke="currentColor" fill="none">
+							<path d="M3.87289 17.0194L2.66933 9.83981C2.48735 8.75428 2.39637 8.21152 2.68773 7.85576C2.9791 7.5 3.51461 7.5 4.58564 7.5H19.4144C20.4854 7.5 21.0209 7.5 21.3123 7.85576C21.6036 8.21152 21.5126 8.75428 21.3307 9.83981L20.1271 17.0194C19.7282 19.3991 19.5287 20.5889 18.7143 21.2945C17.9 22 16.726 22 14.3782 22H9.62182C7.27396 22 6.10003 22 5.28565 21.2945C4.47127 20.5889 4.27181 19.3991 3.87289 17.0194Z" stroke-width="1.5"></path>
+							<path d="M17.5 7.5C17.5 4.46243 15.0376 2 12 2C8.96243 2 6.5 4.46243 6.5 7.5" stroke-width="1.5"></path>
+							</svg> 
+						</span>
+						<span class="text-sm mt-1 text-secondary group-hover:text-underline  group-hover:text-primary">My cart	</span>
+					</a>
+					
+					<a href="#" class="d-flex group flex-col text-decoration-none text-center"> 
+						<span class="text-base group-hover:text-primary"> 
+							<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" fill="none">
+								<path d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z" stroke="currentColor" stroke-width="1.5" />
+								<path d="M15 10C15 11.6569 13.6569 13 12 13C10.3431 13 9 11.6569 9 10C9 8.34315 10.3431 7 12 7C13.6569 7 15 8.34315 15 10Z" stroke="currentColor" stroke-width="1.5" />
+								<path d="M5.49994 19.0001L6.06034 18.0194C6.95055 16.4616 8.60727 15.5001 10.4016 15.5001H13.5983C15.3926 15.5001 17.0493 16.4616 17.9395 18.0194L18.4999 19.0001" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="round" />
+							</svg>
+						</span>
+						<span class="text-sm mt-1 text-secondary group-hover:text-underline  group-hover:text-primary">Sign in </span>	
+					</a>
+					
+				</div>
+				<!-- header buttons end.//-->
+			</div>
+		</div> <!-- container end.// -->
+	</section>
+	<!-- header-main-part end.//-->
+	
+</header> <!-- section-header end.// -->
+
+<nav class="py-1 bg-base border-bottom max-sm:hidden">
+	<div class="container">
+		<ul class="nav">
+			<li>
+				<a class="nav-link" href="#"> 
+					<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-menu"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+					All categories
+				</a> 
+			</li>
+			<li> <a class="nav-link" href="#">Recommends</a> </li>
+			<li> <a class="nav-link" href="#">New arrivals</a> </li>
+			<li> <a class="nav-link" href="#">Bestsellers</a> </li>
+			<li> <a class="nav-link" href="#">Gift boxes</a> </li>
+			<li> <a class="nav-link" href="#">Articles</a> </li>
+			<li class="group"> 
+				<a data-toggle="mymenu_2" class="nav-link  has-icon-dropdown" href="#">More</a> 
+				<nav class="dropdown lg:min-w-50 group-hover:d-block d-none">
+					<a class="dropdown-item" href="#">Example link 1</a>  
+					<a class="dropdown-item" href="#">Example link 2</a>  
+					<a class="dropdown-item" href="#">Get Ecomerce UI</a>  
+				</nav>
+			</li>
+		</ul>
+	</div> 
+	<!-- container end.// -->
+</nav>
+<!-- header-nav end.//-->
+
+<!-- ============== SECTION PAGETOP ============== -->
+<section class="pb-4">
+<div class="container">
+	
+
+	<header class="py-8">
+		<h2>Electronics &amp; Gadgets</h2>
+	</header>
+	
+	<ul class="row gap-rows-4 lg:row-cols-8 md:row-cols-4 sm:row-cols-4 row-cols-3">
+		<li>
+			<a href="#" class="d-block text-secondary text-center">
+				<div class="bg-primary-100 hover:bg-primary-200 d-inline-flex flex-center w-30 h-30 rounded-xl"> 
+					<img src="images/product-tech/tech-catgory-1.png" width="100" height="100" alt="">
+				</div>
+				<p class="mt-1">Smartphones </p>
+			</a>
+		</li>
+		<li>
+			<a href="#" class="d-block text-secondary text-center">
+				<div class="bg-primary-100 hover:bg-primary-200 d-inline-flex flex-center w-30 h-30 rounded-xl"> 
+					<img src="images/product-tech/tech-catgory-2.png" width="100" height="100" alt="">
+				</div>
+				<p class="mt-1">Headsets </p>
+			</a>
+		</li>
+		<li>
+			<a href="#" class="d-block text-secondary text-center">
+				<div class="bg-primary-100 hover:bg-primary-200 d-inline-flex flex-center w-30 h-30 rounded-xl"> 
+					<img src="images/product-tech/tech-catgory-3.png" width="100" height="100" alt="">
+				</div>
+				<p class="mt-1">Laptops </p>
+			</a>
+		</li>
+		<li>
+			<a href="#" class="d-block text-secondary text-center">
+				<div class="bg-primary-100 hover:bg-primary-200 d-inline-flex flex-center w-30 h-30 rounded-xl"> 
+					<img src="images/product-tech/tech-catgory-4.png" width="100" height="100" alt="">
+				</div>
+				<p class="mt-1">TV sets </p>
+			</a>
+		</li>
+		<li>
+			<a href="#" class="d-block text-secondary text-center">
+				<div class="bg-primary-100 hover:bg-primary-200 d-inline-flex flex-center w-30 h-30 rounded-xl"> 
+					<img src="images/product-tech/tech-catgory-5.png" width="100" height="100" alt="">
+				</div>
+				<p class="mt-1">Sound </p>
+			</a>
+		</li>
+		<li>
+			<a href="#" class="d-block text-secondary text-center">
+				<div class="bg-primary-100 hover:bg-primary-200 d-inline-flex flex-center w-30 h-30 rounded-xl"> 
+					<img src="images/product-tech/tech-catgory-6.png" width="100" height="100" alt="">
+				</div>
+				<p class="mt-1">Watches </p>
+			</a>
+		</li>
+		<li>
+			<a href="#" class="d-block text-secondary text-center">
+				<div class="bg-primary-100 hover:bg-primary-200 d-inline-flex flex-center w-30 h-30 rounded-xl"> 
+					<img src="images/product-tech/tech-catgory-7.png" width="100" height="100" alt="">
+				</div>
+				<p class="mt-1">Others </p>
+			</a>
+		</li>
+		<li>
+			<a href="#" class="d-block text-secondary text-center">
+				<div class="bg-primary-100 hover:bg-primary-200 d-inline-flex flex-center w-30 h-30 rounded-xl"> 
+					<img src="images/product-tech/tech-catgory-8.png" width="100" height="100" alt="">
+				</div>
+				<p class="mt-1">Internet </p>
+			</a>
+		</li>
+	</ul>
+
+</div> <!-- container //  -->
+</section>
+<!-- ============== SECTION PAGETOP END// ============== -->
+
+
+<!-- ============== SECTION CONTENT  ============== -->
+<section class="py-10">
+<div class="container">
+
+
+<div class="row">
+	<aside class="md:col-3 mb-8">
+
+		<button class="btn btn-default mb-3 w-100% md:hidden" onclick="showHide('aside_filter')">
+			Show/Hide filters
+		</button>
+
+		<!-- ===== wrap filter ===== -->
+		<div id="aside_filter" class="hidden md:d-block pr-4">
+
+			<details open class="mb-6">
+				<summary class="font-semibold text-lg">  Categories  </summary>
+				<div class="pt-3">
+				<!-- content -->
+					<nav class="nav nav-compact nav-col">
+						<a class="nav-link bg-neutral-100" href="#">
+							<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+								<path d="M12.5 5C12.5 5 7.50001 8.68244 7.5 10C7.49999 11.3176 12.5 15 12.5 15" stroke="#14181F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+							</svg>								
+							All electronics</a>
+						<a class="nav-link bg-neutral-100" href="#">Computers </a> 
+						<a class="nav-link bg-neutral-100" href="#">Smart watches  </a> 
+						<a class="nav-link bg-neutral-100" href="#">Mini Cameras </a> 
+						<a class="nav-link bg-neutral-100" href="#">Accessories </a> 
+						<a class="nav-link bg-neutral-100" href="#">Headphones </a> 
+						<a class="nav-link bg-neutral-100" href="#">Printers </a> 
+						<a class="nav-link bg-neutral-100" href="#">Multimedia </a> 
+						<a class="nav-link bg-neutral-100" href="#">Accessories </a>
+					</nav>
+				<!-- content .// -->
+				</div>
+			</details> <!-- filter-group // -->
+
+			<details open class="mb-6">
+				<summary class="font-semibold text-lg">  Brands  </summary>
+				<div class="pt-3">
+					<!-- content -->
+					<label class="form-check mb-2">
+						<input class="form-check-input" type="checkbox" value="" checked>
+						<span class="form-check-label"> Apple </span>
+					</label>
+					<label class="form-check mb-2">
+						<input class="form-check-input" type="checkbox" value="" checked>
+						<span class="form-check-label"> Asus </span>
+					</label> 
+					<label class="form-check mb-2">
+						<input class="form-check-input" type="checkbox" value="">
+						<span class="form-check-label"> DELL </span>
+					</label> 
+					<label class="form-check mb-2">
+						<input class="form-check-input" type="checkbox" value="">
+						<span class="form-check-label"> Lenovo </span>
+					</label> 
+					<label class="form-check mb-2">
+						<input class="form-check-input" type="checkbox" value="">
+						<span class="form-check-label"> Panasonic </span>
+					</label>  
+					<label class="form-check mb-2">
+						<input class="form-check-input" type="checkbox" value="">
+						<span class="form-check-label"> Samsung </span>
+					</label> 
+					<label class="form-check mb-2">
+						<input class="form-check-input" type="checkbox" value="">
+						<span class="form-check-label"> Xiaomi </span>
+					</label> 
+					<!-- content .// -->
+				</div>
+			</details> <!-- filter-group // -->
+
+			<details open class="mb-6">
+				<summary class="font-semibold text-lg">  Condition  </summary>
+				<div class="pt-3">
+					<!-- content -->
+					<label class="form-check mb-2">
+						<input class="form-check-input" type="radio" name="condition" value="" checked>
+						<span class="form-check-label"> Any condition </span>
+					</label>
+					<label class="form-check mb-2">
+						<input class="form-check-input" type="radio" name="condition" value="">
+						<span class="form-check-label"> Brand new </span>
+					</label> 
+					<label class="form-check mb-2">
+						<input class="form-check-input" type="radio" name="condition" value="">
+						<span class="form-check-label"> Used item </span>
+					</label> 
+					<label class="form-check mb-2">
+						<input class="form-check-input" type="radio" name="condition" value="">
+						<span class="form-check-label"> Well used </span>
+					</label> 
+					<label class="form-check mb-2">
+						<input class="form-check-input" type="radio" name="condition" value="">
+						<span class="form-check-label"> Old item </span>
+					</label>  
+					<!-- content .// -->
+				</div>
+			</details> <!-- filter-group // -->
+
+			<details open class="mb-6">
+				<summary class="font-semibold text-lg">  Price range  </summary>
+					<div class="pt-3">
+						<!-- content -->
+							<input type="range" class="w-100%" min="0" max="100">
+							<div class="d-flex gap-4 justify-content-between my-3">
+								<div>
+									<label class="text-secondary">Min</label>
+									<input class="form-control" id="min" placeholder="$0" type="number">
+								</div>
+								<div>
+									<label class="text-secondary">Max</label>
+									<input class="form-control" id="max" placeholder="$1,0000" type="number">
+								</div> 
+							</div> <!-- row end.// -->
+							<button class="btn btn-primary-subtle w-100%" type="button">Apply</button>
+					<!-- content .// -->
+					</div>
+			</details> <!-- filter-group // -->
+
+			<details open class="mb-6">
+				<summary class="font-semibold text-lg">  Condition  </summary>
+					<div class="pt-3">
+						<!-- content -->
+							<label class="form-check mb-2">
+								<input class="form-check-input" type="checkbox" name="rating" value="">
+								<span class="form-check-label"> 5 star - ⭐⭐⭐⭐⭐ </span>
+							</label>
+							<label class="form-check mb-2">
+								<input class="form-check-input" type="checkbox" name="rating" value="">
+								<span class="form-check-label"> 4 star - ⭐⭐⭐⭐ </span>
+							</label> 
+							<label class="form-check mb-2">
+								<input class="form-check-input" type="checkbox" name="rating" value="">
+								<span class="form-check-label"> 3 star - ⭐⭐⭐ </span>
+							</label> 
+							<label class="form-check mb-2">
+								<input class="form-check-input" type="checkbox" name="rating" value="">
+								<span class="form-check-label"> 2 star - ⭐⭐ </span>
+							</label> 
+					<!-- content .// -->
+					</div>
+			</details> <!-- filter-group // -->
+		</div> <!-- wrap filter.//end -->
+		<!-- ===== Card for sidebar filter .// ===== -->
+
+	</aside> <!-- col .// -->
+	<main class="md:col-9">
+
+		<header class="d-flex align-items-center border-bottom mb-4 pb-4">
+			<div>
+				<select class="form-select w-auto">
+					<option value="0">Best match</option>
+					<option value="1">Recommended</option>
+					<option value="2">High rated</option>
+					<option value="3">Randomly</option>
+				</select>
+			</div>
+			<div class="ml-auto">
+				<nav class="tabs-boxed">
+					<label title="Grid" tabindex="0" class="tab-link">
+						<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+							<path d="M20.1088 3.89124C21.5 5.28249 21.5 7.52166 21.5 12C21.5 16.4783 21.5 18.7175 20.1088 20.1088C18.7175 21.5 16.4783 21.5 12 21.5C7.52166 21.5 5.28249 21.5 3.89124 20.1088C2.5 18.7175 2.5 16.4783 2.5 12C2.5 7.52166 2.5 5.28249 3.89124 3.89124C5.28249 2.5 7.52166 2.5 12 2.5C16.4783 2.5 18.7175 2.5 20.1088 3.89124Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+							<path d="M21.5 12L2.5 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+							<path d="M12 2.5L12 21.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+						</svg>
+					</label>
+					<label title="List" tabindex="0" class="tab-link active">
+						<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+							<path d="M20.1088 20.1088C18.7175 21.5 16.4783 21.5 12 21.5C7.52166 21.5 5.28248 21.5 3.89124 20.1088C2.5 18.7175 2.5 16.4783 2.5 12C2.5 7.52166 2.5 5.28248 3.89124 3.89124C5.28249 2.5 7.52166 2.5 12 2.5C16.4783 2.5 18.7175 2.5 20.1088 3.89124C21.5 5.28249 21.5 7.52166 21.5 12C21.5 16.4783 21.5 18.7175 20.1088 20.1088Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+							<path d="M21.5 8.5L2.5 8.5" stroke="currentColor" stroke-width="1.5"/>
+							<path d="M21.5 15.5L2.5 15.5" stroke="currentColor" stroke-width="1.5"/>
+						</svg>
+					</label>
+				</nav>
+
+			</div>
+		</header>
+
+		<!-- ========= content items ========= -->
+
+		<article class="border-bottom mb-3 pb-3">
+			<div class="row">
+				<aside class="sm:col-auto">
+					<a href="#" class="bg-neutral-200 rounded d-block max-sm:w-full md:w-60 h-60 overflow-hidden hover:opacity-80"> 
+						<img src="images/product-basic/1.png" width="250" class="w-full h-full"> 
+					</a>
+				</aside> <!-- col.// -->
+				<div class="col d-flex lg:flex-row flex-col pt-2">
+
+					<div class="mr-5 lg:flex-grow">
+						<p class="mb-2">
+							<a href="#" class="text-dark"> 
+							Hot sale wholesale Original Used Second hand Oppo Mobile phone 128GB Black color
+							</a>
+						</p>
+						<div class="mb-3">
+							<strong class="sm:text-xl text-primary"> $899.50 </strong> <del class="text-secondary">$298.00 </del> &nbsp;  <span class="text-red"> -30%</span>
+						</div> 
+						
+						<div class="d-flex align-items-center gap-2 mb-3">
+							<span class="text-secondary"> ⭐⭐⭐⭐⭐  (4.5) </span>
+							<b class="text-muted">•</b> 
+							<span class="label-rating text-secondary max-sm:hidden">154 orders this week</span>
+						</div> <!-- rating .// -->
+
+						<p class="text-secondary d-flex align-items-center gap-2 mb-3">
+							<svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+								<path d="M2.9668 10.4959V15.4977C2.9668 18.3271 2.9668 19.7418 3.84548 20.6209C4.72416 21.4999 6.13837 21.4999 8.9668 21.4999H14.9668C17.7952 21.4999 19.2094 21.4999 20.0881 20.6209C20.9668 19.7418 20.9668 18.3271 20.9668 15.4977V10.4959" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+								<path d="M6.9668 17.993H10.9668" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+								<path d="M10.1038 8.41812C9.82182 9.43652 8.79628 11.1933 6.84777 11.4479C5.12733 11.6727 3.82246 10.9217 3.48916 10.6077C3.12168 10.3531 2.28416 9.53836 2.07906 9.02916C1.87395 8.51996 2.11324 7.41669 2.28416 6.9669L2.96743 4.98851C3.13423 4.49159 3.5247 3.31629 3.92501 2.91876C4.32533 2.52123 5.13581 2.50394 5.4694 2.50394H12.4749C14.2781 2.52941 18.2209 2.48786 19.0003 2.50394C19.7797 2.52002 20.2481 3.17336 20.3848 3.45342C21.5477 6.27024 22 7.88346 22 8.57088C21.8482 9.30419 21.22 10.6869 19.0003 11.2951C16.6933 11.9272 15.3854 10.6978 14.9751 10.2258M9.15522 10.2258C9.47997 10.6246 10.4987 11.4275 11.9754 11.4479C13.4522 11.4682 14.7273 10.4379 15.1802 9.92026C15.3084 9.7675 15.5853 9.31431 15.8725 8.41812" stroke="#14181F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+							</svg>
+							<span>Seller: AB Technology Ltd</span>
+						</p>
+					</div>
+
+					<div class="lg:w-35% flex-shrink-0 md:min-w-40">
+						<div class="d-grid max-lg:d-flex gap-2">
+							<button class="btn btn-primary lg:w-full"> 
+								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shopping-cart-icon lucide-shopping-cart"><circle cx="8" cy="21" r="1"></circle><circle cx="19" cy="21" r="1"></circle><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path></svg>
+								Add to cart
+							</button>
+							<button class="btn btn-default  lg:w-full"> 
+								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-heart-icon lucide-heart"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg> 
+								Save for later
+							</button>
+						</div>
+					</div>
+
+				</div> <!-- col.// -->
+			</div> <!-- row.// -->
+		</article>
+
+		<article class="border-bottom mb-3 pb-3">
+			<div class="row">
+				<aside class="sm:col-auto">
+					<a href="#" class="bg-neutral-200 rounded d-block max-sm:w-full md:w-60 h-60 overflow-hidden hover:opacity-80"> 
+						<img src="images/product-basic/2.png" width="250" class="w-full h-full"> 
+					</a>
+				</aside> <!-- col.// -->
+				<div class="col d-flex lg:flex-row flex-col pt-2">
+
+					<div class="mr-5 lg:flex-grow">
+						<p class="mb-2">
+							<a href="#" class="text-dark"> 
+							Hot sale wholesale Original Used Second hand Oppo Mobile phone 128GB Black color
+							</a>
+						</p>
+						<div class="mb-3">
+							<strong class="sm:text-xl text-primary"> $99.50 </strong> 
+						</div> 
+						
+						<div class="d-flex align-items-center gap-2 mb-3">
+							<span class="text-secondary"> ⭐⭐⭐⭐⭐  (4.5) </span>
+							<b class="text-muted">•</b> 
+							<span class="label-rating text-secondary max-sm:hidden">154 orders this week</span>
+						</div> <!-- rating .// -->
+
+						<p class="text-secondary d-flex align-items-center gap-2 mb-3">
+							<svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+								<path d="M2.9668 10.4959V15.4977C2.9668 18.3271 2.9668 19.7418 3.84548 20.6209C4.72416 21.4999 6.13837 21.4999 8.9668 21.4999H14.9668C17.7952 21.4999 19.2094 21.4999 20.0881 20.6209C20.9668 19.7418 20.9668 18.3271 20.9668 15.4977V10.4959" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+								<path d="M6.9668 17.993H10.9668" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+								<path d="M10.1038 8.41812C9.82182 9.43652 8.79628 11.1933 6.84777 11.4479C5.12733 11.6727 3.82246 10.9217 3.48916 10.6077C3.12168 10.3531 2.28416 9.53836 2.07906 9.02916C1.87395 8.51996 2.11324 7.41669 2.28416 6.9669L2.96743 4.98851C3.13423 4.49159 3.5247 3.31629 3.92501 2.91876C4.32533 2.52123 5.13581 2.50394 5.4694 2.50394H12.4749C14.2781 2.52941 18.2209 2.48786 19.0003 2.50394C19.7797 2.52002 20.2481 3.17336 20.3848 3.45342C21.5477 6.27024 22 7.88346 22 8.57088C21.8482 9.30419 21.22 10.6869 19.0003 11.2951C16.6933 11.9272 15.3854 10.6978 14.9751 10.2258M9.15522 10.2258C9.47997 10.6246 10.4987 11.4275 11.9754 11.4479C13.4522 11.4682 14.7273 10.4379 15.1802 9.92026C15.3084 9.7675 15.5853 9.31431 15.8725 8.41812" stroke="#14181F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+							</svg>
+							<span>Seller: AB Technology Ltd</span>
+						</p>
+					</div>
+
+					<div class="lg:w-35% flex-shrink-0 md:min-w-40">
+						<div class="d-grid max-lg:d-flex gap-2">
+							<button class="btn btn-primary lg:w-full"> 
+								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shopping-cart-icon lucide-shopping-cart"><circle cx="8" cy="21" r="1"></circle><circle cx="19" cy="21" r="1"></circle><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path></svg>
+								Add to cart
+							</button>
+							<button class="btn btn-default  lg:w-full"> 
+								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-heart-icon lucide-heart"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg> 
+								Save for later
+							</button>
+						</div>
+					</div>
+
+				</div> <!-- col.// -->
+			</div> <!-- row.// -->
+		</article>
+
+		<article class="border-bottom mb-3 pb-3">
+			<div class="row">
+				<aside class="sm:col-auto">
+					<a href="#" class="bg-neutral-200 rounded d-block max-sm:w-full md:w-60 h-60 overflow-hidden hover:opacity-80"> 
+						<img src="images/product-basic/3.png" width="250" class="w-full h-full"> 
+					</a>
+				</aside> <!-- col.// -->
+				<div class="col d-flex lg:flex-row flex-col pt-2">
+
+					<div class="mr-5 lg:flex-grow">
+						<p class="mb-2">
+							<a href="#" class="text-dark"> 
+							Hot sale wholesale Original Used Second hand Oppo Mobile phone 128GB Black color
+							</a>
+						</p>
+						<div class="mb-3">
+							<strong class="sm:text-xl text-primary"> $1,340.50 </strong> 
+						</div> 
+						
+						<div class="d-flex align-items-center gap-2 mb-3">
+							<span class="text-secondary"> ⭐⭐⭐⭐⭐  (4.2) </span>
+							<b class="text-muted">•</b> 
+							<span class="label-rating text-secondary max-sm:hidden">90 orders this week</span>
+						</div> <!-- rating .// -->
+
+						<p class="text-secondary d-flex align-items-center gap-2 mb-3">
+							<svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+								<path d="M2.9668 10.4959V15.4977C2.9668 18.3271 2.9668 19.7418 3.84548 20.6209C4.72416 21.4999 6.13837 21.4999 8.9668 21.4999H14.9668C17.7952 21.4999 19.2094 21.4999 20.0881 20.6209C20.9668 19.7418 20.9668 18.3271 20.9668 15.4977V10.4959" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+								<path d="M6.9668 17.993H10.9668" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+								<path d="M10.1038 8.41812C9.82182 9.43652 8.79628 11.1933 6.84777 11.4479C5.12733 11.6727 3.82246 10.9217 3.48916 10.6077C3.12168 10.3531 2.28416 9.53836 2.07906 9.02916C1.87395 8.51996 2.11324 7.41669 2.28416 6.9669L2.96743 4.98851C3.13423 4.49159 3.5247 3.31629 3.92501 2.91876C4.32533 2.52123 5.13581 2.50394 5.4694 2.50394H12.4749C14.2781 2.52941 18.2209 2.48786 19.0003 2.50394C19.7797 2.52002 20.2481 3.17336 20.3848 3.45342C21.5477 6.27024 22 7.88346 22 8.57088C21.8482 9.30419 21.22 10.6869 19.0003 11.2951C16.6933 11.9272 15.3854 10.6978 14.9751 10.2258M9.15522 10.2258C9.47997 10.6246 10.4987 11.4275 11.9754 11.4479C13.4522 11.4682 14.7273 10.4379 15.1802 9.92026C15.3084 9.7675 15.5853 9.31431 15.8725 8.41812" stroke="#14181F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+							</svg>
+							<span>Seller: AB Technology Ltd</span>
+						</p>
+					</div>
+
+					<div class="lg:w-35% flex-shrink-0 md:min-w-40">
+						<div class="d-grid max-lg:d-flex gap-2">
+							<button class="btn btn-primary lg:w-full"> 
+								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shopping-cart-icon lucide-shopping-cart"><circle cx="8" cy="21" r="1"></circle><circle cx="19" cy="21" r="1"></circle><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path></svg>
+								Add to cart
+							</button>
+							<button class="btn btn-default  lg:w-full"> 
+								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-heart-icon lucide-heart"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg> 
+								Save for later
+							</button>
+						</div>
+					</div>
+
+				</div> <!-- col.// -->
+			</div> <!-- row.// -->
+		</article>
+
+		<article class="border-bottom mb-3 pb-3">
+			<div class="row">
+				<aside class="sm:col-auto">
+					<a href="#" class="bg-neutral-200 rounded d-block max-sm:w-full md:w-60 h-60 overflow-hidden hover:opacity-80"> 
+						<img src="images/product-basic/4.png" width="250" class="w-full h-full"> 
+					</a>
+				</aside> <!-- col.// -->
+				<div class="col d-flex lg:flex-row flex-col pt-2">
+
+					<div class="mr-5 lg:flex-grow">
+						<p class="mb-2">
+							<a href="#" class="text-dark"> 
+								Super Great Product Name Goes Here
+							</a>
+						</p>
+						<div class="mb-3">
+							<strong class="sm:text-xl text-primary"> $80.10 </strong> 
+						</div> 
+						
+						<div class="d-flex align-items-center gap-2 mb-3">
+							<span class="text-secondary"> ⭐⭐⭐⭐⭐  (4.5) </span>
+							<b class="text-muted">•</b> 
+							<span class="label-rating text-secondary max-sm:hidden">4 orders this week</span>
+						</div> <!-- rating .// -->
+
+						<p class="text-secondary d-flex align-items-center gap-2 mb-3">
+							<svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+								<path d="M2.9668 10.4959V15.4977C2.9668 18.3271 2.9668 19.7418 3.84548 20.6209C4.72416 21.4999 6.13837 21.4999 8.9668 21.4999H14.9668C17.7952 21.4999 19.2094 21.4999 20.0881 20.6209C20.9668 19.7418 20.9668 18.3271 20.9668 15.4977V10.4959" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+								<path d="M6.9668 17.993H10.9668" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+								<path d="M10.1038 8.41812C9.82182 9.43652 8.79628 11.1933 6.84777 11.4479C5.12733 11.6727 3.82246 10.9217 3.48916 10.6077C3.12168 10.3531 2.28416 9.53836 2.07906 9.02916C1.87395 8.51996 2.11324 7.41669 2.28416 6.9669L2.96743 4.98851C3.13423 4.49159 3.5247 3.31629 3.92501 2.91876C4.32533 2.52123 5.13581 2.50394 5.4694 2.50394H12.4749C14.2781 2.52941 18.2209 2.48786 19.0003 2.50394C19.7797 2.52002 20.2481 3.17336 20.3848 3.45342C21.5477 6.27024 22 7.88346 22 8.57088C21.8482 9.30419 21.22 10.6869 19.0003 11.2951C16.6933 11.9272 15.3854 10.6978 14.9751 10.2258M9.15522 10.2258C9.47997 10.6246 10.4987 11.4275 11.9754 11.4479C13.4522 11.4682 14.7273 10.4379 15.1802 9.92026C15.3084 9.7675 15.5853 9.31431 15.8725 8.41812" stroke="#14181F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+							</svg>
+							<span>Seller: AB Technology Ltd</span>
+						</p>
+					</div>
+
+					<div class="lg:w-35% flex-shrink-0 md:min-w-40">
+						<div class="d-grid max-lg:d-flex gap-2">
+							<button class="btn btn-primary lg:w-full"> 
+								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shopping-cart-icon lucide-shopping-cart"><circle cx="8" cy="21" r="1"></circle><circle cx="19" cy="21" r="1"></circle><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path></svg>
+								Add to cart
+							</button>
+							<button class="btn btn-default  lg:w-full"> 
+								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-heart-icon lucide-heart"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg> 
+								Save for later
+							</button>
+						</div>
+					</div>
+
+				</div> <!-- col.// -->
+			</div> <!-- row.// -->
+		</article>
+
+		<article class="border-bottom mb-3 pb-3">
+			<div class="row">
+				<aside class="sm:col-auto">
+					<a href="#" class="bg-neutral-200 rounded d-block max-sm:w-full md:w-60 h-60 overflow-hidden hover:opacity-80"> 
+						<img src="images/product-basic/5.png" width="250" class="w-full h-full"> 
+					</a>
+				</aside> <!-- col.// -->
+				<div class="col d-flex lg:flex-row flex-col pt-2">
+
+					<div class="mr-5 lg:flex-grow">
+						<p class="mb-2">
+							<a href="#" class="text-dark"> 
+							Great Product Name Goes Here
+							</a>
+						</p>
+						<div class="mb-3">
+							<strong class="sm:text-xl text-primary"> $190.50 </strong> 
+						</div> 
+						
+						<div class="d-flex align-items-center gap-2 mb-3">
+							<span class="text-secondary"> ⭐⭐⭐⭐⭐  (4.5) </span>
+							<b class="text-muted">•</b> 
+							<span class="label-rating text-secondary max-sm:hidden">154 orders this week</span>
+						</div> <!-- rating .// -->
+
+						<p class="text-secondary d-flex align-items-center gap-2 mb-3">
+							<svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+								<path d="M2.9668 10.4959V15.4977C2.9668 18.3271 2.9668 19.7418 3.84548 20.6209C4.72416 21.4999 6.13837 21.4999 8.9668 21.4999H14.9668C17.7952 21.4999 19.2094 21.4999 20.0881 20.6209C20.9668 19.7418 20.9668 18.3271 20.9668 15.4977V10.4959" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+								<path d="M6.9668 17.993H10.9668" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+								<path d="M10.1038 8.41812C9.82182 9.43652 8.79628 11.1933 6.84777 11.4479C5.12733 11.6727 3.82246 10.9217 3.48916 10.6077C3.12168 10.3531 2.28416 9.53836 2.07906 9.02916C1.87395 8.51996 2.11324 7.41669 2.28416 6.9669L2.96743 4.98851C3.13423 4.49159 3.5247 3.31629 3.92501 2.91876C4.32533 2.52123 5.13581 2.50394 5.4694 2.50394H12.4749C14.2781 2.52941 18.2209 2.48786 19.0003 2.50394C19.7797 2.52002 20.2481 3.17336 20.3848 3.45342C21.5477 6.27024 22 7.88346 22 8.57088C21.8482 9.30419 21.22 10.6869 19.0003 11.2951C16.6933 11.9272 15.3854 10.6978 14.9751 10.2258M9.15522 10.2258C9.47997 10.6246 10.4987 11.4275 11.9754 11.4479C13.4522 11.4682 14.7273 10.4379 15.1802 9.92026C15.3084 9.7675 15.5853 9.31431 15.8725 8.41812" stroke="#14181F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+							</svg>
+							<span>Seller: AB Technology Ltd</span>
+						</p>
+					</div>
+
+					<div class="lg:w-35% flex-shrink-0 md:min-w-40">
+						<div class="d-grid max-lg:d-flex gap-2">
+							<button class="btn btn-primary lg:w-full"> 
+								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shopping-cart-icon lucide-shopping-cart"><circle cx="8" cy="21" r="1"></circle><circle cx="19" cy="21" r="1"></circle><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path></svg>
+								Add to cart
+							</button>
+							<button class="btn btn-default  lg:w-full"> 
+								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-heart-icon lucide-heart"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg> 
+								Save for later
+							</button>
+						</div>
+					</div>
+
+				</div> <!-- col.// -->
+			</div> <!-- row.// -->
+		</article>
+
+		<article class="border-bottom mb-3 pb-3">
+			<div class="row">
+				<aside class="sm:col-auto">
+					<a href="#" class="bg-neutral-200 rounded d-block max-sm:w-full md:w-60 h-60 overflow-hidden hover:opacity-80"> 
+						<img src="images/product-basic/6.png" width="250" class="w-full h-full"> 
+					</a>
+				</aside> <!-- col.// -->
+				<div class="col d-flex lg:flex-row flex-col pt-2">
+
+					<div class="mr-5 lg:flex-grow">
+						<p class="mb-2">
+							<a href="#" class="text-dark"> 
+								Magic The Gathering Final Fantasy Collector Booster Box MTG Presale
+							</a>
+						</p>
+						<div class="mb-3">
+							<strong class="sm:text-xl text-primary"> $90.10 </strong> <del class="text-secondary">$199.00 </del> &nbsp;  <span class="text-red"> -30%</span>
+						</div> 
+						
+						<div class="d-flex align-items-center gap-2 mb-3">
+							<span class="text-secondary"> ⭐⭐⭐⭐⭐  (2.5) </span>
+							<b class="text-muted">•</b> 
+							<span class="label-rating text-secondary max-sm:hidden">12 orders this week</span>
+						</div> <!-- rating .// -->
+
+						<p class="text-secondary d-flex align-items-center gap-2 mb-3">
+							<svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+								<path d="M2.9668 10.4959V15.4977C2.9668 18.3271 2.9668 19.7418 3.84548 20.6209C4.72416 21.4999 6.13837 21.4999 8.9668 21.4999H14.9668C17.7952 21.4999 19.2094 21.4999 20.0881 20.6209C20.9668 19.7418 20.9668 18.3271 20.9668 15.4977V10.4959" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+								<path d="M6.9668 17.993H10.9668" stroke="#14181F" stroke-width="1.5" stroke-linecap="round"/>
+								<path d="M10.1038 8.41812C9.82182 9.43652 8.79628 11.1933 6.84777 11.4479C5.12733 11.6727 3.82246 10.9217 3.48916 10.6077C3.12168 10.3531 2.28416 9.53836 2.07906 9.02916C1.87395 8.51996 2.11324 7.41669 2.28416 6.9669L2.96743 4.98851C3.13423 4.49159 3.5247 3.31629 3.92501 2.91876C4.32533 2.52123 5.13581 2.50394 5.4694 2.50394H12.4749C14.2781 2.52941 18.2209 2.48786 19.0003 2.50394C19.7797 2.52002 20.2481 3.17336 20.3848 3.45342C21.5477 6.27024 22 7.88346 22 8.57088C21.8482 9.30419 21.22 10.6869 19.0003 11.2951C16.6933 11.9272 15.3854 10.6978 14.9751 10.2258M9.15522 10.2258C9.47997 10.6246 10.4987 11.4275 11.9754 11.4479C13.4522 11.4682 14.7273 10.4379 15.1802 9.92026C15.3084 9.7675 15.5853 9.31431 15.8725 8.41812" stroke="#14181F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+							</svg>
+							<span>Seller: AB Technology Ltd</span>
+						</p>
+					</div>
+
+					<div class="lg:w-35% flex-shrink-0 md:min-w-40">
+						<div class="d-grid max-lg:d-flex gap-2">
+							<button class="btn btn-primary lg:w-full"> 
+								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shopping-cart-icon lucide-shopping-cart"><circle cx="8" cy="21" r="1"></circle><circle cx="19" cy="21" r="1"></circle><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path></svg>
+								Add to cart
+							</button>
+							<button class="btn btn-default  lg:w-full"> 
+								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-heart-icon lucide-heart"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg> 
+								Save for later
+							</button>
+						</div>
+					</div>
+
+				</div> <!-- col.// -->
+			</div> <!-- row.// -->
+		</article>
+
+
+		<!-- pagination -->
+		<div class="d-flex my-4">
+			<div>
+				<a href="javascript: history.back()" class="btn btn-default"> &laquo; Go back</a>
+			</div>
+			
+			<nav class="ml-auto">
+				<a class="btn min-w-10 btn-default" disabled href="#">Prev</a>
+				<a class="btn min-w-10 btn-default bg-neutral-300" href="#">1</a>
+				<a class="btn min-w-10 btn-default" href="#">2</a>
+				<a class="btn min-w-10 btn-default" href="#">3</a>
+				<a class="btn min-w-10 btn-default" href="#">Next</a>
+			</nav>
+		</div>
+		<!-- pagination .//end -->
+
+		<!-- ========= content items .//end ========= -->
+
+	</main> <!-- col .// -->
+</div> <!-- row .// -->
+
+</div> <!-- container .//  -->
+</section>
+<!-- ============== SECTION CONTENT END// ============== -->
+
+
+
+
+<footer class="bg-neutral-100 border-top">
+	<section class="py-12 links-secondary container d-grid gap-5 grid-cols-2 md:grid-cols-4 lg:grid-cols-5">
+		<div>
+			<h6 class="mb-3">Company</h6>
+			<ul class="nav nav-col gap-2">
+				<li><a href="#">About Us</a></li>
+				<li><a href="#">Investors</a></li>
+				<li><a href="#">Careers</a></li>
+				<li><a href="#">Blogs and news</a></li>
+				<li><a href="#">Example</a></li>
+			</ul>
+		</div>
+		<div>
+			<h6 class="mb-3">Buyers</h6>
+			<ul class="nav nav-col gap-2">
+				<li><a href="#">Find store</a></li>
+				<li><a href="#">Registration</a></li>
+				<li><a href="#">Partnerships</a></li>
+				<li><a href="#">Gift vouchers</a></li>
+				<li><a href="#">Example</a></li>
+			</ul>
+		</div>
+		<div>
+			<h6 class="mb-3">Help</h6>
+			<ul class="nav nav-col gap-2">
+				<li><a href="#">Contact us</a></li>
+				<li><a href="#">Live chat</a></li>
+				<li><a href="#">Documentation</a></li>
+				<li><a href="#">Download</a></li>
+				<li><a href="#">Versions</a></li>
+			</ul>
+		</div>
+		<div>
+			<h6 class="mb-3">Service</h6>
+			<ul class="nav nav-col gap-2">
+				<li><a href="#">Safe purchase</a></li>
+				<li><a href="#">Logistics service</a></li>
+				<li><a href="#">Refund</a></li>
+				<li><a href="#">Example link</a></li>
+				<li><a href="#">Something</a></li>
+			</ul>
+		</div>
+		<div>
+			<h6 class="mb-3">Language</h6>
+			<ul class="nav nav-col gap-2">
+				<li><a href="#">Español</a></li>
+				<li><a href="#">Português</a></li>
+				<li><a href="#">Deutsch</a></li>
+				<li><a href="#">日本語</a></li>
+			</ul>
+		</div>
+		
+	</section>
+	<hr class="my-0">
+	<section class="text-center py-6">
+		<p class="fs-sm text-secondary">Copyright © 1995-2025 Ecommerce-ui Inc. All Rights Reserved </p>
+	</section>
+</footer>
+
+
+</body>
+</html>
