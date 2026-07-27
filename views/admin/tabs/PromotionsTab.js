@@ -39,10 +39,10 @@ export function renderPromotions(el, stores, showToast) {
   `).join('');
 
   el.innerHTML = `
-<div class="admin-card-head" style="margin-bottom:16px;">
+<div class="admin-section-header">
   <div>
-    <span class="admin-card-title">${ICON.promotions} Promo Code Management</span>
-    <p style="font-size:13px;color:#64748b;margin:4px 0 0 0;">Create and manage promotional discount codes</p>
+    <h2 class="admin-section-title">${ICON.promotions} Promo Code Management</h2>
+    <p class="admin-section-subtitle">Create and manage promotional discount codes</p>
   </div>
   <button class="btn btn-primary" id="addPromoCodeBtn">
     ${ICON.plus} New Promo Code
@@ -56,7 +56,7 @@ ${loading ? `
 </div>
 ` : `
 <div class="admin-card">
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+  <div class="admin-filters-bar">
     ${statusFilterButtons}
   </div>
   <div class="admin-table-wrap">

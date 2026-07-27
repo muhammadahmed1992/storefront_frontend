@@ -121,24 +121,25 @@ export function renderTenants(el, stores, showToast, setTab) {
 
   // Render tenant list
   el.innerHTML = `
-<div class="admin-card-head" style="margin-bottom:16px;">
+<div class="admin-section-header">
   <div>
-    <span class="admin-card-title">${ICON.tenants} Tenant Management</span>
-    <p style="font-size:13px;color:#64748b;margin:4px 0 0 0;">Manage all tenants and their configurations</p>
+    <h2 class="admin-section-title">${ICON.tenants} Tenant Management</h2>
+    <p class="admin-section-subtitle">Manage all tenants and their configurations</p>
   </div>
   <button class="btn btn-primary" id="addTenantBtn">
     ${ICON.plus} Add Tenant
   </button>
 </div>
 
-<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
-  ${TENANT_STATUS_FILTERS.map((f) => `
-    <button
-      class="btn btn-sm ${statusFilter === f.value ? 'btn-primary' : 'btn-neutral'}"
-      data-status-filter="${f.value}"
-    >${esc(f.label)}</button>
-  `).join('')}
-</div>
+<div class="admin-card">
+  <div class="admin-filters-bar">
+    ${TENANT_STATUS_FILTERS.map((f) => `
+      <button
+        class="btn btn-sm ${statusFilter === f.value ? 'btn-primary' : 'btn-neutral'}"
+        data-status-filter="${f.value}"
+      >${esc(f.label)}</button>
+    `).join('')}
+  </div>
 
 ${loading ? `
 <div class="admin-card" style="padding:40px;text-align:center;">
@@ -171,29 +172,31 @@ ${loading ? `
           const status = t.status || 'active';
           const isDeleted = status === 'deleted';
           return `
-        <tr>
-          <td style="font-weight:600;">${esc(t.name)}</td>
-          <td><code style="font-size:12px;background:#f1f5f9;padding:2px 6px;border-radius:4px;">${esc(t.domain_identifier || t.domainIdentifier)}</code></td>
-          <td><code style="font-size:12px;background:#f1f5f9;padding:2px 6px;border-radius:4px;">${esc(t.storage_key || t.storageKey)}</code></td>
+        <tr class="${isDeleted ? 'row-archived' : ''}">
+          <td>
+            <div class="tenant-name">${esc(t.name)}</div>
+          </td>
+          <td><code class="code-badge">${esc(t.domain_identifier || t.domainIdentifier)}</code></td>
+          <td><code class="code-badge">${esc(t.storage_key || t.storageKey)}</code></td>
           <td>
             <span class="badge ${tenantStatusBadgeClass(status)}">
               ${esc(tenantStatusLabel(status))}
             </span>
           </td>
-          <td style="color:#64748b;font-size:13px;">${fmtDate(t.created_at || t.createdAt)}</td>
-          <td class="right">
-            <button class="btn btn-default-subtle btn-sm view-tenant-btn" data-id="${t.id}" title="View Details">
+          <td style="color:#6b7280;font-size:13px;">${fmtDate(t.created_at || t.createdAt)}</td>
+          <td class="right" style="white-space:nowrap;">
+            <button class="btn btn-default btn-sm view-tenant-btn" data-id="${t.id}" title="View Details" style="margin-right:4px;">
               ${ICON.eye}
             </button>
             ${isDeleted ? `
-            <button class="btn btn-default-subtle btn-sm restore-tenant-btn" data-id="${t.id}" title="Restore">
-              Restore
+            <button class="btn btn-success btn-sm restore-tenant-btn" data-id="${t.id}" title="Restore">
+              ${ICON.refresh} Restore
             </button>
             ` : `
-            <button class="btn btn-default-subtle btn-sm edit-tenant-btn" data-id="${t.id}" title="Edit">
+            <button class="btn btn-default btn-sm edit-tenant-btn" data-id="${t.id}" title="Edit" style="margin-right:4px;">
               ${ICON.edit}
             </button>
-            <button class="btn btn-default-subtle btn-sm delete-tenant-btn" data-id="${t.id}" title="Delete Tenant">
+            <button class="btn btn-danger-subtle btn-sm delete-tenant-btn" data-id="${t.id}" title="Archive">
               ${ICON.trash}
             </button>
             `}
