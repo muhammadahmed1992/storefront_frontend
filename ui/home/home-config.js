@@ -1,40 +1,41 @@
 /**
  * CMS-ready home page content defaults.
- * Override via bootstrap.homeContent or future admin CMS.
+ * Override via bootstrap.homeContent or future admin CMS / tenant branding.
  */
 export const HOME_DEFAULT_CONTENT = {
   hero: {
-    eyebrow: 'Curated skincare & beauty',
-    title: 'Discover your next essential',
-    subtitle: 'Explore dermatologist-trusted formulas, new arrivals, and exclusive offers — all in one place.',
-    imageUrl: 'uikit-images/banners/main-phone.png',
-    primaryCta: { label: 'Shop all products', href: null },
+    eyebrow: 'Welcome',
+    title: 'Shop what you love',
+    subtitle: 'Discover curated products, seasonal collections, and offers tailored to your store.',
+    /** Prefer bootstrap.branding.heroImageUrl / lifestyleImageUrl when available. */
+    imageUrl: null,
+    primaryCta: { label: 'Shop now', href: null },
     secondaryCta: { label: 'Browse categories', href: null },
   },
   sections: {
     campaigns: { title: 'Current offers', subtitle: 'Limited-time promotions', viewAllLabel: 'View all offers' },
     featured: { title: 'Featured picks', subtitle: 'Hand-selected for you' },
-    categories: { title: 'Shop by category', subtitle: 'Find what your routine needs', viewAllLabel: 'View all categories' },
+    categories: { title: 'Shop by category', subtitle: 'Find what you need', viewAllLabel: 'View all categories' },
     newArrivals: { title: 'New arrivals', subtitle: 'The latest additions to our catalog', viewAllLabel: 'See all new' },
     recommended: { title: 'Recommended for you', subtitle: 'Popular choices right now' },
   },
   promo: {
     enabled: true,
-    eyebrow: 'Seasonal edit',
-    title: 'Build a routine that works',
-    subtitle: 'Explore collections designed for every skin concern.',
-    cta: { label: 'Explore collections', href: null },
+    eyebrow: 'Featured collection',
+    title: 'Explore the edit',
+    subtitle: 'Thoughtfully curated pieces for every occasion.',
+    cta: { label: 'Explore collection', href: null },
     imageUrl: 'uikit-images/banners/office.png',
   },
   trust: [
     { icon: 'secure', title: 'Secure checkout', description: 'Encrypted payments' },
-    { icon: 'authentic', title: 'Authentic products', description: 'Sourced from verified suppliers' },
-    { icon: 'shipping', title: 'Fast shipping', description: 'Tracked delivery options' },
+    { icon: 'authentic', title: 'Quality assured', description: 'Verified suppliers' },
+    { icon: 'shipping', title: 'Fast shipping', description: 'Tracked delivery' },
     { icon: 'returns', title: 'Easy returns', description: 'Hassle-free policy' },
   ],
   newsletter: {
     title: 'Stay in the loop',
-    subtitle: 'Be first to know about new arrivals, offers, and skincare tips.',
+    subtitle: 'Be first to know about new arrivals, offers, and inspiration.',
     placeholder: 'Your email address',
     buttonLabel: 'Subscribe',
     successMessage: 'Thank you — you\'re on the list.',
@@ -43,27 +44,55 @@ export const HOME_DEFAULT_CONTENT = {
   },
 };
 
+/**
+ * Resolve brand hero image from CMS / tenant branding, with graceful fallback.
+ * Never uses campaign imagery.
+ */
+export function resolveHeroImageUrl(hero = {}, branding = {}) {
+  const candidates = [
+    hero.imageUrl,
+    branding.heroImageUrl,
+    branding.hero_image_url,
+    branding.lifestyleImageUrl,
+    branding.lifestyle_image_url,
+    branding.bannerImageUrl,
+    branding.banner_image_url,
+  ];
+  for (const url of candidates) {
+    if (typeof url === 'string' && url.trim()) return url.trim();
+  }
+  return null;
+}
+
 /** Merge CMS / bootstrap content over defaults. */
 export function resolveHomeContent(bootstrap) {
   const fromBootstrap = bootstrap?.homeContent;
+  const branding = bootstrap?.branding || bootstrap?.tenantBranding || {};
+  const base = structuredClone(HOME_DEFAULT_CONTENT);
+
   if (!fromBootstrap || typeof fromBootstrap !== 'object') {
-    return structuredClone(HOME_DEFAULT_CONTENT);
+    base.hero.imageUrl = resolveHeroImageUrl(base.hero, branding);
+    return base;
   }
-  return {
-    ...HOME_DEFAULT_CONTENT,
+
+  const merged = {
+    ...base,
     ...fromBootstrap,
-    hero: { ...HOME_DEFAULT_CONTENT.hero, ...fromBootstrap.hero },
+    hero: { ...base.hero, ...fromBootstrap.hero },
     sections: {
-      ...HOME_DEFAULT_CONTENT.sections,
+      ...base.sections,
       ...fromBootstrap.sections,
-      campaigns: { ...HOME_DEFAULT_CONTENT.sections.campaigns, ...fromBootstrap.sections?.campaigns },
-      featured: { ...HOME_DEFAULT_CONTENT.sections.featured, ...fromBootstrap.sections?.featured },
-      categories: { ...HOME_DEFAULT_CONTENT.sections.categories, ...fromBootstrap.sections?.categories },
-      newArrivals: { ...HOME_DEFAULT_CONTENT.sections.newArrivals, ...fromBootstrap.sections?.newArrivals },
-      recommended: { ...HOME_DEFAULT_CONTENT.sections.recommended, ...fromBootstrap.sections?.recommended },
+      campaigns: { ...base.sections.campaigns, ...fromBootstrap.sections?.campaigns },
+      featured: { ...base.sections.featured, ...fromBootstrap.sections?.featured },
+      categories: { ...base.sections.categories, ...fromBootstrap.sections?.categories },
+      newArrivals: { ...base.sections.newArrivals, ...fromBootstrap.sections?.newArrivals },
+      recommended: { ...base.sections.recommended, ...fromBootstrap.sections?.recommended },
     },
-    promo: { ...HOME_DEFAULT_CONTENT.promo, ...fromBootstrap.promo },
-    newsletter: { ...HOME_DEFAULT_CONTENT.newsletter, ...fromBootstrap.newsletter },
-    trust: Array.isArray(fromBootstrap.trust) ? fromBootstrap.trust : HOME_DEFAULT_CONTENT.trust,
+    promo: { ...base.promo, ...fromBootstrap.promo },
+    newsletter: { ...base.newsletter, ...fromBootstrap.newsletter },
+    trust: Array.isArray(fromBootstrap.trust) ? fromBootstrap.trust : base.trust,
   };
+
+  merged.hero.imageUrl = resolveHeroImageUrl(merged.hero, branding);
+  return merged;
 }

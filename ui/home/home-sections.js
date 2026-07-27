@@ -70,58 +70,40 @@ export function renderHomeEmpty(message, { compact = false } = {}) {
   return `<div class="${cls}"><p class="type-caption">${escHtml(message)}</p></div>`;
 }
 
-export function renderHomeHero(content, { primaryCampaign = null } = {}) {
+/** Brand hero — never uses campaign imagery or messaging. */
+export function renderHomeHero(content) {
   const hero = content.hero;
-  const image = primaryCampaign?.imageUrl
-    ? previewUrl(primaryCampaign.imageUrl)
-    : hero.imageUrl;
-  const campaignHref = primaryCampaign
-    ? Routes.campaign(primaryCampaign.slug || primaryCampaign.id)
-    : null;
-
-  const eyebrow = primaryCampaign
-    ? (campaignDiscountLabel(primaryCampaign) || hero.eyebrow)
-    : hero.eyebrow;
-  const title = primaryCampaign?.title || hero.title;
-  const subtitle = primaryCampaign?.description || hero.subtitle;
-  const primaryHref = campaignHref || hero.primaryCta?.href || Routes.products();
-  const primaryLabel = primaryCampaign
-    ? 'Shop offer'
-    : (hero.primaryCta?.label || 'Shop all products');
+  const image = hero.imageUrl ? previewUrl(hero.imageUrl) : null;
+  const primaryHref = hero.primaryCta?.href || Routes.products();
   const secondaryHref = hero.secondaryCta?.href || Routes.categoryIndex();
-  const showTimer = Boolean(primaryCampaign?.validUntil);
-  const showCampaignLink = Boolean(campaignHref && !primaryCampaign);
+
+  const media = image
+    ? `<img src="${escHtml(image)}" alt="" class="home-hero-image" loading="eager" decoding="async">`
+    : `<div class="home-hero-placeholder" aria-hidden="true">
+        <span class="home-hero-placeholder-orb home-hero-placeholder-orb--a"></span>
+        <span class="home-hero-placeholder-orb home-hero-placeholder-orb--b"></span>
+        <span class="home-hero-placeholder-mark"></span>
+      </div>`;
 
   return `
 <section class="home-hero vl-section" id="homeHero" aria-labelledby="homeHeroTitle">
+  <div class="home-hero-bg" aria-hidden="true"></div>
   <div class="container">
     <div class="home-hero-grid">
       <div class="home-hero-copy">
-        <p class="home-hero-eyebrow type-label">${escHtml(eyebrow)}</p>
-        <h1 class="home-hero-title type-hero" id="homeHeroTitle">${escHtml(title)}</h1>
-        <p class="home-hero-subtitle type-body-lg">${escHtml(subtitle)}</p>
+        <p class="home-hero-eyebrow type-label">${escHtml(hero.eyebrow)}</p>
+        <h1 class="home-hero-title type-hero" id="homeHeroTitle">${escHtml(hero.title)}</h1>
+        <p class="home-hero-subtitle type-body-lg">${escHtml(hero.subtitle)}</p>
         <div class="home-hero-ctas">
-          <a href="${escHtml(primaryHref)}" class="btn btn-primary btn-lg home-hero-cta-primary" data-spa>${escHtml(primaryLabel)}</a>
+          <a href="${escHtml(primaryHref)}" class="btn btn-primary btn-lg home-hero-cta-primary" data-spa>${escHtml(hero.primaryCta?.label || 'Shop now')}</a>
           <a href="${escHtml(secondaryHref)}" class="btn btn-outline-primary home-hero-cta-secondary" data-spa>${escHtml(hero.secondaryCta?.label || 'Browse categories')}</a>
-          ${showCampaignLink ? `<a href="${escHtml(campaignHref)}" class="btn btn-link home-hero-cta-campaign" data-spa>${escHtml(campaignDiscountLabel(primaryCampaign) || 'View offer')}</a>` : ''}
         </div>
-        ${showTimer ? `
-        <div class="home-hero-timer" aria-live="polite" aria-label="Offer countdown">
-          <span class="home-hero-timer-label type-label">Offer ends in</span>
-          <div class="home-timer" role="timer">
-            <div><span class="home-timer-num" id="timerD">00</span><small>Days</small></div>
-            <div><span class="home-timer-num" id="timerH">00</span><small>Hrs</small></div>
-            <div><span class="home-timer-num" id="timerM">00</span><small>Min</small></div>
-            <div><span class="home-timer-num" id="timerS">00</span><small>Sec</small></div>
-          </div>
-        </div>` : ''}
       </div>
       <div class="home-hero-media">
-        <figure class="home-hero-figure">
-          <img src="${escHtml(image)}" alt="" class="home-hero-image" loading="eager" decoding="async">
+        <figure class="home-hero-figure${image ? '' : ' home-hero-figure--placeholder'}">
+          ${media}
         </figure>
-        ${primaryCampaign ? `
-        <div class="home-hero-badge vl-badge vl-badge-campaign">${escHtml(campaignBadgeLabel(primaryCampaign))}</div>` : ''}
+        <span class="home-hero-accent" aria-hidden="true"></span>
       </div>
     </div>
   </div>
@@ -152,7 +134,9 @@ export function renderHomeCampaignCard(campaign) {
   const img = previewUrl(campaign.imageUrl);
   const daysLeft = campaignEndsInDays(campaign.validUntil);
   const countdown = daysLeft !== null && daysLeft >= 0
-    ? `<span class="home-campaign-countdown"><span class="home-campaign-countdown-pill">${daysLeft === 0 ? 'Ends today' : `${daysLeft} day${daysLeft === 1 ? '' : 's'} left`}</span></span>`
+    ? `<div class="home-campaign-countdown" role="status">
+        <span class="home-campaign-countdown-pill">${daysLeft === 0 ? 'Ends today' : `${daysLeft} day${daysLeft === 1 ? '' : 's'} left`}</span>
+      </div>`
     : '';
 
   return `

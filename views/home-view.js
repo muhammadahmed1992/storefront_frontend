@@ -15,35 +15,6 @@ import {
   renderHomeEmpty,
 } from '../ui/home/home-sections.js';
 
-function startHomeTimer(outlet, endDate) {
-  const end = endDate
-    ? new Date(endDate)
-    : (() => {
-      const d = new Date();
-      d.setDate(d.getDate() + 3);
-      d.setHours(23, 59, 59, 0);
-      return d;
-    })();
-
-  function tick() {
-    const diff = Math.max(0, end.getTime() - Date.now());
-    const d = Math.floor(diff / 86400000);
-    const h = Math.floor((diff % 86400000) / 3600000);
-    const m = Math.floor((diff % 3600000) / 60000);
-    const s = Math.floor((diff % 60000) / 1000);
-    const pad = (n) => String(n).padStart(2, '0');
-    outlet.querySelector('#timerD') && (outlet.querySelector('#timerD').textContent = pad(d));
-    outlet.querySelector('#timerH') && (outlet.querySelector('#timerH').textContent = pad(h));
-    outlet.querySelector('#timerM') && (outlet.querySelector('#timerM').textContent = pad(m));
-    outlet.querySelector('#timerS') && (outlet.querySelector('#timerS').textContent = pad(s));
-  }
-
-  if (!outlet.querySelector('#timerD')) return;
-  tick();
-  const timerInterval = setInterval(tick, 1000);
-  document.addEventListener('spa:rendered', () => clearInterval(timerInterval), { once: true });
-}
-
 function initHomeScrollReveal(outlet) {
   const sections = outlet.querySelectorAll('.home-page > section, .home-page .home-section');
   if (!sections.length) return;
@@ -67,7 +38,7 @@ function initHomeScrollReveal(outlet) {
         observer.unobserve(entry.target);
       }
     });
-  }, { threshold: 0.05, rootMargin: '0px 0px -24px 0px' });
+  }, { threshold: 0.06, rootMargin: '0px 0px -40px 0px' });
 
   sections.forEach((section) => {
     if (section.id === 'homeHero') {
@@ -81,7 +52,7 @@ function initHomeScrollReveal(outlet) {
     sections.forEach((section) => {
       if (!section.classList.contains('is-visible')) reveal(section);
     });
-  }, 800);
+  }, 900);
 }
 
 function safeHydrateSection(label, fn) {
@@ -176,11 +147,11 @@ function populateProductSection(outlet, selector, products) {
   grid.innerHTML = renderHomeProductGrid(products, { variant: 'home' });
 }
 
-function hydrateHomeSections(outlet, { products, categories, campaigns, content, primaryCampaign }) {
+function hydrateHomeSections(outlet, { products, categories, campaigns, content }) {
   safeHydrateSection('hero', () => {
     const hero = outlet.querySelector('#homeHero');
     if (hero) {
-      hero.outerHTML = renderHomeHero(content, { primaryCampaign });
+      hero.outerHTML = renderHomeHero(content);
     }
   });
 
@@ -189,8 +160,6 @@ function hydrateHomeSections(outlet, { products, categories, campaigns, content,
   safeHydrateSection('categories', () => populateCategories(outlet, categories));
   safeHydrateSection('new arrivals', () => populateProductSection(outlet, '#newArrivalsGrid', products.slice(5, 9)));
   safeHydrateSection('recommended', () => populateProductSection(outlet, '#recommendedGrid', products.slice(0, 10)));
-
-  startHomeTimer(outlet, primaryCampaign?.validUntil);
 }
 
 export async function mountHome(outlet) {
@@ -198,7 +167,7 @@ export async function mountHome(outlet) {
   const content = resolveHomeContent(bootstrap);
   const isSsrHome = bootstrap?.preRendered && outlet.getAttribute('data-storefront-ssr') === 'home';
 
-  document.title = 'StoreFront — Skincare & Beauty';
+  document.title = 'StoreFront';
 
   if (!isSsrHome) {
     outlet.innerHTML = renderHomePageShell(content);
@@ -212,8 +181,7 @@ export async function mountHome(outlet) {
     allProducts = (bootstrap.featuredProducts || []).map(mapListProduct);
     categories = bootstrap.featuredCategories || [];
     campaigns = hasFeature(FEATURES.CAMPAIGNS) ? (bootstrap.featuredCampaigns || []) : [];
-    const primaryCampaign = campaigns[0] || null;
-    hydrateHomeSections(outlet, { products: allProducts, categories, campaigns, content, primaryCampaign });
+    hydrateHomeSections(outlet, { products: allProducts, categories, campaigns, content });
     initHomeScrollReveal(outlet);
     wireHomeInteractions(outlet, allProducts, content);
     return;
@@ -241,8 +209,7 @@ export async function mountHome(outlet) {
     outlet.querySelector('#featuredProductsGrid') && (outlet.querySelector('#featuredProductsGrid').innerHTML = renderHomeEmpty('Unable to load products right now.'));
   }
 
-  const primaryCampaign = campaigns[0] || null;
-  hydrateHomeSections(outlet, { products: allProducts, categories, campaigns, content, primaryCampaign });
+  hydrateHomeSections(outlet, { products: allProducts, categories, campaigns, content });
   initHomeScrollReveal(outlet);
   wireHomeInteractions(outlet, allProducts, content);
 }

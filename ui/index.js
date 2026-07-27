@@ -57,6 +57,7 @@ export {
 export {
   HOME_DEFAULT_CONTENT,
   resolveHomeContent,
+  resolveHeroImageUrl,
 } from './home/home-config.js';
 export {
   renderHomePageShell,
