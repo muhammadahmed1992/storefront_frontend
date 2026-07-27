@@ -39,6 +39,8 @@ function mapNavItems(raw) {
           itemCount: l.itemCount ?? l.item_count ?? null,
         })),
       })),
+      // Preserve auto-discovered categories from backend
+      categories: Array.isArray(e.categories) ? e.categories : [],
     }));
   }
 

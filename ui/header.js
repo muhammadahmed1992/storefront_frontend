@@ -76,47 +76,153 @@ export function buildMegaDropdown() {
     </ul>
     <div class="mega-content-area" id="megaContentArea">
       ${MEGA_CATEGORIES.map((cat, i) => {
-        const { primary, secondary } = splitMegaGroups(cat);
+        // Merge admin-configured groups with auto-discovered categories
+        const adminGroups = (cat.groups || []).filter((g) => g?.links?.length > 0);
+        const autoCategories = cat.categories || [];
+        
+        // Determine content strategy
+        const hasAdminGroups = adminGroups.length > 0;
+        const hasAutoCategories = autoCategories.length > 0;
+        const hasContent = hasAdminGroups || hasAutoCategories;
+        
         const editorial = resolveMegaEditorial(cat);
         const editorialImg = editorial.imageUrl ? toPreviewUrl(editorial.imageUrl) : '';
         const shopHref = cat.featured?.href || Routes.products();
         const shopLabel = cat.featured?.label || `Shop all ${cat.label}`;
+        const brandThumb = cat.thumbnailUrl ? toPreviewUrl(cat.thumbnailUrl) : '';
+
+        // Determine layout
+        const layoutType = !hasContent ? 'C' 
+                         : (adminGroups.length === 1 && !hasAutoCategories) ? 'B'
+                         : (hasAdminGroups || autoCategories.length > 6) ? 'A'
+                         : 'B';
 
         return `
-        <div class="mega-panel ${i === 0 ? 'is-active' : ''}" id="megaPanel-${cat.id}" data-panel="${cat.id}" role="region" aria-label="${esc(cat.label)}" ${i === 0 ? '' : 'aria-hidden="true" hidden'}>
+        <div class="mega-panel mega-panel--layout-${layoutType} ${i === 0 ? 'is-active' : ''}" id="megaPanel-${cat.id}" data-panel="${cat.id}" role="region" aria-label="${esc(cat.label)}" ${i === 0 ? '' : 'aria-hidden="true" hidden'}>
           <div class="mega-panel-body">
-            <div class="mega-col mega-col--primary">
-              <header class="mega-col-head">
-                <h3 class="mega-col-title">${esc(cat.label)}</h3>
-                ${cat.tagline ? `<p class="mega-col-tagline type-caption">${esc(cat.tagline)}</p>` : ''}
-                <a href="${esc(shopHref)}" class="mega-shop-all" data-spa>${esc(shopLabel)} <span aria-hidden="true">→</span></a>
+            ${(() => {
+              // Layout C: No content — Premium brand showcase
+              if (layoutType === 'C') {
+                return `
+            <div class="mega-brand-showcase">
+              ${brandThumb ? `
+              <div class="mega-brand-logo">
+                <img src="${esc(brandThumb)}" alt="${esc(cat.label)}" loading="lazy" />
+              </div>` : ''}
+              <h3 class="mega-brand-name">${esc(cat.label)}</h3>
+              ${cat.tagline ? `<p class="mega-brand-tagline">${esc(cat.tagline)}</p>` : ''}
+              <a href="${esc(shopHref)}" class="btn btn-primary mega-brand-cta" data-spa>
+                ${esc(shopLabel)}
+                <svg class="icon icon-sm" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6"/>
+                </svg>
+              </a>
+            </div>`;
+              }
+
+              // Layout B: Single group OR auto-categories — Expanded single column
+              if (layoutType === 'B') {
+                const contentSource = hasAdminGroups ? 'admin' : 'auto';
+                const links = contentSource === 'admin' 
+                  ? adminGroups[0].links
+                  : autoCategories.map(c => ({
+                      label: c.name,
+                      href: `/categories/${c.slug}`,
+                      thumbnailUrl: c.imageUrl,
+                      itemCount: null,
+                    }));
+                const sectionTitle = contentSource === 'admin' 
+                  ? (adminGroups[0].title || 'Categories')
+                  : `Explore ${cat.label}`;
+
+                return `
+            <div class="mega-content-expanded">
+              <header class="mega-content-head">
+                ${brandThumb ? `
+                <div class="mega-brand-logo mega-brand-logo--sm">
+                  <img src="${esc(brandThumb)}" alt="${esc(cat.label)}" loading="lazy" />
+                </div>` : ''}
+                <div>
+                  <h3 class="mega-brand-name">${esc(cat.label)}</h3>
+                  ${cat.tagline ? `<p class="mega-brand-tagline">${esc(cat.tagline)}</p>` : ''}
+                </div>
               </header>
-              ${primary ? `
               <div class="mega-link-group">
-                <h4 class="mega-group-title type-label">${esc(primary.title || 'Featured')}</h4>
-                ${renderMegaLinkList(primary.links, linkHelpers)}
-              </div>` : renderMegaLinkList([], linkHelpers)}
-            </div>
-            <div class="mega-col mega-col--secondary">
-              ${secondary.length
-                ? secondary.map((g) => `
-              <div class="mega-link-group">
-                <h4 class="mega-group-title type-label">${esc(g.title || 'More')}</h4>
-                ${renderMegaLinkList(g.links, linkHelpers)}
-              </div>`).join('')
-                : `<div class="mega-link-group mega-link-group--muted">
-                <h4 class="mega-group-title type-label">Quick links</h4>
-                <ul class="mega-link-list" role="list">
-                  <li><a href="${esc(Routes.products())}" class="mega-link" data-spa>All products</a></li>
-                  <li><a href="${esc(Routes.categoryIndex())}" class="mega-link" data-spa>All categories</a></li>
-                  <li><a href="${esc(Routes.brandIndex())}" class="mega-link" data-spa>All brands</a></li>
-                </ul>
-              </div>`}
-            </div>
+                <h4 class="mega-group-title type-label">${esc(sectionTitle)}</h4>
+                ${renderMegaLinkList(links, linkHelpers)}
+              </div>
+              <a href="${esc(shopHref)}" class="mega-view-all" data-spa>
+                ${esc(shopLabel)} <span aria-hidden="true">→</span>
+              </a>
+            </div>`;
+              }
+
+              // Layout A: Multiple groups OR many categories — Two balanced columns
+              let primaryGroups, secondaryContent;
+              
+              if (hasAdminGroups) {
+                // Use admin-configured groups
+                const midpoint = Math.ceil(adminGroups.length / 2);
+                primaryGroups = adminGroups.slice(0, midpoint);
+                secondaryContent = adminGroups.slice(midpoint).map((g) => `
+                <div class="mega-link-group">
+                  <h4 class="mega-group-title type-label">${esc(g.title)}</h4>
+                  ${renderMegaLinkList(g.links, linkHelpers)}
+                </div>`).join('');
+              } else {
+                // Use auto-discovered categories, split across columns
+                const categoryLinks = autoCategories.map(c => ({
+                  label: c.name,
+                  href: `/categories/${c.slug}`,
+                  thumbnailUrl: c.imageUrl,
+                  itemCount: null,
+                }));
+                const midpoint = Math.ceil(categoryLinks.length / 2);
+                primaryGroups = [{
+                  title: `Explore ${cat.label}`,
+                  links: categoryLinks.slice(0, midpoint),
+                }];
+                secondaryContent = categoryLinks.slice(midpoint).length > 0
+                  ? `<div class="mega-link-group">
+                    <h4 class="mega-group-title type-label">More Categories</h4>
+                    ${renderMegaLinkList(categoryLinks.slice(midpoint), linkHelpers)}
+                  </div>`
+                  : '';
+              }
+
+              return `
+            <div class="mega-content-grid">
+              <div class="mega-content-col">
+                <header class="mega-content-head">
+                  ${brandThumb ? `
+                  <div class="mega-brand-logo mega-brand-logo--sm">
+                    <img src="${esc(brandThumb)}" alt="${esc(cat.label)}" loading="lazy" />
+                  </div>` : ''}
+                  <div>
+                    <h3 class="mega-brand-name">${esc(cat.label)}</h3>
+                    ${cat.tagline ? `<p class="mega-brand-tagline">${esc(cat.tagline)}</p>` : ''}
+                  </div>
+                </header>
+                ${primaryGroups.map((g) => `
+                <div class="mega-link-group">
+                  <h4 class="mega-group-title type-label">${esc(g.title)}</h4>
+                  ${renderMegaLinkList(g.links, linkHelpers)}
+                </div>`).join('')}
+              </div>
+              <div class="mega-content-col">
+                ${secondaryContent}
+                <a href="${esc(shopHref)}" class="mega-view-all" data-spa>
+                  ${esc(shopLabel)} <span aria-hidden="true">→</span>
+                </a>
+              </div>
+            </div>`;
+            })()}
             <aside class="mega-editorial" aria-label="Featured">
               <div class="mega-editorial-media">
                 ${editorialImg
                   ? `<img class="mega-editorial-image" src="${esc(editorialImg)}" alt="" loading="lazy">`
+                  : brandThumb
+                  ? `<img class="mega-editorial-image" src="${esc(brandThumb)}" alt="" loading="lazy">`
                   : `<div class="mega-editorial-placeholder" aria-hidden="true"></div>`}
               </div>
               <div class="mega-editorial-copy">

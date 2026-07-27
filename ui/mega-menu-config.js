@@ -67,7 +67,7 @@ export function splitMegaGroups(cat) {
 
 export function renderMegaLinkList(links, { esc, toPreviewUrl, showCount = true } = {}) {
   if (!links?.length) {
-    return '<p class="mega-link-empty type-caption">No items available</p>';
+    return ''; // Return empty string — caller should filter groups before rendering
   }
   return `
 <ul class="mega-link-list" role="list">
