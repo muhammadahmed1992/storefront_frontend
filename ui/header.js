@@ -1,6 +1,11 @@
 import { cartStore } from '../components/api.js';
 import { Routes, goToSearch } from '../utils/routing/navigation.js';
 import { MEGA_CATEGORIES } from '../components/nav-catalog.js';
+import {
+  resolveMegaEditorial,
+  splitMegaGroups,
+  renderMegaLinkList,
+} from './mega-menu-config.js';
 import AuthService from '../services/auth.service.js';
 import { getTenantCurrency } from '../utils/tenant-currency.js';
 import { getCurrencyLabel } from '../utils/currency.js';
@@ -49,15 +54,17 @@ function navLinkClass(href) {
 }
 
 export function buildMegaDropdown() {
+  const linkHelpers = { esc, toPreviewUrl, showCount: true };
+
   return `
 <div class="mega-dropdown" id="megaDropdown" hidden role="menu" aria-label="Browse categories">
   <div class="mega-layout">
     <ul class="mega-left-rail" id="megaLeftRail" role="list">
       ${MEGA_CATEGORIES.map((cat, i) => `
-        <li class="mega-cat-item ${i === 0 ? 'is-active' : ''}" data-cat="${cat.id}" role="menuitem" tabindex="${i === 0 ? '0' : '-1'}">
+        <li class="mega-cat-item ${i === 0 ? 'is-active' : ''}" data-cat="${cat.id}" role="menuitem" tabindex="${i === 0 ? '0' : '-1'}" aria-controls="megaPanel-${cat.id}">
           <span class="mega-cat-icon">
             ${cat.thumbnailUrl
-              ? `<img class="mega-cat-thumb" src="${esc(toPreviewUrl(cat.thumbnailUrl))}" alt="">`
+              ? `<img class="mega-cat-thumb" src="${esc(toPreviewUrl(cat.thumbnailUrl))}" alt="" loading="lazy">`
               : `<span class="mega-cat-fallback">${esc(initials(cat.label || cat.icon || 'C'))}</span>`}
           </span>
           <span class="mega-cat-label">${esc(cat.label)}</span>
@@ -67,48 +74,60 @@ export function buildMegaDropdown() {
         </li>
       `).join('')}
     </ul>
-    <div class="mega-right-panel">
-      ${MEGA_CATEGORIES.map((cat, i) => `
-        <div class="mega-panel ${i === 0 ? 'is-active' : ''}" data-panel="${cat.id}" role="region" aria-label="${esc(cat.label)}">
-          <div class="mega-panel-header">
-            <h6 class="mega-panel-title type-h4">
-              <span aria-hidden="true">${cat.icon || ''}</span>
-              ${esc(cat.label)}
-              <span class="mega-panel-tagline">${esc(cat.tagline || '')}</span>
-            </h6>
-            <a href="${cat.featured?.href || Routes.products()}" class="mega-panel-see-all" data-spa>See all</a>
-          </div>
-          <div class="mega-panel-grid">
-            ${cat.groups.map((g) => `
-              <div class="mega-panel-group">
-                <div class="mega-group-title type-label">${esc(g.title)}</div>
-                <div class="mega-card-grid">
-                  ${g.links.map((l) => `
-                    <a href="${l.href}" class="mega-card-link" data-spa>
-                      <div class="mega-card-thumb-wrap">
-                        ${l.thumbnailUrl
-                          ? `<img class="mega-card-thumb" src="${esc(toPreviewUrl(l.thumbnailUrl))}" alt="">`
-                          : `<div class="mega-card-fallback">${esc(initials(l.label))}</div>`}
-                      </div>
-                      <div class="mega-card-meta">
-                        <span class="mega-card-title">${esc(l.label)}</span>
-                        ${(l.itemCount ?? null) !== null
-                          ? `<span class="mega-card-sub type-caption">${esc(String(l.itemCount))} items</span>`
-                          : ''}
-                      </div>
-                    </a>
-                  `).join('')}
-                </div>
+    <div class="mega-content-area" id="megaContentArea">
+      ${MEGA_CATEGORIES.map((cat, i) => {
+        const { primary, secondary } = splitMegaGroups(cat);
+        const editorial = resolveMegaEditorial(cat);
+        const editorialImg = editorial.imageUrl ? toPreviewUrl(editorial.imageUrl) : '';
+        const shopHref = cat.featured?.href || Routes.products();
+        const shopLabel = cat.featured?.label || `Shop all ${cat.label}`;
+
+        return `
+        <div class="mega-panel ${i === 0 ? 'is-active' : ''}" id="megaPanel-${cat.id}" data-panel="${cat.id}" role="region" aria-label="${esc(cat.label)}" ${i === 0 ? '' : 'aria-hidden="true" hidden'}>
+          <div class="mega-panel-body">
+            <div class="mega-col mega-col--primary">
+              <header class="mega-col-head">
+                <h3 class="mega-col-title">${esc(cat.label)}</h3>
+                ${cat.tagline ? `<p class="mega-col-tagline type-caption">${esc(cat.tagline)}</p>` : ''}
+                <a href="${esc(shopHref)}" class="mega-shop-all" data-spa>${esc(shopLabel)} <span aria-hidden="true">→</span></a>
+              </header>
+              ${primary ? `
+              <div class="mega-link-group">
+                <h4 class="mega-group-title type-label">${esc(primary.title || 'Featured')}</h4>
+                ${renderMegaLinkList(primary.links, linkHelpers)}
+              </div>` : renderMegaLinkList([], linkHelpers)}
+            </div>
+            <div class="mega-col mega-col--secondary">
+              ${secondary.length
+                ? secondary.map((g) => `
+              <div class="mega-link-group">
+                <h4 class="mega-group-title type-label">${esc(g.title || 'More')}</h4>
+                ${renderMegaLinkList(g.links, linkHelpers)}
+              </div>`).join('')
+                : `<div class="mega-link-group mega-link-group--muted">
+                <h4 class="mega-group-title type-label">Quick links</h4>
+                <ul class="mega-link-list" role="list">
+                  <li><a href="${esc(Routes.products())}" class="mega-link" data-spa>All products</a></li>
+                  <li><a href="${esc(Routes.categoryIndex())}" class="mega-link" data-spa>All categories</a></li>
+                  <li><a href="${esc(Routes.brandIndex())}" class="mega-link" data-spa>All brands</a></li>
+                </ul>
+              </div>`}
+            </div>
+            <aside class="mega-editorial" aria-label="Featured">
+              <div class="mega-editorial-media">
+                ${editorialImg
+                  ? `<img class="mega-editorial-image" src="${esc(editorialImg)}" alt="" loading="lazy">`
+                  : `<div class="mega-editorial-placeholder" aria-hidden="true"></div>`}
               </div>
-            `).join('')}
+              <div class="mega-editorial-copy">
+                <h4 class="mega-editorial-title">${esc(editorial.title)}</h4>
+                <p class="mega-editorial-text type-caption">${esc(editorial.subtitle)}</p>
+                <a href="${esc(editorial.ctaHref)}" class="btn btn-primary btn-sm mega-editorial-cta" data-spa>${esc(editorial.ctaLabel)}</a>
+              </div>
+            </aside>
           </div>
-          <div class="mega-panel-footer">
-            <a href="${cat.featured?.href || Routes.products()}" class="btn btn-primary btn-sm" data-spa>
-              ${esc(cat.featured?.label || `Shop all ${cat.label}`)} &rarr;
-            </a>
-          </div>
-        </div>
-      `).join('')}
+        </div>`;
+      }).join('')}
     </div>
   </div>
 </div>`;
@@ -467,10 +486,22 @@ export function attachHeaderListeners(slot) {
 
 function activateMegaPanel(slot, item) {
   const cat = item.dataset.cat;
-  slot.querySelectorAll('.mega-cat-item').forEach((i) => i.classList.remove('is-active'));
-  slot.querySelectorAll('.mega-panel').forEach((p) => p.classList.remove('is-active'));
+  slot.querySelectorAll('.mega-cat-item').forEach((i) => {
+    i.classList.remove('is-active');
+    i.setAttribute('tabindex', i === item ? '0' : '-1');
+  });
+  slot.querySelectorAll('.mega-panel').forEach((p) => {
+    const isActive = p.dataset.panel === cat;
+    p.classList.toggle('is-active', isActive);
+    if (isActive) {
+      p.removeAttribute('hidden');
+      p.setAttribute('aria-hidden', 'false');
+    } else {
+      p.setAttribute('hidden', '');
+      p.setAttribute('aria-hidden', 'true');
+    }
+  });
   item.classList.add('is-active');
-  slot.querySelector(`.mega-panel[data-panel="${cat}"]`)?.classList.add('is-active');
 }
 
 export function mountHeader() {

@@ -34,6 +34,7 @@ import { FEATURES, getEnabledFeatures, hasFeature } from './utils/features.js';
 import { mountHeader, refreshHeader, updateCartBadge } from './ui/header.js';
 import { mountAnnouncementBar } from './ui/announcement-bar.js';
 import { mountFooter } from './ui/footer.js';
+import { setMegaMenuEditorialConfig } from './ui/mega-menu-config.js';
 
 /* ── Register all routes ─────────────────────────────────────────── */
 registerView('home',         mountHome);
@@ -73,6 +74,11 @@ async function restoreAuthSession() {
       setAdminMenuConfig(navItems);
       refreshMegaCategoriesFromStorage();
     }
+    const editorial = storefrontBootstrap.homeContent?.megaMenu?.editorial
+      || storefrontBootstrap.homeContent?.megaMenu
+      || storefrontBootstrap.branding?.megaMenuEditorial
+      || storefrontBootstrap.branding?.megaMenu;
+    if (editorial) setMegaMenuEditorialConfig(editorial);
   }
 
   await Promise.all([

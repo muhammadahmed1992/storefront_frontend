@@ -70,6 +70,12 @@ export {
   renderHomeProductGrid,
   renderHomeEmpty,
 } from './home/home-sections.js';
+export {
+  setMegaMenuEditorialConfig,
+  resolveMegaEditorial,
+  splitMegaGroups,
+  renderMegaLinkList,
+} from './mega-menu-config.js';
 export { mountTaxonomyIndex, getTaxonomyIndexConfig } from './taxonomy-index.js';
 export { renderProductCard, renderListingProductFigure } from './product/product-card.js';
 export {
