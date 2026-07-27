@@ -33,10 +33,13 @@ import {
   findCampaignForBrand,
   campaignBannerHtml,
 } from '../utils/campaign-storefront.js';
-import { consumeCategoryBootstrap, consumeBrandBootstrap, consumeProductsBootstrap } from '../utils/storefront-bootstrap.js';
+import {
+  consumeCategoryBootstrap, consumeBrandBootstrap, consumeProductsBootstrap,
+} from '../utils/storefront-bootstrap.js';
 import {
   applyProductListingGridSkeleton,
   clearListingCsrPending,
+  hasDynamicListingQuery,
   matchesBrandBootstrapContext,
   matchesCategoryBootstrapContext,
   matchesProductsBootstrapContext,
@@ -302,20 +305,26 @@ export async function mountProducts(outlet, params) {
   const brandBootstrap = brandSlug
     ? consumeBrandBootstrap(brandSlug)
     : null;
+  const listingSearchParams = params instanceof URLSearchParams
+    ? params
+    : new URLSearchParams(params?.toString?.() || window.location.search);
   const isSsrCategory = Boolean(
     categoryBootstrap
     && outlet.getAttribute('data-storefront-ssr') === 'category'
-    && matchesCategoryBootstrapContext(ctx, categoryBootstrap),
+    && matchesCategoryBootstrapContext(ctx, categoryBootstrap)
+    && !hasDynamicListingQuery(listingSearchParams, categoryBootstrap),
   );
   const isSsrBrand = Boolean(
     brandBootstrap
     && outlet.getAttribute('data-storefront-ssr') === 'brand'
-    && matchesBrandBootstrapContext(ctx, brandBootstrap),
+    && matchesBrandBootstrapContext(ctx, brandBootstrap)
+    && !hasDynamicListingQuery(listingSearchParams, brandBootstrap),
   );
   const isSsrProducts = Boolean(
     productsBootstrap
     && outlet.getAttribute('data-storefront-ssr') === 'products'
-    && matchesProductsBootstrapContext(ctx, productsBootstrap),
+    && matchesProductsBootstrapContext(ctx, productsBootstrap)
+    && !hasDynamicListingQuery(listingSearchParams, productsBootstrap),
   );
   const isSsrCategoryShell = Boolean(
     categorySlug

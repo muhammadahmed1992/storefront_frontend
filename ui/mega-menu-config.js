@@ -3,7 +3,7 @@
  * No backend changes — reads optional bootstrap.homeContent.megaMenu / branding.
  */
 import { Routes } from '../utils/routing/navigation.js';
-import { resolveNavBrandSlug } from '../components/nav-catalog.js';
+import { resolveNavBrandSlug, resolveNavBrandShopHref } from '../components/nav-catalog.js';
 import { peekStorefrontBootstrap } from '../utils/storefront-bootstrap.js';
 
 const DEFAULT_EDITORIAL = {
@@ -70,7 +70,7 @@ export function resolveMegaEditorial(cat) {
     title: perCat?.title || cat?.label || tenant.title || DEFAULT_EDITORIAL.title,
     subtitle: perCat?.subtitle || cat?.tagline || tenant.subtitle || DEFAULT_EDITORIAL.subtitle,
     ctaLabel: perCat?.ctaLabel || cat?.featured?.label || tenant.ctaLabel || DEFAULT_EDITORIAL.ctaLabel,
-    ctaHref: perCat?.ctaHref || cat?.featured?.href || tenant.ctaHref || DEFAULT_EDITORIAL.ctaHref || Routes.products(),
+    ctaHref: perCat?.ctaHref || resolveNavBrandShopHref(cat) || tenant.ctaHref || DEFAULT_EDITORIAL.ctaHref || Routes.products(),
   };
 }
 

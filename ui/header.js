@@ -1,6 +1,6 @@
 import { cartStore } from '../components/api.js';
 import { Routes, goToSearch } from '../utils/routing/navigation.js';
-import { MEGA_CATEGORIES, resolveNavBrandSlug } from '../components/nav-catalog.js';
+import { MEGA_CATEGORIES, resolveNavBrandSlug, resolveNavBrandShopHref } from '../components/nav-catalog.js';
 import {
   resolveMegaEditorial,
   splitMegaGroups,
@@ -88,7 +88,7 @@ export function buildMegaDropdown() {
         
         const editorial = resolveMegaEditorial(cat);
         const editorialImg = editorial.imageUrl ? toPreviewUrl(editorial.imageUrl) : '';
-        const shopHref = cat.featured?.href || Routes.products();
+        const shopHref = resolveNavBrandShopHref(cat);
         const shopLabel = cat.featured?.label || `Shop all ${cat.label}`;
         const brandThumb = cat.thumbnailUrl ? toPreviewUrl(cat.thumbnailUrl) : '';
 
@@ -291,7 +291,7 @@ function buildMobileNavCategoryPanels() {
   ${cat.groups.flatMap((g) => g.links).map((l) =>
     `<a href="${l.href}" data-spa>${esc(l.label)}</a>`,
   ).join('')}
-  <a class="mobile-nav-featured" href="${cat.featured?.href || Routes.products()}" data-spa>
+  <a class="mobile-nav-featured" href="${esc(resolveNavBrandShopHref(cat))}" data-spa>
     ${esc(cat.featured?.label || `Shop all ${cat.label}`)} →
   </a>
 </div>`).join('');
@@ -367,7 +367,7 @@ export function renderHeader() {
     .slice(0, 5)
     .map((cat) => ({
       label: cat?.label || 'Category',
-      href: cat?.featured?.href || Routes.products(),
+      href: resolveNavBrandShopHref(cat),
     }));
 
   return `

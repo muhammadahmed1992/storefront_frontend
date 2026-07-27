@@ -16,6 +16,22 @@ export function resolveNavBrandSlug(navItem) {
   return slug;
 }
 
+/** Shop-all href for a nav brand — never emit /brands/:numericId. */
+export function resolveNavBrandShopHref(navItem) {
+  const slug = resolveNavBrandSlug(navItem);
+  if (!slug) return Routes.products();
+
+  const featuredHref = String(navItem?.featured?.href || '').trim();
+  const brandPathMatch = featuredHref.match(/^\/brands\/([^/?#]+)/);
+  if (brandPathMatch && !/^\d+$/.test(brandPathMatch[1])) {
+    return featuredHref;
+  }
+  if (featuredHref && !brandPathMatch) {
+    return featuredHref;
+  }
+  return Routes.brandListing(slug);
+}
+
 export function setAdminMenuConfig(items) {
   adminMenuMemory = Array.isArray(items) && items.length ? items : null;
 }
