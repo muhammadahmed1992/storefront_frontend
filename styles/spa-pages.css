@@ -3070,3 +3070,17 @@ body:has(.home-page) .shell-footer {
   max-width: 1440px;
 }
 
+/* ═══════════════════════════════════════════════════════════════════
+   PHASE 13.9 — CART & CHECKOUT UI POLISH
+═══════════════════════════════════════════════════════════════════ */
+
+.cart-page-item:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--color-neutral-300);
+}
+
+.cart-page-item .remove-btn:hover {
+  background: color-mix(in srgb, var(--color-error) 8%, transparent);
+  color: var(--color-error);
+}
+
