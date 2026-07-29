@@ -8,7 +8,7 @@ export const HOME_DEFAULT_CONTENT = {
     title: 'Shop what you love',
     subtitle: 'Discover curated products, seasonal collections, and offers tailored to your store.',
     /** Prefer bootstrap.branding.heroImageUrl / lifestyleImageUrl when available. */
-    imageUrl: null,
+    imageUrl: 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=800&h=800&fit=crop&q=85',
     primaryCta: { label: 'Shop now', href: null },
     secondaryCta: { label: 'Browse categories', href: null },
   },
