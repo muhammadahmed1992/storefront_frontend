@@ -20,6 +20,7 @@ import AttributeTypesService from '../services/attribute-types.service.js';
 import AdminService          from '../services/admin.service.js';
 import UploadsService        from '../services/uploads.service.js';
 import AuthService           from '../services/auth.service.js';
+import ReviewsService        from '../services/reviews.service.js';
 import StorefrontService     from '../services/storefront.service.js';
 import { getTenantCurrency } from '../utils/tenant-currency.js';
 import { BASE_URL }          from '../services/http.js';
@@ -119,8 +120,22 @@ const auth = {
   logout: () => AuthService.logout(),
 };
 
+const reviews = {
+  listByProduct: (productId, p) => ReviewsService.listByProduct(productId, p),
+  stats: (productId) => ReviewsService.stats(productId),
+  getUserContext: (productId) => ReviewsService.getUserContext(productId),
+  create: (d) => ReviewsService.create(d),
+  update: (id, d) => ReviewsService.update(id, d),
+  delete: (id) => ReviewsService.delete(id),
+  adminList: (p) => ReviewsService.adminList(p),
+  adminUpdateStatus: (id, status) => ReviewsService.adminUpdateStatus(id, status),
+  adminBulkUpdateStatus: (ids, status) => ReviewsService.adminBulkUpdateStatus(ids, status),
+  adminDelete: (id) => ReviewsService.adminDelete(id),
+  adminBulkDelete: (ids) => ReviewsService.adminBulkDelete(ids),
+};
+
 export const api = {
-  products, categories, brands, orders, users, ingredients, attributeTypes, admin, uploads, auth,
+  products, categories, brands, orders, users, ingredients, attributeTypes, admin, uploads, auth, reviews,
   storefront: StorefrontService,
   BASE_URL,
 };

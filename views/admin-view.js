@@ -50,6 +50,7 @@ import { useCatalogStore } from "../stores/catalogStore.js";
 import { useSuperAdminStore } from "../stores/superAdminStore.js";
 import { useCampaignsStore } from "../stores/campaignsStore.js";
 import { usePromotionsStore } from "../stores/promotionsStore.js";
+import { useReviewsStore } from "../stores/reviewsStore.js";
 
 // Import tab components
 import { renderDashboard } from "./admin/tabs/DashboardTab.js";
@@ -64,6 +65,7 @@ import {
 } from "../utils/catalog-lifecycle.js";
 import { renderCampaigns } from "./admin/tabs/CampaignsTab.js";
 import { renderPromotions } from "./admin/tabs/PromotionsTab.js";
+import { renderReviews } from "./admin/tabs/ReviewsTab.js";
 import { renderSettings } from "./admin/tabs/SettingsTab.js";
 import { getTenantCurrency } from "../utils/tenant-currency.js";
 
@@ -212,6 +214,7 @@ export async function mountAdmin(outlet) {
       superAdminStore: useSuperAdminStore.getState(),
       campaignsStore: useCampaignsStore.getState(),
       promotionsStore: usePromotionsStore.getState(),
+      reviewsStore: useReviewsStore.getState(),
     };
   }
 
@@ -823,7 +826,7 @@ export async function mountAdmin(outlet) {
   function renderTab(key) {
     // Prevent Super Admin from accessing tenant business tabs
     if (userIsSuperAdmin) {
-      const tenantBusinessTabs = ['dashboard', 'orders', 'products', 'catalog', 'attrTypes', 'menu', 'settings', 'campaigns', 'promotions'];
+      const tenantBusinessTabs = ['dashboard', 'orders', 'products', 'catalog', 'reviews', 'attrTypes', 'menu', 'settings', 'campaigns', 'promotions'];
       if (tenantBusinessTabs.includes(key)) {
         showToast('error', 'Super Admin cannot access tenant business data. Use Tenants tab to manage licensing.');
         setTab('tenants');
@@ -865,6 +868,16 @@ export async function mountAdmin(outlet) {
         catalogStore.getState().loadCategories(true);
         catalogStore.getState().loadBrands(true);
         renderCatalog(content);
+        break;
+      case "reviews":
+        productsStore.getState().loadProducts(true);
+        renderReviews(content, getTabStores(), showToast, {
+          openDrawer,
+          closeDrawer,
+          setDrawerLoading,
+          productsStore: useProductsStore.getState(),
+        });
+        useReviewsStore.getState().loadReviews();
         break;
       case "attrTypes":
         catalogStore.getState().loadCategories(true);

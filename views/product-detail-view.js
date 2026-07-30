@@ -23,6 +23,7 @@ import {
 } from '../utils/campaign-storefront.js';
 
 import { consumeProductBootstrap } from '../utils/storefront-bootstrap.js';
+import { mountProductReviewsSection } from '../ui/reviews/product-reviews-section.js';
 
 function matchesProductBootstrapContext(bootstrap, { slug, skuParam }) {
   const listing = bootstrap?.listingContext;
@@ -286,6 +287,7 @@ export async function mountProduct(outlet, params) {
       related,
       activeCampaigns,
     });
+    void mountProductReviewsSection(outlet, product.id);
     return;
   }
 
@@ -534,12 +536,21 @@ async function renderProductDetail(outlet, { product, categorySlug, slug, skuPar
   </div>
 </div>
 
-<br>
+<!-- Customer Reviews -->
+<section class="pdp-section pdp-reviews-section" id="productReviewsSection"></section>
 
-<div id="relatedSection">
-  <h5 class="mb-5 text-xl">You may also like</h5>
-  <div class="row row-cols-2 lg:row-cols-4 gap-rows-8 max-sm:gap-1" id="relatedGrid">
-    <div class="col-12 text-secondary">Loading related products…</div>
+<!-- Related Products Section -->
+<section class="pdp-section pdp-related-section" id="relatedSection">
+  <div class="container">
+    <div class="home-section-head">
+      <div>
+        <h2 class="home-section-title">You May Also Like</h2>
+        <p class="home-section-subtitle">Curated recommendations based on this product</p>
+      </div>
+    </div>
+    <div class="row row-cols-2 lg:row-cols-4 gap-rows-8" id="relatedGrid">
+      <div class="col-12 text-secondary" style="padding: var(--space-10) 0; text-align: center;">Loading related products…</div>
+    </div>
   </div>
 </div>
 `;
@@ -602,4 +613,6 @@ async function renderProductDetail(outlet, { product, categorySlug, slug, skuPar
       relatedGrid.innerHTML = '<div class="col-12 text-secondary">Could not load related products.</div>';
     }
   }
+
+  void mountProductReviewsSection(outlet, product.id);
 }
