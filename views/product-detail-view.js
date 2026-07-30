@@ -33,6 +33,7 @@ import {
 } from '../utils/campaign-storefront.js';
 
 import { consumeProductBootstrap } from '../utils/storefront-bootstrap.js';
+import { mountProductReviewsSection } from '../ui/reviews/product-reviews-section.js';
 
 function matchesProductBootstrapContext(bootstrap, { slug, skuParam }) {
   const listing = bootstrap?.listingContext;
@@ -276,6 +277,7 @@ export async function mountProduct(outlet, params) {
       related,
       activeCampaigns,
     });
+    void mountProductReviewsSection(outlet, product.id);
     return;
   }
 
@@ -615,6 +617,9 @@ ${(product.attributes || []).length || (product.ingredients || []).length || sel
   </div>
 </section>` : ''}
 
+<!-- Customer Reviews -->
+<section class="pdp-section pdp-reviews-section" id="productReviewsSection"></section>
+
 <!-- Related Products Section -->
 <section class="pdp-section pdp-related-section" id="relatedSection">
   <div class="container">
@@ -689,4 +694,6 @@ ${(product.attributes || []).length || (product.ingredients || []).length || sel
       relatedGrid.innerHTML = '<div class="col-12 text-secondary">Could not load related products.</div>';
     }
   }
+
+  void mountProductReviewsSection(outlet, product.id);
 }
