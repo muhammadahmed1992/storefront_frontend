@@ -225,6 +225,46 @@ export function renderOrders(el, stores, showToast) {
     }
   }
 
+  function renderDiscountSummary(o, subtotal, orderTotal, shipping, tax, currency) {
+    const discountSource = o.discountSource || o.discount_source || 'none';
+    const storedDiscount = Number(o.discountAmount || o.discount_amount || 0);
+    const fallbackDiscount = subtotal > orderTotal ? subtotal - orderTotal - shipping - tax : 0;
+    const discountAmount = storedDiscount > 0 ? storedDiscount : fallbackDiscount;
+
+    if (discountAmount <= 0) return '';
+
+    const promoCode = o.appliedPromoCode || o.applied_promo_code || null;
+    const campaignTitle = o.appliedCampaignTitle || o.applied_campaign_title || null;
+    const campaignCode = o.appliedCampaignCode || o.applied_campaign_code || null;
+
+    if (discountSource === 'promo' || ((discountSource === 'none' || !discountSource) && promoCode)) {
+      const label = promoCode ? `Promo discount (${promoCode})` : 'Promo discount';
+      return `
+  <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:14px;gap:12px;">
+    <span style="color:#059669;">${esc(label)}</span>
+    <span style="color:#059669;font-weight:600;white-space:nowrap;">-${formatCurrency(discountAmount, currency)}</span>
+  </div>`;
+    }
+
+    if (discountSource === 'campaign' || campaignTitle || campaignCode) {
+      const parts = ['Campaign discount'];
+      if (campaignTitle) parts.push(campaignTitle);
+      const codeSuffix = campaignCode ? ` (${campaignCode})` : '';
+      const label = `${parts.join(' — ')}${codeSuffix}`;
+      return `
+  <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:14px;gap:12px;">
+    <span style="color:#059669;">${esc(label)}</span>
+    <span style="color:#059669;font-weight:600;white-space:nowrap;">-${formatCurrency(discountAmount, currency)}</span>
+  </div>`;
+    }
+
+    return `
+  <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:14px;">
+    <span style="color:#059669;">Discount</span>
+    <span style="color:#059669;font-weight:600;">-${formatCurrency(discountAmount, currency)}</span>
+  </div>`;
+  }
+
   function renderOrderDetailHtml(o) {
     const statusId = Number(o.status_id || o.statusId || 1);
     const items = o.items || o.orderItems || o.order_items || [];
@@ -242,12 +282,11 @@ export function renderOrders(el, stores, showToast) {
 
     const orderTotal = Number(o.totalAmount || o.total_amount || 0);
     const orderSubtotal = Number(o.subtotalAmount || o.subtotal_amount || o.subtotal || 0);
-    const discount = Number(o.discountAmount || o.discount_amount || 0);
     const shipping = Number(o.shippingCost || o.shipping_cost || 0);
     const tax = Number(o.taxAmount || o.tax_amount || 0);
     const subtotal = orderSubtotal > 0 ? orderSubtotal : calculatedSubtotal;
-    const calculatedDiscount = discount > 0 ? discount : (subtotal > orderTotal ? subtotal - orderTotal - shipping - tax : 0);
     const total = orderTotal;
+    const discountSummaryHtml = renderDiscountSummary(o, subtotal, orderTotal, shipping, tax, currency);
 
     return `
 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;padding-bottom:16px;border-bottom:2px solid #e5e7eb;">
@@ -330,11 +369,7 @@ ${items.length > 0 ? `
     <span style="color:#6b7280;">Subtotal</span>
     <span style="color:#1f2937;font-weight:600;">${formatCurrency(subtotal, currency)}</span>
   </div>
-  ${calculatedDiscount > 0 ? `
-  <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:14px;">
-    <span style="color:#059669;">Discount</span>
-    <span style="color:#059669;font-weight:600;">-${formatCurrency(calculatedDiscount, currency)}</span>
-  </div>` : ''}
+  ${discountSummaryHtml}
   ${shipping > 0 ? `
   <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:14px;">
     <span style="color:#6b7280;">Shipping</span>
