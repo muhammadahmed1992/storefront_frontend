@@ -251,6 +251,7 @@ export const Routes = {
   },
   cart: () => buildRoute(VIEWS.CART),
   checkout: () => buildRoute(VIEWS.CHECKOUT),
+  confirmation: () => buildRoute(VIEWS.CONFIRMATION),
   login: () => buildRoute(VIEWS.LOGIN),
   signup: () => buildRoute(VIEWS.SIGNUP),
   saved: () => buildRoute(VIEWS.SAVED),

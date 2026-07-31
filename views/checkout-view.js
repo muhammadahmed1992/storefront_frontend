@@ -2,9 +2,25 @@ import { cartStore, api } from '../components/api.js';
 import { navigate, Routes } from '../utils/routing/navigation.js';
 import { formatCurrency } from '../utils/currency.js';
 import { renderCheckoutTotalsHtml, previewTotal } from '../utils/checkout-totals.js';
+import { getAuthUser, displayName, isAuthenticated, setAuthRedirect } from '../utils/auth.js';
+
+function esc(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
 
 export async function mountCheckout(outlet) {
   document.title = 'Checkout — StoreFront';
+
+  const user = getAuthUser();
+  if (!isAuthenticated()) {
+    setAuthRedirect(Routes.checkout());
+    navigate('login');
+    return;
+  }
 
   const items = cartStore.items;
   if (items.length === 0) {
@@ -18,14 +34,17 @@ export async function mountCheckout(outlet) {
     return;
   }
 
-    try {
-      await cartStore.refreshPricingPreview();
-    } catch (err) {
-      console.error('[checkout] pricing preview failed:', err);
-    }
+  try {
+    await cartStore.refreshPricingPreview();
+  } catch (err) {
+    console.error('[checkout] pricing preview failed:', err);
+  }
 
-    const preview = cartStore.pricingPreview;
-    const total = previewTotal(preview);
+  const preview = cartStore.pricingPreview;
+  const total = previewTotal(preview);
+  const accountName = displayName(user);
+  const accountEmail = user.email || '—';
+  const defaultPhone = user.phone || '';
 
   outlet.innerHTML = `
 <section class="overflow-hidden">
@@ -35,21 +54,13 @@ export async function mountCheckout(outlet) {
         <div class="py-10 md:mr-10">
           <form id="checkoutForm" style="display: flex; flex-direction: column; gap: var(--space-6);">
             <article style="background: var(--color-neutral-0); border: 1px solid var(--color-border-light); border-radius: var(--radius-lg); padding: var(--space-6); box-shadow: var(--shadow-sm);">
-              <h2 style="font-family: var(--font-heading); font-size: var(--text-xl); font-weight: var(--font-semibold); color: var(--color-brand-navy); margin: 0 0 var(--space-5);">Contact Information</h2>
-              <fieldset class="row gap-3" style="border: none; padding: 0; margin: 0;">
-                <div class="sm:col-6" style="margin-bottom: var(--space-4);">
-                  <label class="form-label" style="display: block; font-size: var(--text-sm); font-weight: var(--font-medium); color: var(--color-text); margin-bottom: var(--space-2);">Full Name *</label>
-                  <input type="text" class="form-control" name="fullName" placeholder="Your full name" required style="width: 100%; padding: var(--space-3); font-size: var(--text-base); border: 1.5px solid var(--color-border); border-radius: var(--radius-md);">
-                </div>
-                <div class="sm:col-6" style="margin-bottom: var(--space-4);">
-                  <label class="form-label" style="display: block; font-size: var(--text-sm); font-weight: var(--font-medium); color: var(--color-text); margin-bottom: var(--space-2);">Phone *</label>
-                  <input type="tel" class="form-control" name="phone" placeholder="+92 300 0000000" required style="width: 100%; padding: var(--space-3); font-size: var(--text-base); border: 1.5px solid var(--color-border); border-radius: var(--radius-md);">
-                </div>
-                <div class="sm:col-6" style="margin-bottom: 0;">
-                  <label class="form-label" style="display: block; font-size: var(--text-sm); font-weight: var(--font-medium); color: var(--color-text); margin-bottom: var(--space-2);">Email <span style="color: var(--color-text-muted); font-weight: var(--font-normal);">(optional)</span></label>
-                  <input type="email" class="form-control" name="email" placeholder="your@email.com" style="width: 100%; padding: var(--space-3); font-size: var(--text-base); border: 1.5px solid var(--color-border); border-radius: var(--radius-md);">
-                </div>
-              </fieldset>
+              <h2 style="font-family: var(--font-heading); font-size: var(--text-xl); font-weight: var(--font-semibold); color: var(--color-brand-navy); margin: 0 0 var(--space-5);">Your Account</h2>
+              <dl style="display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; font-size: var(--text-sm);">
+                <dt style="color: var(--color-text-secondary);">Name</dt>
+                <dd style="margin: 0; font-weight: var(--font-medium);">${esc(accountName)}</dd>
+                <dt style="color: var(--color-text-secondary);">Email</dt>
+                <dd style="margin: 0;">${esc(accountEmail)}</dd>
+              </dl>
             </article>
 
             <article style="background: var(--color-neutral-0); border: 1px solid var(--color-border-light); border-radius: var(--radius-lg); padding: var(--space-6); box-shadow: var(--shadow-sm);">
@@ -72,6 +83,11 @@ export async function mountCheckout(outlet) {
                 <div class="col-12" style="margin-bottom: var(--space-4);">
                   <label class="form-label" style="display: block; font-size: var(--text-sm); font-weight: var(--font-medium); color: var(--color-text); margin-bottom: var(--space-2);">Address *</label>
                   <input type="text" class="form-control" name="address" placeholder="Street, area, district" required style="width: 100%; padding: var(--space-3); font-size: var(--text-base); border: 1.5px solid var(--color-border); border-radius: var(--radius-md);">
+                </div>
+                <div class="col-12" style="margin-bottom: var(--space-4);">
+                  <label class="form-label" style="display: block; font-size: var(--text-sm); font-weight: var(--font-medium); color: var(--color-text); margin-bottom: var(--space-2);">Phone *</label>
+                  <input type="tel" class="form-control" name="phone" placeholder="+92 300 0000000" value="${esc(defaultPhone)}" required style="width: 100%; padding: var(--space-3); font-size: var(--text-base); border: 1.5px solid var(--color-border); border-radius: var(--radius-md);">
+                  <p style="margin: var(--space-2) 0 0; font-size: var(--text-xs); color: var(--color-text-muted);">Delivery contact number for this order.</p>
                 </div>
                 <div class="col-12" style="margin-bottom: 0;">
                   <label class="form-label" style="display: block; font-size: var(--text-sm); font-weight: var(--font-medium); color: var(--color-text); margin-bottom: var(--space-2);">Additional Notes</label>
@@ -105,10 +121,10 @@ export async function mountCheckout(outlet) {
             return `
             <figure style="display: flex; gap: var(--space-3); align-items: start; margin: 0;">
               <div style="flex-shrink: 0; width: 64px; height: 64px; background: var(--color-neutral-50); border: 1px solid var(--color-border-light); border-radius: var(--radius-md); overflow: hidden;">
-                <img src="${img}" width="64" alt="${item.name}" style="object-fit: contain; height: 100%; width: 100%; padding: var(--space-1);">
+                <img src="${img}" width="64" alt="${esc(item.name)}" style="object-fit: contain; height: 100%; width: 100%; padding: var(--space-1);">
               </div>
               <figcaption style="flex: 1; min-width: 0;">
-                <p style="font-size: var(--text-sm); font-weight: var(--font-medium); color: var(--color-text); margin: 0 0 var(--space-1); line-height: 1.3;">${item.name}</p>
+                <p style="font-size: var(--text-sm); font-weight: var(--font-medium); color: var(--color-text); margin: 0 0 var(--space-1); line-height: 1.3;">${esc(item.name)}</p>
                 <p style="font-size: var(--text-xs); color: var(--color-text-secondary); margin: 0;">Qty: ${item.quantity}</p>
               </figcaption>
               <div style="text-align: right; flex-shrink: 0;"><var style="font-size: var(--text-base); font-weight: var(--font-semibold); color: var(--color-brand-navy); font-style: normal;">${formatCurrency(item.price * item.quantity, item.currency)}</var></div>
@@ -146,11 +162,10 @@ export async function mountCheckout(outlet) {
     const city = fd.get('city');
     const country = fd.get('country');
     const addressLine = fd.get('address');
+    const phone = String(fd.get('phone') || '').trim();
 
     const orderPayload = {
-      customerName: fd.get('fullName'),
-      phone: fd.get('phone'),
-      email: fd.get('email') || undefined,
+      phone,
       address: addressLine,
       city,
       country,
@@ -179,20 +194,27 @@ export async function mountCheckout(outlet) {
       localStorage.setItem('StoreFront_last_order', JSON.stringify({
         orderId: created.orderNumber || created.order_number,
         id: created.id,
-        customerName: orderPayload.customerName,
+        customerName: created.customerName || created.customer_name || accountName,
         totalAmount: confirmedTotal,
         currencyCode: created.currencyCode || created.currency_code,
         pricing: cartStore.pricingPreview,
         paymentMethod: 'cod',
         address: `${addressLine}, ${city}, ${country}`,
+        phone,
         createdAt: created.createdAt || created.created_at || new Date().toISOString(),
       }));
       cartStore.clear();
       navigate('confirmation');
     } catch (err) {
       btn.disabled = false;
-      btn.textContent = 'Place Order →';
+      btn.textContent = 'Place Order';
       errEl.style.display = 'block';
+
+      if (err.status === 401) {
+        setAuthRedirect(Routes.checkout());
+        navigate('login');
+        return;
+      }
 
       if (err.status === 409) {
         try {

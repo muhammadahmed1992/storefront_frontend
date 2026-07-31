@@ -30,6 +30,43 @@ export function displayName(user) {
   return user.name || user.email || '';
 }
 
+export function isAuthenticated() {
+  return Boolean(getAuthUser() && getAuthToken());
+}
+
+/** Remember where to send the user after sign-in / sign-up. */
+export function setAuthRedirect(path) {
+  try {
+    sessionStorage.setItem('auth:redirect', path);
+  } catch {
+    /* ignore */
+  }
+}
+
+/**
+ * Apply stored post-login redirect. Returns true when navigation was handled.
+ * Caller should invoke renderCurrent() when this returns true.
+ */
+export function followAuthRedirectAfterLogin(user = getAuthUser()) {
+  let redirect = null;
+  try {
+    redirect = sessionStorage.getItem('auth:redirect');
+    if (redirect) sessionStorage.removeItem('auth:redirect');
+  } catch {
+    /* ignore */
+  }
+
+  if (!redirect) return false;
+  if (redirect.startsWith('/admin')) {
+    if (!canAccessAdmin(user)) return false;
+    history.replaceState({}, '', redirect);
+    return true;
+  }
+
+  history.replaceState({}, '', redirect);
+  return true;
+}
+
 export function setAuthSession({ token, user }) {
   if (token) localStorage.setItem(TOKEN_KEY, token);
   const normalized = normalizeUser(user);
@@ -89,9 +126,6 @@ export function normalizeUser(raw) {
       ? (raw.enabledFeatures ?? raw.enabled_features) 
       : [],
   };
-  
-  console.log('[DEBUG] normalizeUser - raw user:', raw);
-  console.log('[DEBUG] normalizeUser - normalized user:', normalized);
-  
+
   return normalized;
 }

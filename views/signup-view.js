@@ -1,9 +1,15 @@
 import { navigate, Routes } from '../utils/routing/navigation.js';
+import { renderCurrent } from '../components/spa-router.js';
 import AuthService from '../services/auth.service.js';
-import { getAuthUser } from '../utils/auth.js';
+import { getAuthUser, followAuthRedirectAfterLogin } from '../utils/auth.js';
 
 export function mountSignup(outlet) {
-  if (getAuthUser()) {
+  const existing = getAuthUser();
+  if (existing) {
+    if (followAuthRedirectAfterLogin(existing)) {
+      renderCurrent();
+      return;
+    }
     navigate('home');
     return;
   }
@@ -156,7 +162,11 @@ export function mountSignup(outlet) {
 
     try {
       await AuthService.register({ email, password: pwd, firstName, lastName });
-      await AuthService.login(email, pwd);
+      const { user } = await AuthService.login(email, pwd);
+      if (followAuthRedirectAfterLogin(user)) {
+        renderCurrent();
+        return;
+      }
       navigate('home');
     } catch (err) {
       showErr(err?.message || 'Registration failed.');
