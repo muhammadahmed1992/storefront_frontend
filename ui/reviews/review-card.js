@@ -1,15 +1,15 @@
 import { esc } from '../../views/admin/utils/helpers.js';
-import { formatReviewDate, customerFirstName } from '../../utils/review-helpers.js';
+import { formatReviewDate, reviewAuthorLabel } from '../../utils/review-helpers.js';
 import { renderReviewStars } from './review-stars.js';
 import { renderVerifiedBuyerBadge } from './verified-buyer-badge.js';
 
 /**
  * @param {Object} review
- * @param {{ showStatus?: boolean }} [opts]
+ * @param {{ showStatus?: boolean, currentUserId?: number|null }} [opts]
  */
 export function renderReviewCard(review, opts = {}) {
   const rating = Number(review.rating) || 0;
-  const name = customerFirstName(review);
+  const name = reviewAuthorLabel(review, opts.currentUserId);
   const verified = review.verifiedPurchase ?? review.verified_purchase;
   const date = formatReviewDate(review.createdAt || review.created_at);
   const comment = esc(review.comment || '');

@@ -7,11 +7,11 @@ export const REVIEW_STATUSES = [
   { value: 'pending', label: 'Pending', color: 'warning' },
   { value: 'approved', label: 'Approved', color: 'success' },
   { value: 'rejected', label: 'Rejected', color: 'danger' },
-  { value: 'hidden', label: 'Hidden', color: 'neutral' },
 ];
 
 export function reviewStatusMeta(status) {
-  const value = String(status || 'pending').toLowerCase();
+  const raw = String(status || 'pending').toLowerCase();
+  const value = raw === 'hidden' ? 'rejected' : raw;
   return REVIEW_STATUSES.find((s) => s.value === value) || REVIEW_STATUSES[0];
 }
 
@@ -35,6 +35,15 @@ export function customerFirstName(review) {
     || review?.displayName
     || review?.display_name
     || 'Customer';
+}
+
+/** Public listing label — "You" when the review belongs to the current user. */
+export function reviewAuthorLabel(review, currentUserId = null) {
+  const reviewUserId = review?.userId ?? review?.user_id;
+  if (currentUserId != null && reviewUserId != null && Number(reviewUserId) === Number(currentUserId)) {
+    return 'You';
+  }
+  return customerFirstName(review);
 }
 
 export function productReviewName(review) {

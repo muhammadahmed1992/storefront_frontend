@@ -2,7 +2,7 @@ import { renderReviewCard } from './review-card.js';
 
 /**
  * @param {Array} reviews
- * @param {{ emptyMessage?: string, showStatus?: boolean, getStatusBadge?: (review) => string }} [opts]
+ * @param {{ emptyMessage?: string, showStatus?: boolean, currentUserId?: number|null, getStatusBadge?: (review) => string }} [opts]
  */
 export function renderReviewList(reviews = [], opts = {}) {
   if (!reviews.length) {
@@ -14,6 +14,7 @@ export function renderReviewList(reviews = [], opts = {}) {
 
   const items = reviews.map((review) => renderReviewCard(review, {
     showStatus: opts.showStatus,
+    currentUserId: opts.currentUserId,
     statusBadgeHtml: opts.getStatusBadge?.(review),
   })).join('');
 

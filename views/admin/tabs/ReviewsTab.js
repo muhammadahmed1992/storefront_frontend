@@ -1,5 +1,5 @@
 /**
- * Reviews Tab — Admin review moderation
+ * Reviews Tab — Admin review moderation (list UI aligned with Orders tab)
  */
 
 import { ICON } from '../config/icons.js';
@@ -21,26 +21,6 @@ const RATING_FILTERS = [
   ...[5, 4, 3, 2, 1].map((n) => ({ value: String(n), label: `${n} star${n > 1 ? 's' : ''}` })),
 ];
 
-function renderPaginationBar(pagination, page) {
-  if (!pagination || pagination.totalPages <= 1) {
-    return pagination ? `<span class="admin-pagination-meta">${pagination.total || 0} review(s)</span>` : '';
-  }
-
-  const pages = [];
-  const windowSize = 5;
-  let start = Math.max(1, page - Math.floor(windowSize / 2));
-  let end = Math.min(pagination.totalPages, start + windowSize - 1);
-  start = Math.max(1, end - windowSize + 1);
-  for (let i = start; i <= end; i += 1) pages.push(i);
-
-  return `
-<div class="admin-pagination">
-  <button class="btn btn-default btn-sm" data-page="${Math.max(1, page - 1)}" ${page <= 1 ? 'disabled' : ''}>Prev</button>
-  ${pages.map((n) => `<button class="btn btn-default btn-sm${n === page ? ' btn-primary' : ''}" data-page="${n}">${n}</button>`).join('')}
-  <span class="admin-pagination-meta">Page ${page} of ${pagination.totalPages} (${pagination.total} total)</span>
-</div>`;
-}
-
 function renderReviewDetailBody(review) {
   const name = customerFirstName(review);
   const productName = productReviewName(review);
@@ -58,18 +38,6 @@ function renderReviewDetailBody(review) {
 </dl>`;
 }
 
-function renderActionButtons(review, prefix = '') {
-  const id = review.id;
-  return `
-<div class="review-actions-inline">
-  <button class="btn btn-default btn-sm ${prefix}view-review-btn" data-id="${id}">${ICON.eye} View</button>
-  <button class="btn btn-success btn-sm ${prefix}approve-review-btn" data-id="${id}">Approve</button>
-  <button class="btn btn-default btn-sm ${prefix}reject-review-btn" data-id="${id}">Reject</button>
-  <button class="btn btn-neutral btn-sm ${prefix}hide-review-btn" data-id="${id}">Hide</button>
-  <button class="btn btn-danger-subtle btn-sm ${prefix}delete-review-btn" data-id="${id}">${ICON.trash}</button>
-</div>`;
-}
-
 /**
  * @param {HTMLElement} el
  * @param {Object} stores
@@ -80,7 +48,7 @@ export function renderReviews(el, stores, showToast, drawerApi = {}) {
   const { openDrawer, closeDrawer, setDrawerLoading, productsStore } = drawerApi;
   const storeApi = useReviewsStore;
 
-  let selectedIds = new Set();
+  let selectedReviewId = null;
   let searchDebounce = null;
 
   function liveState() {
@@ -101,6 +69,7 @@ ${products.map((p) => `<option value="${p.id}" ${String(productId) === String(p.
       await storeApi.getState().updateReviewStatus(id, status);
       showToast(`Review ${label}`, 'success');
       closeDrawer?.();
+      selectedReviewId = null;
       draw();
     } catch (err) {
       showToast(err?.message || `Failed to ${label.toLowerCase()} review`, 'error');
@@ -116,7 +85,7 @@ ${products.map((p) => `<option value="${p.id}" ${String(productId) === String(p.
       await storeApi.getState().deleteReview(id);
       showToast('Review deleted', 'success');
       closeDrawer?.();
-      selectedIds.delete(Number(id));
+      selectedReviewId = null;
       draw();
     } catch (err) {
       showToast(err?.message || 'Failed to delete review', 'error');
@@ -125,73 +94,37 @@ ${products.map((p) => `<option value="${p.id}" ${String(productId) === String(p.
     }
   }
 
-  async function runBulkStatus(status, label) {
-    const ids = [...selectedIds];
-    if (!ids.length) {
-      showToast('Select at least one review', 'error');
-      return;
-    }
-    if (!confirm(`${label} ${ids.length} review(s)?`)) return;
-    try {
-      await storeApi.getState().bulkUpdateStatus(ids, status);
-      showToast(`${ids.length} review(s) ${label.toLowerCase()}`, 'success');
-      selectedIds.clear();
-      draw();
-    } catch (err) {
-      showToast(err?.message || `Bulk ${label.toLowerCase()} failed`, 'error');
-    }
-  }
-
-  async function runBulkDelete() {
-    const ids = [...selectedIds];
-    if (!ids.length) {
-      showToast('Select at least one review', 'error');
-      return;
-    }
-    if (!confirm(`Delete ${ids.length} review(s) permanently?`)) return;
-    try {
-      await storeApi.getState().bulkDelete(ids);
-      showToast(`${ids.length} review(s) deleted`, 'success');
-      selectedIds.clear();
-      draw();
-    } catch (err) {
-      showToast(err?.message || 'Bulk delete failed', 'error');
-    }
-  }
-
   function openReviewDrawer(review) {
     if (!openDrawer) return;
+    selectedReviewId = Number(review.id);
+    draw();
+
     openDrawer(
       `Review #${review.id}`,
       renderReviewDetailBody(review),
       `<button class="btn btn-neutral btn-sm" id="drawerCancelBtn">Close</button>
        <button class="btn btn-success btn-sm" id="drawerApproveBtn">Approve</button>
        <button class="btn btn-default btn-sm" id="drawerRejectBtn">Reject</button>
-       <button class="btn btn-neutral btn-sm" id="drawerHideBtn">Hide</button>
        <button class="btn btn-danger-subtle btn-sm" id="drawerDeleteBtn">Delete</button>`,
     );
 
-    document.querySelector('#drawerCancelBtn')?.addEventListener('click', closeDrawer);
+    document.querySelector('#drawerCancelBtn')?.addEventListener('click', () => {
+      selectedReviewId = null;
+      closeDrawer?.();
+      draw();
+    });
     document.querySelector('#drawerApproveBtn')?.addEventListener('click', () => runStatusAction(review.id, 'approved', 'approved'));
     document.querySelector('#drawerRejectBtn')?.addEventListener('click', () => runStatusAction(review.id, 'rejected', 'rejected'));
-    document.querySelector('#drawerHideBtn')?.addEventListener('click', () => runStatusAction(review.id, 'hidden', 'hidden'));
     document.querySelector('#drawerDeleteBtn')?.addEventListener('click', () => runDelete(review.id));
   }
 
   function draw() {
     const { reviews, pagination, loading, filters } = liveState();
-    const allSelected = reviews.length > 0 && reviews.every((r) => selectedIds.has(Number(r.id)));
 
     el.innerHTML = `
-<div class="admin-section-header">
-  <div>
-    <h2 class="admin-section-title">${ICON.reviews} Reviews</h2>
-    <p class="admin-section-subtitle">Moderate customer product reviews</p>
-  </div>
-</div>
-
 <div class="admin-card">
   <div class="admin-card-head" style="flex-wrap:wrap;gap:10px;">
+    <span class="admin-card-title">Reviews (${pagination?.total ?? reviews.length})</span>
     <input class="admin-search" id="reviewSearch" placeholder="Search reviews, products, customers…" value="${esc(filters.search)}">
     <select class="admin-select" id="reviewProductFilter">${productOptions()}</select>
     <select class="admin-select" id="reviewRatingFilter">
@@ -207,26 +140,15 @@ ${products.map((p) => `<option value="${p.id}" ${String(productId) === String(p.
     </div>
   </div>
 
-  ${selectedIds.size ? `
-  <div class="admin-bulk-bar">
-    <span>${selectedIds.size} selected</span>
-    <button class="btn btn-success btn-sm" data-bulk-approve>Bulk Approve</button>
-    <button class="btn btn-default btn-sm" data-bulk-reject>Bulk Reject</button>
-    <button class="btn btn-neutral btn-sm" data-bulk-hide>Bulk Hide</button>
-    <button class="btn btn-danger-subtle btn-sm" data-bulk-delete>Bulk Delete</button>
-    <button class="btn btn-default btn-sm" data-bulk-clear>Clear</button>
-  </div>` : ''}
-
   ${loading ? `
   <div style="padding:40px;text-align:center;color:#64748b;">
-    <div class="spinner-border" role="status"></div>
+    <div class="spinner" style="width:32px;height:32px;border:3px solid #e5e7eb;border-top-color:#0d6efd;border-radius:50%;animation:spin 0.6s linear infinite;margin:0 auto;"></div>
     <p style="margin-top:12px;">Loading reviews…</p>
   </div>` : `
   <div class="admin-table-wrap">
     <table class="admin-table">
       <thead>
         <tr>
-          <th width="36"><input type="checkbox" id="reviewSelectAll" ${allSelected ? 'checked' : ''} aria-label="Select all"></th>
           <th>Product</th>
           <th>Customer</th>
           <th>Rating</th>
@@ -234,33 +156,37 @@ ${products.map((p) => `<option value="${p.id}" ${String(productId) === String(p.
           <th>Verified</th>
           <th>Status</th>
           <th>Created</th>
-          <th class="right">Actions</th>
+          <th class="right">Action</th>
         </tr>
       </thead>
       <tbody>
         ${reviews.length ? reviews.map((r) => {
           const id = Number(r.id);
-          const checked = selectedIds.has(id);
+          const isSelected = selectedReviewId === id;
           return `
-        <tr>
-          <td><input type="checkbox" class="review-row-check" data-id="${id}" ${checked ? 'checked' : ''}></td>
+        <tr class="${isSelected ? 'order-row-selected' : ''}">
           <td style="max-width:160px;">${esc(productReviewName(r))}</td>
           <td>${esc(customerFirstName(r))}</td>
           <td>${renderReviewStars(r.rating, { size: 'sm' })}</td>
-          <td style="max-width:220px;" title="${esc(r.comment || '')}">${esc(truncateComment(r.comment, 60))}</td>
+          <td style="max-width:220px;white-space:normal;line-height:1.4;" title="${esc(r.comment || '')}">${esc(truncateComment(r.comment, 60))}</td>
           <td>${renderVerifiedBuyerBadgeAdmin(r.verifiedPurchase ?? r.verified_purchase)}</td>
           <td>${reviewStatusBadgeHtml(r.status)}</td>
           <td>${fmtDate(r.createdAt || r.created_at)}</td>
-          <td class="right">${renderActionButtons(r)}</td>
+          <td class="right">
+            <button class="btn btn-default btn-sm view-review-btn" data-id="${id}">${ICON.eye} View</button>
+          </td>
         </tr>`;
         }).join('') : `
-        <tr><td colspan="9" style="text-align:center;padding:32px;color:#9ca3af;">No reviews found</td></tr>`}
+        <tr><td colspan="8" style="text-align:center;padding:32px;color:#9ca3af;">No reviews found</td></tr>`}
       </tbody>
     </table>
   </div>
-  <div style="padding:12px 14px;border-top:1px solid #e6e8ec;">
-    ${renderPaginationBar(pagination, filters.page)}
-  </div>`}
+  ${pagination && pagination.totalPages > 1 ? `
+  <div style="padding:12px 14px;border-top:1px solid #e6e8ec;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+    <button class="btn btn-default btn-sm" data-page="${Math.max(1, filters.page - 1)}" ${filters.page <= 1 ? 'disabled' : ''}>Prev</button>
+    <span class="admin-pagination-meta">Page ${filters.page} of ${pagination.totalPages} (${pagination.total} total)</span>
+    <button class="btn btn-default btn-sm" data-page="${Math.min(pagination.totalPages, filters.page + 1)}" ${filters.page >= pagination.totalPages ? 'disabled' : ''}>Next</button>
+  </div>` : ''}`}
 </div>`;
 
     wire();
@@ -295,56 +221,16 @@ ${products.map((p) => `<option value="${p.id}" ${String(productId) === String(p.
       });
     });
 
-    el.querySelector('#reviewSelectAll')?.addEventListener('change', (e) => {
-      const { reviews } = liveState();
-      if (e.target.checked) {
-        reviews.forEach((r) => selectedIds.add(Number(r.id)));
-      } else {
-        selectedIds.clear();
-      }
-      draw();
-    });
-
-    el.querySelectorAll('.review-row-check').forEach((cb) => {
-      cb.addEventListener('change', () => {
-        const id = Number(cb.dataset.id);
-        if (cb.checked) selectedIds.add(id);
-        else selectedIds.delete(id);
-        draw();
-      });
-    });
-
-    el.querySelector('[data-bulk-approve]')?.addEventListener('click', () => runBulkStatus('approved', 'Approved'));
-    el.querySelector('[data-bulk-reject]')?.addEventListener('click', () => runBulkStatus('rejected', 'Rejected'));
-    el.querySelector('[data-bulk-hide]')?.addEventListener('click', () => runBulkStatus('hidden', 'Hidden'));
-    el.querySelector('[data-bulk-delete]')?.addEventListener('click', runBulkDelete);
-    el.querySelector('[data-bulk-clear]')?.addEventListener('click', () => {
-      selectedIds.clear();
-      draw();
-    });
-
     el.querySelectorAll('.view-review-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const review = liveState().reviews.find((r) => String(r.id) === btn.dataset.id);
         if (review) openReviewDrawer(review);
       });
     });
-
-    el.querySelectorAll('.approve-review-btn').forEach((btn) => {
-      btn.addEventListener('click', () => runStatusAction(btn.dataset.id, 'approved', 'approved'));
-    });
-    el.querySelectorAll('.reject-review-btn').forEach((btn) => {
-      btn.addEventListener('click', () => runStatusAction(btn.dataset.id, 'rejected', 'rejected'));
-    });
-    el.querySelectorAll('.hide-review-btn').forEach((btn) => {
-      btn.addEventListener('click', () => runStatusAction(btn.dataset.id, 'hidden', 'hidden'));
-    });
-    el.querySelectorAll('.delete-review-btn').forEach((btn) => {
-      btn.addEventListener('click', () => runDelete(btn.dataset.id));
-    });
   }
 
   const unsub = storeApi.subscribe(() => draw());
+  storeApi.getState().loadReviews();
   draw();
 
   return () => unsub();
