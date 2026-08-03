@@ -36,6 +36,14 @@ const AuthService = {
     });
   },
 
+  async verifyEmail(email, otp) {
+    return http.post('/api/auth/verify-email', { email, otp });
+  },
+
+  async resendVerification(email) {
+    return http.post('/api/auth/resend-verification', { email });
+  },
+
   /** GET /api/auth/me — requires stored JWT */
   async me() {
     const user = normalizeUser(await http.get('/api/auth/me'));

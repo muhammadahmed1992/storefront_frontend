@@ -1,7 +1,11 @@
 import { navigate, Routes } from '../utils/routing/navigation.js';
 import { renderCurrent } from '../components/spa-router.js';
 import AuthService from '../services/auth.service.js';
-import { getAuthUser, followAuthRedirectAfterLogin } from '../utils/auth.js';
+import {
+  getAuthUser,
+  followAuthRedirectAfterLogin,
+  redirectToVerifyEmail,
+} from '../utils/auth.js';
 
 export function mountSignup(outlet) {
   const existing = getAuthUser();
@@ -161,7 +165,15 @@ export function mountSignup(outlet) {
     signupBtn.textContent = 'Creating account…';
 
     try {
-      await AuthService.register({ email, password: pwd, firstName, lastName });
+      const result = await AuthService.register({ email, password: pwd, firstName, lastName });
+      const verifyEmail = result?.email || email;
+      const needsVerification = result?.requiresEmailVerification !== false;
+
+      if (needsVerification) {
+        redirectToVerifyEmail(verifyEmail, { password: pwd });
+        return;
+      }
+
       const { user } = await AuthService.login(email, pwd);
       if (followAuthRedirectAfterLogin(user)) {
         renderCurrent();

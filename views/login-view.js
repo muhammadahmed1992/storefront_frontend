@@ -1,7 +1,13 @@
 import { navigate, Routes } from '../utils/routing/navigation.js';
 import { renderCurrent } from '../components/spa-router.js';
 import AuthService from '../services/auth.service.js';
-import { getAuthUser, canAccessAdmin, followAuthRedirectAfterLogin } from '../utils/auth.js';
+import {
+  getAuthUser,
+  canAccessAdmin,
+  followAuthRedirectAfterLogin,
+  isEmailNotVerifiedError,
+  redirectToVerifyEmail,
+} from '../utils/auth.js';
 
 export function mountLogin(outlet) {
   const existing = getAuthUser();
@@ -111,7 +117,12 @@ export function mountLogin(outlet) {
       }
       navigate(canAccessAdmin(user) ? 'admin' : 'home');
     } catch (err) {
-      showErr(err?.message || 'Incorrect email or password.');
+      const msg = err?.message || 'Incorrect email or password.';
+      if (isEmailNotVerifiedError(msg)) {
+        redirectToVerifyEmail(email, { password: pwd });
+        return;
+      }
+      showErr(msg);
     } finally {
       loginBtn.disabled = false;
       loginBtn.textContent = 'Sign in';
