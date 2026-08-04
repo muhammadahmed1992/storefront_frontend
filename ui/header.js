@@ -1,6 +1,7 @@
 import { cartStore } from '../components/api.js';
 import { Routes, goToSearch } from '../utils/routing/navigation.js';
 import { MEGA_CATEGORIES, resolveNavBrandSlug, resolveNavBrandShopHref } from '../components/nav-catalog.js';
+import { useWishlistStore } from '../stores/wishlistStore.js';
 import {
   resolveMegaEditorial,
   splitMegaGroups,
@@ -336,7 +337,7 @@ function renderAuthSection(user) {
           Admin dashboard
         </a>` : ''}
         <a href="${Routes.saved()}" class="dropdown-item shell-dropdown-item" data-spa role="menuitem">
-          Saved items
+          Wishlist
         </a>
         <hr class="shell-dropdown-divider">
         <button type="button" class="dropdown-item shell-dropdown-item shell-dropdown-item--danger" id="signOutBtn" role="menuitem">
@@ -358,8 +359,12 @@ function renderAuthSection(user) {
 
 export function renderHeader() {
   const count = cartStore.count;
+  const wishlistCount = useWishlistStore.getState().count;
   const badge = count > 0
     ? `<span class="cart-badge" aria-label="${count} items in cart">${count > 99 ? '99+' : count}</span>`
+    : '';
+  const wishBadge = wishlistCount > 0
+    ? `<span class="wishlist-badge" aria-label="${wishlistCount} saved items">${wishlistCount > 99 ? '99+' : wishlistCount}</span>`
     : '';
   const user = getAuthUser();
 
@@ -411,10 +416,11 @@ export function renderHeader() {
             <path d="M2 17l10 5 10-5M2 12l10 5 10-5" stroke-width="1.5"/>
           </svg>
         </a>` : ''}
-        <a href="${Routes.saved()}" class="hdr-action-item btn btn-default btn-icon shell-action-btn" data-spa title="Saved items" aria-label="Saved items">
+        <a href="${Routes.saved()}" id="wishlistIconBtn" class="hdr-action-item btn btn-default btn-icon shell-action-btn" data-spa title="Wishlist" aria-label="Wishlist${wishlistCount > 0 ? `, ${wishlistCount} items` : ''}">
           <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
             <path d="M12 20.5C12 20.5 2 14.5 2 8.69C2 5.83 4.11 3.5 7 3.5C8.5 3.5 10 4 12 6C14 4 15.5 3.5 17 3.5C19.89 3.5 22 5.83 22 8.69C22 14.5 12 20.5 12 20.5Z" stroke-width="1.5"/>
           </svg>
+          ${wishBadge}
         </a>
         ${renderAuthSection(user)}
         <button type="button" class="hdr-action-item btn btn-primary btn-icon shell-action-btn shell-cart-btn" id="cartIconBtn" aria-label="Open cart${count > 0 ? `, ${count} items` : ''}" title="My cart">
@@ -642,6 +648,26 @@ export function mountHeader() {
 
 export function refreshHeader() {
   mountHeader();
+}
+
+export function updateWishlistBadge() {
+  const count = useWishlistStore.getState().count;
+  const wishBtn = document.querySelector('#wishlistIconBtn');
+  if (!wishBtn) return;
+  let badge = wishBtn.querySelector('.wishlist-badge');
+  if (count > 0) {
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.className = 'wishlist-badge';
+      wishBtn.appendChild(badge);
+    }
+    badge.textContent = count > 99 ? '99+' : count;
+    badge.setAttribute('aria-label', `${count} saved items`);
+    wishBtn.setAttribute('aria-label', `Wishlist, ${count} items`);
+  } else {
+    badge?.remove();
+    wishBtn.setAttribute('aria-label', 'Wishlist');
+  }
 }
 
 export function updateCartBadge() {

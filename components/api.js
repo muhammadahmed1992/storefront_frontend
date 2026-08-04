@@ -337,15 +337,15 @@ export const cartStore = {
   get isEmpty() { return this.items.length === 0; },
 };
 
-/* ─── Wishlist store (localStorage-based) ─────────────────────────────────── */
+/* ─── Wishlist store (server-backed via wishlistStore) ─────────────────────── */
+import { useWishlistStore } from '../stores/wishlistStore.js';
+
+/** @deprecated Use wishlistStore / WishlistService instead */
 export const wishStore = {
-  ids: new Set(JSON.parse(localStorage.getItem('pharma_wish')) || []),
-
-  toggle(id) {
-    this.ids.has(id) ? this.ids.delete(id) : this.ids.add(id);
-    localStorage.setItem('pharma_wish', JSON.stringify([...this.ids]));
-    window.dispatchEvent(new CustomEvent('wish:updated', { detail: { ids: [...this.ids] } }));
+  has(id) {
+    return useWishlistStore.getState().isWishlisted(id);
   },
-
-  has(id) { return this.ids.has(id); },
+  toggle(id) {
+    return useWishlistStore.getState().toggle(Number(id));
+  },
 };

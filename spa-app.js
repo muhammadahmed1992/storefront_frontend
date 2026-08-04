@@ -19,6 +19,8 @@ import { mountCampaigns }    from './views/campaigns-view.js';
 import { mountCampaignDetail } from './views/campaign-detail-view.js';
 import { hydrateMegaMenuFromApi } from './components/nav-catalog.js';
 import AuthService from './services/auth.service.js';
+import { useWishlistStore } from './stores/wishlistStore.js';
+import { bindWishlistButtons, refreshWishlistButtons } from './ui/wishlist/wishlist-button.js';
 import { loadTenantFeatures, refreshTenantFeatures } from './utils/tenant-features.js';
 import { loadTenantCurrency, getTenantCurrency } from './utils/tenant-currency.js';
 import { peekStorefrontBootstrap, applyStorefrontBootstrapTenantContext } from './utils/storefront-bootstrap.js';
@@ -32,7 +34,7 @@ import {
   FEATURE_RERENDER_VIEWS,
 } from './utils/feature-ux.js';
 import { FEATURES, getEnabledFeatures, hasFeature } from './utils/features.js';
-import { mountHeader, refreshHeader, updateCartBadge } from './ui/header.js';
+import { mountHeader, refreshHeader, updateCartBadge, updateWishlistBadge } from './ui/header.js';
 import { mountAnnouncementBar } from './ui/announcement-bar.js';
 import { mountFooter } from './ui/footer.js';
 import { setMegaMenuEditorialConfig } from './ui/mega-menu-config.js';
@@ -59,8 +61,10 @@ async function restoreAuthSession() {
   if (!token) return;
   try {
     await AuthService.me();
+    await useWishlistStore.getState().syncIds();
   } catch {
     AuthService.clearAuthSession();
+    useWishlistStore.getState().reset();
   }
 }
 
@@ -101,9 +105,19 @@ async function restoreAuthSession() {
   });
 
   window.addEventListener('cart:updated', updateCartBadge);
-  window.addEventListener('auth:changed', () => {
+  window.addEventListener('auth:changed', (e) => {
     refreshHeader();
     loadTenantFeatures();
+    if (e.detail?.user) {
+      void useWishlistStore.getState().syncIds();
+    } else {
+      useWishlistStore.getState().reset();
+    }
+  });
+
+  window.addEventListener('wishlist:updated', () => {
+    updateWishlistBadge();
+    refreshWishlistButtons(document.getElementById('spa-outlet') || document);
   });
 
   window.addEventListener('features:changed', async (e) => {
@@ -146,6 +160,7 @@ async function restoreAuthSession() {
 
   document.addEventListener('spa:rendered', () => {
     refreshHeader();
+    refreshWishlistButtons(document.getElementById('spa-outlet') || document);
     
     // Hide footer on admin screens
     const { view } = parseRoute();
@@ -159,5 +174,6 @@ async function restoreAuthSession() {
     }
   });
 
+  bindWishlistButtons(document);
   initSpaRouter();
 })();

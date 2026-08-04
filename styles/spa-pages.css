@@ -532,6 +532,79 @@ body.shell-nav-open {
   pointer-events: none;
   line-height: 1;
 }
+.wishlist-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  background: var(--color-error, #dc2626);
+  color: var(--color-neutral-0, #fff);
+  font-size: 10px;
+  font-weight: var(--font-bold);
+  border-radius: var(--radius-full);
+  min-width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3px;
+  pointer-events: none;
+  line-height: 1;
+}
+.product-card-image-wrap {
+  position: relative;
+}
+.wishlist-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--neutral-500, #6b7280);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+  transition: color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+.wishlist-btn:hover {
+  background: #fff;
+  transform: scale(1.04);
+}
+.wishlist-btn.is-active {
+  color: var(--color-error, #dc2626);
+}
+.wishlist-btn.is-active svg {
+  fill: currentColor;
+}
+.wishlist-btn--lg {
+  position: static;
+  width: auto;
+  min-height: 46px;
+  border-radius: 10px;
+  box-shadow: none;
+  gap: 8px;
+  padding: 0 16px;
+}
+.wishlist-btn--pdp {
+  margin-top: 8px;
+}
+.pdp-wishlist-slot .wishlist-btn--pdp::after {
+  content: 'Save to wishlist';
+  font-size: 14px;
+  font-weight: 600;
+}
+.pdp-wishlist-slot .wishlist-btn--pdp.is-active::after {
+  content: 'Saved to wishlist';
+}
+.wishlist-item-card .wishlist-btn {
+  top: 8px;
+  right: 8px;
+}
 .hdr-signin-btn {
   display: inline-flex;
   align-items: center;

@@ -23,6 +23,7 @@ export { default as AdminService }         from './admin.service.js';
 export { default as UploadsService }       from './uploads.service.js';
 export { default as AuthService }          from './auth.service.js';
 export { default as ReviewsService }       from './reviews.service.js';
+export { default as WishlistService }      from './wishlist.service.js';
 
 import ProductsService      from './products.service.js';
 import CategoriesService    from './categories.service.js';
@@ -35,6 +36,7 @@ import AdminService         from './admin.service.js';
 import UploadsService       from './uploads.service.js';
 import AuthService          from './auth.service.js';
 import ReviewsService       from './reviews.service.js';
+import WishlistService      from './wishlist.service.js';
 import { BASE_URL }         from './http.js';
 
 /** Unified API object — mirrors the shape of the legacy components/api.js */
@@ -50,5 +52,6 @@ export const api = {
   uploads:        UploadsService,
   auth:           AuthService,
   reviews:        ReviewsService,
+  wishlist:       WishlistService,
   BASE_URL,
 };

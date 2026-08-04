@@ -34,6 +34,8 @@ import {
 
 import { consumeProductBootstrap } from '../utils/storefront-bootstrap.js';
 import { mountProductReviewsSection } from '../ui/reviews/product-reviews-section.js';
+import { renderWishlistButton } from '../ui/wishlist/wishlist-button.js';
+import { useWishlistStore } from '../stores/wishlistStore.js';
 
 function matchesProductBootstrapContext(bootstrap, { slug, skuParam }) {
   const listing = bootstrap?.listingContext;
@@ -197,6 +199,15 @@ function wireProductDetailInteractions(outlet, {
     doAddToCart();
     navigate('cart');
   });
+
+  const wishSlot = outlet.querySelector('#pdpWishlistSlot');
+  if (wishSlot && product?.id) {
+    wishSlot.innerHTML = renderWishlistButton(product.id, {
+      active: useWishlistStore.getState().isWishlisted(product.id),
+      className: 'wishlist-btn wishlist-btn--pdp btn btn-neutral w-100%',
+      size: 'lg',
+    });
+  }
 
   wireRelatedProductListeners(outlet, related, activeCampaigns);
 }
@@ -571,6 +582,7 @@ async function renderProductDetail(outlet, { product, categorySlug, slug, skuPar
         <button type="button" class="btn btn-primary-subtle pdp-btn-secondary" id="buyNowBtn" ${!initialPurchasable ? 'disabled' : ''}>
           Buy Now
         </button>
+        <div id="pdpWishlistSlot" class="pdp-wishlist-slot"></div>
       </div>
 
     </div>

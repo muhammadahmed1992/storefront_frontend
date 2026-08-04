@@ -1,6 +1,7 @@
 import { Routes } from '../../utils/routing/navigation.js';
 import { mapVariantPricing } from '../../utils/storefront-catalog.js';
 import { escHtml } from '../html.js';
+import { renderWishlistButton } from '../wishlist/wishlist-button.js';
 import {
   DEFAULT_PRODUCT_IMAGE,
   renderProductImage,
@@ -69,11 +70,15 @@ function renderListingProductCard(product, href, { campaigns }) {
   const pricing = mapVariantPricing(product.variant, product);
   const purchasable = product.isPurchasable !== false;
   const badge = renderCampaignBadge(product, campaigns, pricing.finalPrice);
+  const wishBtn = renderWishlistButton(product.id);
 
   return `
 <div>
   <figure class="relative">
-    ${renderProductImage(product, { href, src: img, badgeHtml: badge })}
+    <div class="product-card-image-wrap relative">
+      ${renderProductImage(product, { href, src: img, badgeHtml: badge })}
+      ${wishBtn}
+    </div>
     <figcaption class="py-3 d-grid gap-1">
       ${renderProductTitleLink(product.name, href)}
       ${renderProductMetaBrand(product.brandName)}
@@ -95,11 +100,15 @@ function renderCampaignProductCard(product, href, { campaigns, membershipCampaig
   const pricing = mapVariantPricing(product.variant, product);
   const badge = renderCampaignBadge(product, campaigns, pricing.finalPrice);
   const membership = membershipCampaign ? renderCampaignMembershipHint(membershipCampaign) : '';
+  const wishBtn = renderWishlistButton(product.id);
 
   return `
 <div>
   <figure class="relative">
-    ${renderProductImage(product, { href, src: img, badgeHtml: badge })}
+    <div class="product-card-image-wrap relative">
+      ${renderProductImage(product, { href, src: img, badgeHtml: badge })}
+      ${wishBtn}
+    </div>
     <figcaption class="py-3 d-grid gap-1">
       ${renderProductTitleLink(product.name, href, { esc: useEsc })}
       ${membership}
@@ -118,11 +127,15 @@ function renderRelatedProductCard(product, href, { campaigns }) {
   const img = product.image || DEFAULT_PRODUCT_IMAGE;
   const pricing = mapVariantPricing(product.variant, product);
   const badge = renderCampaignBadge(product, campaigns, pricing.finalPrice);
+  const wishBtn = renderWishlistButton(product.id);
 
   return `
 <div>
   <figure class="relative">
-    ${renderProductImage(product, { href, src: img, badgeHtml: badge })}
+    <div class="product-card-image-wrap relative">
+      ${renderProductImage(product, { href, src: img, badgeHtml: badge })}
+      ${wishBtn}
+    </div>
     <figcaption class="py-3 d-grid gap-1">
       ${renderRelatedProductTitleLink(product.name, href)}
       <p class="mb-2">${renderPrice(pricing)}</p>

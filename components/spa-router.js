@@ -203,6 +203,14 @@ export async function renderCurrent() {
     }
   }
 
+  if (view === 'saved') {
+    const { isAuthenticated, setAuthRedirect } = await import('../utils/auth.js');
+    if (!isAuthenticated()) {
+      setAuthRedirect('/saved');
+      return navigate('login');
+    }
+  }
+
   const handler = _views[view] || _views.home;
   persistCurrentRoute();
   window.scrollTo(0, 0);
