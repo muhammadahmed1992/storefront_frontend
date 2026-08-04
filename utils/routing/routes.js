@@ -4,8 +4,15 @@
 import { QUERY_PARAMS, PATH_PARAMS } from './query-params.js';
 import { buildQueryString, stripNonQueryParams, ROUTE_INPUT_KEYS } from './query-builder.js';
 import { sortCompositeToQuery } from './sort-mapper.js';
+import {
+  RESERVED_SEGMENTS,
+  buildLegacyProductPath,
+  buildProductDetailPath as sharedBuildProductDetailPath,
+  parseProductPath,
+} from '../../../storefront_shared/routes/product-routes.js';
 
 export { QUERY_PARAMS, LISTING_DEFAULTS, DEFAULT_PAGE_SIZE } from './query-params.js';
+export { RESERVED_SEGMENTS } from '../../../storefront_shared/routes/product-routes.js';
 
 export const VIEWS = Object.freeze({
   HOME: 'home',
@@ -27,10 +34,7 @@ export const VIEWS = Object.freeze({
 });
 
 /** Segments that cannot be used as category/product slugs. */
-export const RESERVED_SEGMENTS = new Set([
-  'products', 'brands', 'categories', 'campaigns', 'cart', 'checkout', 'confirmation',
-  'login', 'signup', 'verify-email', 'saved', 'admin', 'product',
-]);
+// RESERVED_SEGMENTS imported from shared contract
 
 const enc = (s) => encodeURIComponent(String(s));
 
@@ -47,17 +51,16 @@ export function brandListingPath(brandSlug) {
 }
 
 export function productDetailPath(categorySlug, productSlug, query = {}) {
-  if (productSlug && categorySlug && !RESERVED_SEGMENTS.has(categorySlug)) {
-    const base = `/${enc(categorySlug)}/${enc(productSlug)}`;
-    const q = buildQueryString(query, { schema: 'product' });
-    return q ? `${base}?${q}` : base;
+  if (Object.keys(query).length === 0) {
+    return sharedBuildProductDetailPath(categorySlug, productSlug);
   }
-  if (productSlug) return `/product/${enc(productSlug)}`;
-  return '/products';
+  const base = sharedBuildProductDetailPath(categorySlug, productSlug);
+  const q = buildQueryString(query, { schema: 'product' });
+  return q ? `${base.split('?')[0]}?${q}` : base;
 }
 
 export function legacyProductPath(slugOrId) {
-  return `/product/${enc(String(slugOrId))}`;
+  return buildLegacyProductPath(slugOrId);
 }
 
 /** Build query params for product listing routes with path/query composition. */
@@ -213,27 +216,19 @@ export function parsePath(pathname) {
     };
   }
 
-  const legacyM = path.match(/^\/product\/(.+)$/);
-  if (legacyM) {
-    const seg = decodeURIComponent(legacyM[1]);
+  const parsedProduct = parseProductPath(path);
+  if (parsedProduct) {
     return {
       view: VIEWS.PRODUCT,
-      pathParams: /^\d+$/.test(seg)
-        ? { [PATH_PARAMS.ID]: seg }
-        : { [PATH_PARAMS.SLUG]: seg },
+      pathParams: parsedProduct.params.id
+        ? { [PATH_PARAMS.ID]: parsedProduct.params.id }
+        : parsedProduct.params.category
+          ? {
+            [PATH_PARAMS.CATEGORY]: parsedProduct.params.category,
+            [PATH_PARAMS.SLUG]: parsedProduct.params.slug,
+          }
+          : { [PATH_PARAMS.SLUG]: parsedProduct.params.slug },
     };
-  }
-
-  const catProdM = path.match(/^\/([^/]+)\/([^/]+)$/);
-  if (catProdM) {
-    const catSeg = decodeURIComponent(catProdM[1]);
-    const prodSeg = decodeURIComponent(catProdM[2]);
-    if (!RESERVED_SEGMENTS.has(catSeg)) {
-      return {
-        view: VIEWS.PRODUCT,
-        pathParams: { [PATH_PARAMS.CATEGORY]: catSeg, [PATH_PARAMS.SLUG]: prodSeg },
-      };
-    }
   }
 
   return { view: VIEWS.HOME, pathParams: {} };

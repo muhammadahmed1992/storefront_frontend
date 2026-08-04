@@ -3,6 +3,9 @@
  * Vite serves index.html, legacy *.html stubs, CSR-only routes, and assets on :8080.
  */
 
+import { isCacheableSsrRoute } from '../storefront_shared/routes/is-cacheable-ssr-route.js';
+import { normalizeStorefrontPathname } from '../storefront_shared/routes/normalize-path.js';
+
 const ASSET_PATH_RE = /\.(json|js|mjs|cjs|css|png|jpe?g|gif|webp|svg|ico|woff2?|map|pdf|txt)$/i;
 
 const VITE_DEV_PREFIXES = [
@@ -24,97 +27,6 @@ const VITE_STATIC_PREFIXES = [
   '/spa-app.js',
   '/favicon',
 ];
-
-/** Mirrors storefront_backend .../reserved-segments.ts */
-const RESERVED_SEGMENTS = new Set([
-  'products',
-  'brands',
-  'categories',
-  'campaigns',
-  'cart',
-  'checkout',
-  'confirmation',
-  'login',
-  'signup',
-  'saved',
-  'admin',
-  'product',
-]);
-
-function normalizePathname(pathname) {
-  let path = pathname || '/';
-  if (!path.startsWith('/')) path = `/${path}`;
-  if (path.length > 1 && path.endsWith('/')) {
-    path = path.slice(0, -1);
-  }
-  return path;
-}
-
-function decodeSegment(value) {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
-}
-
-/**
- * Matches storefront_backend isStorefrontHtmlRoute() — cacheable SSR pages only.
- */
-function isCacheableSsrRoute(pathname) {
-  const path = normalizePathname(pathname);
-
-  if (
-    path === '/cart'
-    || path === '/checkout'
-    || path === '/confirmation'
-    || path === '/login'
-    || path === '/signup'
-    || path === '/saved'
-    || path === '/admin'
-    || path.startsWith('/admin/')
-  ) {
-    return false;
-  }
-
-  if (path === '/') {
-    return true;
-  }
-
-  if (path === '/products') {
-    return true;
-  }
-
-  if (path === '/categories' || path === '/brands' || path === '/campaigns') {
-    return false;
-  }
-
-  if (/^\/campaigns\/[^/]+$/.test(path)) {
-    return true;
-  }
-
-  if (/^\/brands\/[^/]+$/.test(path)) {
-    return true;
-  }
-
-  const categoryMatch = path.match(/^\/categories\/([^/]+)$/);
-  if (categoryMatch) {
-    const slug = decodeSegment(categoryMatch[1]);
-    return !RESERVED_SEGMENTS.has(slug);
-  }
-
-  if (/^\/product\/.+$/.test(path)) {
-    return true;
-  }
-
-  const canonicalProductMatch = path.match(/^\/([^/]+)\/([^/]+)$/);
-  if (canonicalProductMatch) {
-    const categorySlug = decodeSegment(canonicalProductMatch[1]);
-    return !RESERVED_SEGMENTS.has(categorySlug);
-  }
-
-  return false;
-}
 
 function shouldServeFromVite(pathname) {
   if (!pathname) {
@@ -191,3 +103,5 @@ export function storefrontSsrHtmlProxy(options = {}) {
     },
   };
 }
+
+export { isCacheableSsrRoute, normalizeStorefrontPathname };

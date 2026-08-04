@@ -28,7 +28,6 @@ import { hasFeature, FEATURES } from '../utils/features.js';
 import {
   sortStorefrontCampaigns,
   findBestCheckoutCampaignForProduct,
-  productEffectiveDiscountBadgeHtml,
   campaignEndsInDays,
 } from '../utils/campaign-storefront.js';
 
@@ -36,12 +35,19 @@ import { consumeProductBootstrap } from '../utils/storefront-bootstrap.js';
 import { mountProductReviewsSection } from '../ui/reviews/product-reviews-section.js';
 import { renderWishlistButton } from '../ui/wishlist/wishlist-button.js';
 import { useWishlistStore } from '../stores/wishlistStore.js';
+import {
+  renderProductDetailMarkup,
+  renderRelatedProductsLoadingSection,
+  renderRelatedProductsSection,
+} from '../ui/product/product-detail-markup.js';
 
 function matchesProductBootstrapContext(bootstrap, { slug, skuParam }) {
   const listing = bootstrap?.listingContext;
   if (!listing || listing.primary !== 'product') return false;
   if (listing.productSlug !== slug) return false;
-  if (skuParam) return false;
+  const bootstrapSku = String(listing.sku || '').toLowerCase();
+  const requestedSku = String(skuParam || '').toLowerCase();
+  if (requestedSku !== bootstrapSku) return false;
   return true;
 }
 
@@ -120,14 +126,14 @@ function wireProductDetailInteractions(outlet, {
     if (breadProduct) breadProduct.textContent = nextTitle;
     if (priceEl) priceEl.innerHTML = pricingHtml(pricing, undefined, { size: 'lg' });
     if (saveEl) {
-      saveEl.textContent = pricing.hasDiscount
-        ? `You save ${formatCurrency(pricing.referencePrice - pricing.finalPrice)} (${Math.round(pricing.discountPercent)}% off)`
+      saveEl.innerHTML = pricing.hasDiscount
+        ? `Save ${formatCurrency(pricing.referencePrice - pricing.finalPrice)} <span class="pdp-savings-percent">(${Math.round(pricing.discountPercent)}% off)</span>`
         : '';
       saveEl.style.display = pricing.hasDiscount ? '' : 'none';
     }
     if (stockEl) {
-      stockEl.className = purchasable ? 'text-green d-flex align-items-center mb-3' : 'text-secondary d-flex align-items-center mb-3';
-      stockEl.innerHTML = `${purchasable ? 'In stock' : (stock <= 0 ? 'Out of stock' : 'Currently unavailable')}${selectedVariant?.sku ? `<span class="text-muted ml-2">• SKU: ${selectedVariant.sku}</span>` : ''}`;
+      stockEl.className = purchasable ? 'pdp-stock pdp-stock--available' : 'pdp-stock pdp-stock--unavailable';
+      stockEl.innerHTML = `${purchasable ? '✓ In stock' : (stock <= 0 ? '✕ Out of stock' : 'Currently unavailable')}${selectedVariant?.sku ? `<span class="pdp-sku">SKU: ${selectedVariant.sku}</span>` : ''}`;
     }
     if (addBtn) addBtn.disabled = !purchasable;
     if (buyBtn) buyBtn.disabled = !purchasable;
@@ -251,14 +257,6 @@ function pickVariant(product, skuParam) {
   return pickDefaultVariant(variants);
 }
 
-function variantLabel(v) {
-  const attrs = v.attributes || v.attrs || [];
-  if (attrs.length) {
-    return attrs.map((a) => a.attributeValue || a.value).filter(Boolean).join(' / ');
-  }
-  return v.sku || `Variant ${v.id}`;
-}
-
 export async function mountProduct(outlet, params) {
   const renderGen = getRenderGeneration();
   const categorySlug = params.get('category') || '';
@@ -278,13 +276,14 @@ export async function mountProduct(outlet, params) {
     const related = (productBootstrap.relatedProducts || []).map(mapListProduct);
     const activeCampaigns = sortStorefrontCampaigns(productBootstrap.campaigns || []);
     const catSlug = productBootstrap.categorySlug || categorySlug;
-    const displayTitle = pickVariant(product, '')?.displayName || product.name;
+    const selectedVariant = pickVariant(product, skuParam);
+    const displayTitle = selectedVariant?.displayName || product.name;
     document.title = `${displayTitle} — StoreFront`;
     wireProductDetailInteractions(outlet, {
       product,
       categorySlug: catSlug,
       slug,
-      skuParam: '',
+      skuParam,
       related,
       activeCampaigns,
     });
@@ -433,220 +432,28 @@ async function renderProductDetail(outlet, { product, categorySlug, slug, skuPar
   const productContent = outlet.querySelector('#productContent');
   if (!productContent) return;
 
-  // Extract key highlights from existing data
-  const highlights = [];
-  
-  // Suitable for / Skin type
-  const suitableAttr = (product.attributes || []).find(a => {
-    const name = (a.attributeTypeName || a.name || '').toLowerCase();
-    return name.includes('skin') || name.includes('suitable') || name.includes('type');
+  const markup = renderProductDetailMarkup({
+    product: {
+      ...product,
+      categoryName: product.categoryName || product.category_name,
+      brandName: product.brandName,
+    },
+    selectedVariant,
+    displayTitle,
+    galleryUrls,
+    catHref,
+    brandHref,
+    initialPricing,
+    initialStock,
+    initialPurchasable,
+    productCampaign,
+    campaignEndsLabel,
+    activeVariants: activeVariants(product),
+    mapVariantPricingFn: (v, p) => mapVariantPricing(v, p),
+    relatedSectionHtml: renderRelatedProductsLoadingSection(),
   });
-  if (suitableAttr) {
-    highlights.push(`Suitable for ${suitableAttr.attributeValue || suitableAttr.value}`);
-  }
-  
-  // Key ingredients (first 3)
-  if ((product.ingredients || []).length) {
-    const topIngredients = product.ingredients.slice(0, 3).map(i => i.name).join(', ');
-    highlights.push(`Key ingredients: ${topIngredients}`);
-  }
-  
-  // Volume / Size
-  const volumeAttr = (product.attributes || []).find(a => {
-    const name = (a.attributeTypeName || a.name || '').toLowerCase();
-    return name.includes('volume') || name.includes('size') || name.includes('ml') || name.includes('capacity');
-  });
-  if (volumeAttr) {
-    highlights.push(volumeAttr.attributeValue || volumeAttr.value);
-  }
-  
-  // Category type
-  if (product.categoryName && !highlights.length) {
-    highlights.push(`${product.categoryName} product`);
-  }
 
-  productContent.innerHTML = `
-<div class="pdp-layout">
-
-  <!-- Gallery Column (42%) -->
-  <div class="pdp-gallery">
-    <figure class="pdp-gallery-figure">
-      <a href="${mainImg}" class="pdp-gallery-main" data-zoom>
-        <img src="${mainImg}" alt="${displayTitle}" class="pdp-gallery-image" id="mainImg" loading="eager">
-      </a>
-      ${galleryUrls.length > 1 ? `
-      <div class="pdp-gallery-thumbs">
-        ${galleryUrls.map((src, i) => `
-        <button type="button" class="pdp-thumb-btn ${i === 0 ? 'is-active' : ''}" data-src="${src}" aria-label="View image ${i + 1}">
-          <img src="${src}" alt="Thumbnail ${i + 1}" loading="lazy">
-        </button>`).join('')}
-      </div>` : ''}
-    </figure>
-  </div>
-
-  <!-- Information Column (33%) -->
-  <div class="pdp-info">
-    <article class="pdp-info-inner">
-      
-      <!-- Brand -->
-      ${product.brandName && brandHref ? `
-      <p class="pdp-brand">
-        <a href="${brandHref}" data-spa>${product.brandName}</a>
-      </p>` : ''}
-
-      <!-- Title -->
-      <h1 class="pdp-title" id="productTitle">${displayTitle}</h1>
-
-      <!-- Category -->
-      ${product.categoryName ? `
-      <p class="pdp-category">
-        <a href="${catHref}" data-spa>${product.categoryName}</a>
-      </p>` : ''}
-
-      <!-- Stock Status -->
-      <p id="stockDisplay" class="pdp-stock ${initialPurchasable ? 'pdp-stock--available' : 'pdp-stock--unavailable'}">
-        ${initialPurchasable ? '✓ In stock' : (initialStock <= 0 ? '✕ Out of stock' : 'Currently unavailable')}
-        ${selectedVariant?.sku ? `<span class="pdp-sku">SKU: ${selectedVariant.sku}</span>` : ''}
-      </p>
-
-      <!-- Highlights -->
-      ${highlights.length ? `
-      <div class="pdp-highlights">
-        ${highlights.map(h => `
-        <div class="pdp-highlight-item">
-          <svg class="pdp-highlight-icon" width="16" height="16" viewBox="0 0 16 16" fill="none">
-            <path d="M13.3337 4L6.00033 11.3333L2.66699 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span>${h}</span>
-        </div>`).join('')}
-      </div>` : ''}
-
-      <!-- Description Preview (5-6 lines) -->
-      ${product.description ? `
-      <div class="pdp-description-preview">
-        ${product.description.slice(0, 320)}${product.description.length > 320 ? '...' : ''}
-      </div>` : ''}
-
-      <!-- Variant Selector -->
-      ${activeVariants(product).length > 1 ? `
-      <div class="pdp-field">
-        <label class="pdp-field-label" for="variantSelect">
-          Variant <span class="text-danger">*</span>
-        </label>
-        <select class="pdp-select" id="variantSelect" required>
-          ${activeVariants(product).map((v) => `<option value="${v.id}" ${v.id === selectedVariant?.id ? 'selected' : ''}>${variantLabel(v)} — ${formatCurrency(Number(mapVariantPricing(v, product).finalPrice))}</option>`).join('')}
-        </select>
-      </div>` : ''}
-
-    </article>
-  </div>
-
-  <!-- Purchase Card (25%, sticky) -->
-  <aside class="pdp-purchase">
-    <div class="pdp-purchase-card">
-      
-      <!-- Price -->
-      <div class="pdp-price-block">
-        <div class="pdp-price" id="priceDisplay">${pricingHtml(initialPricing, undefined, { size: 'lg' })}</div>
-        ${initialPricing.hasDiscount ? `
-        <p class="pdp-savings" id="saveDisplay">
-          Save ${formatCurrency(initialPricing.referencePrice - initialPricing.finalPrice)} 
-          <span class="pdp-savings-percent">(${Math.round(initialPricing.discountPercent)}% off)</span>
-        </p>` : '<p class="pdp-savings" id="saveDisplay" style="display:none;"></p>'}
-      </div>
-
-      <!-- Campaign -->
-      ${productCampaign ? `
-      <div class="pdp-campaign">
-        <div class="pdp-campaign-content">
-          <a href="${Routes.campaign(productCampaign.slug)}" class="pdp-campaign-title" data-spa>✦ ${productCampaign.title}</a>
-          ${campaignEndsLabel ? `<span class="pdp-campaign-expiry">${campaignEndsLabel}</span>` : ''}
-        </div>
-      </div>` : ''}
-
-      <!-- Quantity -->
-      <div class="pdp-field">
-        <label class="pdp-field-label">Quantity</label>
-        <div class="pdp-qty-control">
-          <button type="button" class="pdp-qty-btn" id="qtyMinus" aria-label="Decrease quantity">−</button>
-          <input type="number" class="pdp-qty-input" id="qtyInput" value="1" min="1" max="99" aria-label="Quantity">
-          <button type="button" class="pdp-qty-btn" id="qtyPlus" aria-label="Increase quantity">+</button>
-        </div>
-      </div>
-
-      <!-- Actions -->
-      <div class="pdp-actions">
-        <button type="button" class="btn btn-primary pdp-btn-primary" id="addToCartBtn" ${!initialPurchasable ? 'disabled' : ''}>
-          Add to Cart
-        </button>
-        <button type="button" class="btn btn-primary-subtle pdp-btn-secondary" id="buyNowBtn" ${!initialPurchasable ? 'disabled' : ''}>
-          Buy Now
-        </button>
-        <div id="pdpWishlistSlot" class="pdp-wishlist-slot"></div>
-      </div>
-
-    </div>
-  </aside>
-
-</div>
-
-<!-- Description Section (below fold) -->
-<section class="pdp-section pdp-description-section">
-  <div class="container">
-    <div class="pdp-content-width">
-      <h2 class="pdp-section-title">Product Story</h2>
-      <div class="pdp-description-content">
-        ${product.description || 'No additional details available for this product.'}
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- Specifications Section -->
-${(product.attributes || []).length || (product.ingredients || []).length || selectedVariant?.sku ? `
-<section class="pdp-section pdp-specifications-section">
-  <div class="container">
-    <div class="pdp-content-width">
-      <h2 class="pdp-section-title">Specifications</h2>
-      <dl class="pdp-spec-grid">
-        ${product.brandName ? `
-        <dt>Brand</dt>
-        <dd>${brandHref ? `<a href="${brandHref}" data-spa>${product.brandName}</a>` : product.brandName}</dd>` : ''}
-        ${product.categoryName ? `
-        <dt>Category</dt>
-        <dd>${product.categoryName}</dd>` : ''}
-        ${selectedVariant?.sku ? `
-        <dt>SKU</dt>
-        <dd>${selectedVariant.sku}</dd>` : ''}
-        ${(product.attributes || []).map(a => `
-        <dt>${a.attributeTypeName || a.name || 'Attribute'}</dt>
-        <dd>${a.attributeValue || a.valueString || a.value || '—'}</dd>`).join('')}
-        ${(product.ingredients || []).length ? `
-        <dt>Ingredients</dt>
-        <dd>${product.ingredients.map(ing => `${ing.name}${ing.concentration ? ` (${ing.concentration})` : ''}`).join(', ')}</dd>` : ''}
-      </dl>
-    </div>
-  </div>
-</section>` : ''}
-
-<!-- Customer Reviews -->
-<section class="pdp-section pdp-reviews-section" id="productReviewsSection"></section>
-
-<!-- Related Products Section -->
-<section class="pdp-section pdp-related-section" id="relatedSection">
-  <div class="container">
-    <div class="home-section-head">
-      <div>
-        <h2 class="home-section-title">You May Also Like</h2>
-        <p class="home-section-subtitle">Curated recommendations based on this product</p>
-      </div>
-    </div>
-    <div class="row row-cols-2 lg:row-cols-4 gap-rows-8" id="relatedGrid">
-      <div class="col-12 text-secondary" style="padding: var(--space-10) 0; text-align: center;">Loading related products…</div>
-</div>
-  </div>
-</section>
-`;
+  productContent.innerHTML = markup;
 
   wireProductDetailInteractions(outlet, {
     product,
@@ -690,13 +497,17 @@ ${(product.attributes || []).length || (product.ingredients || []).length || sel
     if (!relatedGrid) return;
 
     if (!related.length) {
-      outlet.querySelector('#relatedSection').innerHTML = '';
+      const relatedSection = outlet.querySelector('#relatedSection');
+      if (relatedSection) relatedSection.remove();
       return;
     }
 
-    relatedGrid.innerHTML = related
-      .map((p) => relatedCardHtml(p, activeCampaigns))
-      .join('');
+    const relatedSection = outlet.querySelector('#relatedSection');
+    if (relatedSection) {
+      relatedSection.outerHTML = renderRelatedProductsSection(
+        related.map((p) => relatedCardHtml(p, activeCampaigns)).join(''),
+      );
+    }
 
     wireRelatedProductListeners(outlet, related, activeCampaigns);
   } catch (err) {
