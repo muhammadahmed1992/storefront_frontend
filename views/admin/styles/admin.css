@@ -148,66 +148,156 @@
 
 .stat-card {
   background: #fff;
-  border-radius: 10px;
-  padding: 16px 18px;
-  border: 1px solid #e6e8ec;
+  border-radius: 12px;
+  padding: 20px;
+  border: 1px solid #e5e7eb;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  transform: translateY(-2px);
+}
+
+.stat-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
 }
 
 .stat-card-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 9px;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 10px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.stat-card-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.stat-card-badge {
+  background: #0d6efd;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 6px;
+  min-width: 28px;
+  text-align: center;
+}
+
+.stat-card-badge--warning {
+  background: #d97706;
+}
+
+.stat-card-body {
+  display: flex;
+  flex-direction: column;
 }
 
 .stat-card-val {
-  font-size: 22px;
+  font-size: 28px;
   font-weight: 700;
   color: #1a2a4a;
   line-height: 1.1;
+  margin-bottom: 6px;
 }
 
 .stat-card-label {
-  font-size: 12px;
+  font-size: 13px;
   color: #6b7280;
-  margin-top: 4px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  margin-bottom: 4px;
 }
 
 .stat-card-sub {
-  font-size: 11px;
-  margin-top: 6px;
+  font-size: 12px;
+  color: #9ca3af;
+  font-weight: 500;
 }
 
 /* ─── Tables ────────────────────────────────────────────────────── */
 .admin-card {
   background: #fff;
-  border: 1px solid #e6e8ec;
-  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
   overflow: hidden;
   margin-bottom: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
 .admin-card-head {
-  padding: 14px 18px;
-  border-bottom: 1px solid #e6e8ec;
+  padding: 18px 20px;
+  border-bottom: 1px solid #e5e7eb;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
+  background: #fafbfc;
   flex-wrap: wrap;
 }
 
 .admin-card-title {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   color: #1a2a4a;
+  letter-spacing: -0.01em;
+}
+
+.admin-card-subtitle {
+  font-size: 12px;
+  color: #9ca3af;
+  margin: 2px 0 0;
+  font-weight: 500;
+}
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 1024px) {
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.order-number {
+  font-weight: 600;
+  color: #0d6efd;
+  font-size: 13px;
+}
+
+.customer-name {
+  font-size: 13px;
+  color: #374151;
+}
+
+.admin-table--compact td {
+  padding: 10px 14px;
+}
+
+.admin-table--compact th {
+  padding: 10px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 
 .admin-table-wrap {
   overflow-x: auto;
+  position: relative;
 }
 
 .admin-table {
@@ -217,35 +307,183 @@
 }
 
 .admin-table th {
-  padding: 10px 14px;
+  padding: 12px 16px;
   text-align: left;
   font-weight: 600;
   color: #6b7280;
-  font-size: 11.5px;
+  font-size: 12px;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  border-bottom: 1px solid #e6e8ec;
-  background: #f8f9fb;
+  letter-spacing: 0.04em;
+  border-bottom: 2px solid #e5e7eb;
+  background: #f9fafb;
+  position: sticky;
+  top: 0;
+  z-index: 10;
 }
 
 .admin-table td {
-  padding: 11px 14px;
-  border-bottom: 1px solid #f0f1f3;
+  padding: 14px 16px;
+  border-bottom: 1px solid #f3f4f6;
   color: #374151;
   vertical-align: middle;
+  transition: background 0.15s ease;
 }
 
-.admin-table tr:last-child td {
+.admin-table tbody tr:last-child td {
   border-bottom: none;
 }
 
-.admin-table tr:hover td {
-  background: #fafbfc;
+.admin-table tbody tr:hover td {
+  background: #f9fafb;
+}
+
+.admin-table tbody tr {
+  transition: background 0.15s ease;
 }
 
 .admin-table td.right,
 .admin-table th.right {
   text-align: right;
+}
+
+.admin-table td strong {
+  color: #1a2a4a;
+}
+
+.empty-state {
+  padding: 0 !important;
+  border: none !important;
+}
+
+/* ─── Admin Filters Bar ────────────────────────────────────────── */
+.admin-filters-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #fafbfc;
+}
+
+/* ─── Product Management Styles ───────────────────────────────── */
+.product-name {
+  font-weight: 600;
+  font-size: 13px;
+  color: #1a2a4a;
+  margin-bottom: 4px;
+}
+
+.product-sku {
+  font-size: 11px;
+  color: #9ca3af;
+  font-family: 'Courier New', monospace;
+  letter-spacing: 0.02em;
+}
+
+.product-sku-empty {
+  font-size: 11px;
+  color: #d1d5db;
+  font-style: italic;
+}
+
+.brand-name {
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.row-archived {
+  opacity: 0.6;
+  background: #fafbfc;
+}
+
+.row-archived:hover {
+  opacity: 0.8;
+}
+
+.btn-danger-subtle {
+  border: 1px solid #fca5a5;
+  color: #ef4444;
+  background: transparent;
+  transition: all 0.15s ease;
+}
+
+.btn-danger-subtle:hover {
+  background: #fef2f2;
+  border-color: #f87171;
+  color: #dc2626;
+}
+
+.btn-success {
+  background: #059669;
+  color: #fff;
+  border: 1px solid #059669;
+}
+
+.btn-success:hover {
+  background: #047857;
+  border-color: #047857;
+}
+
+/* ─── Admin Section Headers ───────────────────────────────────── */
+.admin-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid #e5e7eb;
+}
+
+.admin-section-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1a2a4a;
+  margin: 0 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-section-title svg {
+  width: 24px;
+  height: 24px;
+}
+
+.admin-section-subtitle {
+  font-size: 13px;
+  color: #64748b;
+  margin: 0;
+  font-weight: 500;
+}
+
+/* ─── Campaign Management Styles ──────────────────────────────── */
+.campaign-name {
+  font-weight: 600;
+  font-size: 13px;
+  color: #1a2a4a;
+  margin-bottom: 3px;
+}
+
+.campaign-subtitle {
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+/* ─── Tenant Management Styles ────────────────────────────────── */
+.tenant-name {
+  font-weight: 600;
+  font-size: 13px;
+  color: #1a2a4a;
+}
+
+.code-badge {
+  font-size: 12px;
+  background: #f1f5f9;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-family: 'Courier New', monospace;
+  color: #475569;
+  border: 1px solid #e2e8f0;
 }
 
 /* ─── Badges ────────────────────────────────────────────────────── */
@@ -349,12 +587,13 @@
 
 /* ─── Detail Panel ──────────────────────────────────────────────── */
 .admin-detail-panel {
-  background: #f8f9fb;
-  border: 1px solid #e6e8ec;
-  border-radius: 10px;
-  padding: 18px;
-  margin-top: 14px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 20px;
+  margin-top: 16px;
   display: none;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
 }
 
 .admin-detail-panel.open {
@@ -364,9 +603,11 @@
 .detail-row {
   display: flex;
   justify-content: space-between;
-  padding: 6px 0;
-  border-bottom: 1px solid #f0f1f3;
+  align-items: start;
+  padding: 8px 0;
+  border-bottom: 1px solid #f3f4f6;
   font-size: 13px;
+  gap: 12px;
 }
 
 .detail-row:last-child {
@@ -375,6 +616,14 @@
 
 .detail-label {
   color: #6b7280;
+  font-weight: 500;
+  flex-shrink: 0;
+  min-width: 100px;
+}
+
+.detail-row > span:last-child {
+  text-align: right;
+  color: #1f2937;
 }
 
 /* ─── Forms ─────────────────────────────────────────────────────── */

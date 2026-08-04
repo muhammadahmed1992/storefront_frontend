@@ -2,31 +2,26 @@ import { api } from '../components/api.js';
 import { cartStore } from '../components/api.js';
 import { Routes } from '../utils/routing/navigation.js';
 import { hasFeature, FEATURES } from '../utils/features.js';
+import { renderProductCard } from '../ui/product/product-card.js';
+import {
+  buildCampaignDetailBreadcrumbs,
+  renderBreadcrumbBar,
+} from '../ui/breadcrumb.js';
+import { renderCenteredLoading, renderInlineError } from '../ui/state.js';
+import { escHtml } from '../ui/html.js';
 import {
   campaignDiscountLabel,
   formatCampaignPeriod,
   campaignEndsInDays,
   sortStorefrontCampaigns,
-  productEffectiveDiscountBadgeHtml,
-  campaignMembershipHintHtml,
 } from '../utils/campaign-storefront.js';
 import {
   mapListProduct,
   previewUrl,
-  pricingHtml,
-  mapVariantPricing,
   paginationControls,
   bindPaginationControls,
 } from '../utils/storefront-catalog.js';
 import { consumeCampaignBootstrap } from '../utils/storefront-bootstrap.js';
-
-function esc(s) {
-  return String(s ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
 
 function matchesCampaignBootstrapContext(bootstrap) {
   const listing = bootstrap?.listingContext;
@@ -59,36 +54,6 @@ function wireCampaignDetailListeners(outlet, products) {
   });
 }
 
-function productCardHtml(p, { campaigns, membershipCampaign }) {
-  const href = Routes.productFromCatalog(p);
-  const img = p.image || 'uikit-images/product-basic/1.png';
-  const pricing = mapVariantPricing(p.variant, p);
-  const badge = productEffectiveDiscountBadgeHtml(p, campaigns, pricing.finalPrice);
-  const membership = membershipCampaign ? campaignMembershipHintHtml(membershipCampaign) : '';
-
-  return `
-<div>
-  <figure class="relative">
-    <a href="${href}" class="d-block overflow-hidden rounded bg-neutral-200 h-80 max-sm:h-60" data-spa style="position:relative;">
-      ${badge}
-      <img src="${img}" class="w-full h-full" style="object-fit:contain;" alt="${esc(p.name)}" loading="lazy">
-    </a>
-    <figcaption class="py-3 d-grid gap-1">
-      <p class="mb-1 overflow-hidden" style="height:40px;">
-        <a href="${href}" class="text-initial hover:text-primary text-decoration-none" style="font-size:13px;" data-spa>${esc(p.name)}</a>
-      </p>
-      ${membership}
-      <p class="mb-2">${pricingHtml(pricing, p.currency)}</p>
-      <button class="btn btn-neutral lg:w-full add-to-cart-btn"
-        data-id="${p.id}" data-item-id="${p.variant ? `${p.id}-v${p.variant.id}` : p.id}"
-        data-name="${String(p.name).replace(/"/g, '&quot;')}"
-        data-price="${pricing.finalPrice}" data-img="${img}"
-        ${p.isPurchasable === false ? 'disabled style="opacity:.5"' : ''}>Add to cart</button>
-    </figcaption>
-  </figure>
-</div>`;
-}
-
 export async function mountCampaignDetail(outlet, params) {
   const slug = params.get('slug') || '';
 
@@ -118,18 +83,10 @@ export async function mountCampaignDetail(outlet, params) {
   }
 
   outlet.innerHTML = `
-<section class="bg-neutral-100 py-4">
-  <div class="container">
-    <ul class="d-flex links-color-secondary text-secondary gap-1 flex-wrap mb-0">
-      <li><a href="${Routes.home()}" data-spa>Home</a></li>
-      <li><span class="px-1">/</span><a href="${Routes.campaigns()}" data-spa>Campaigns</a></li>
-      <li><span class="px-1">/</span><span id="campaignBread">Loading…</span></li>
-    </ul>
-  </div>
-</section>
+${renderBreadcrumbBar(buildCampaignDetailBreadcrumbs('Loading…', { titleId: 'campaignBread' }), { pyClass: 'py-4' })}
 <section class="py-8">
   <div class="container" id="campaignDetailRoot">
-    <div class="text-secondary py-10 text-center">Loading campaign…</div>
+    ${renderCenteredLoading('Loading campaign…')}
   </div>
 </section>`;
 
@@ -175,12 +132,12 @@ export async function mountCampaignDetail(outlet, params) {
     const root = outlet.querySelector('#campaignDetailRoot');
     root.innerHTML = `
 <header class="mb-6">
-  ${banner ? `<img src="${esc(banner)}" alt="" class="w-100% rounded mb-4" style="max-height:280px;object-fit:cover;">` : ''}
-  <p class="text-primary mb-1" style="font-size:14px;font-weight:600;">${esc(campaignDiscountLabel(campaign))}</p>
-  <h1 class="text-3xl mb-2">${esc(campaign.title)}</h1>
-  ${campaign.description ? `<p class="text-secondary mb-3">${esc(campaign.description)}</p>` : ''}
-  <p class="text-secondary mb-1" style="font-size:13px;">${esc(formatCampaignPeriod(campaign.validFrom, campaign.validUntil))}</p>
-  ${endsLabel ? `<p class="text-secondary mb-0" style="font-size:13px;">${esc(endsLabel)}</p>` : ''}
+  ${banner ? `<img src="${escHtml(banner)}" alt="" class="w-100% rounded mb-4" style="max-height:280px;object-fit:cover;">` : ''}
+  <p class="text-primary mb-1" style="font-size:14px;font-weight:600;">${escHtml(campaignDiscountLabel(campaign))}</p>
+  <h1 class="text-3xl mb-2">${escHtml(campaign.title)}</h1>
+  ${campaign.description ? `<p class="text-secondary mb-3">${escHtml(campaign.description)}</p>` : ''}
+  <p class="text-secondary mb-1" style="font-size:13px;">${escHtml(formatCampaignPeriod(campaign.validFrom, campaign.validUntil))}</p>
+  ${endsLabel ? `<p class="text-secondary mb-0" style="font-size:13px;">${escHtml(endsLabel)}</p>` : ''}
 </header>
 <div id="campaignProductsGrid" class="row row-cols-2 lg:row-cols-3 gap-rows-8 max-sm:gap-1">
   <div class="col-12 text-secondary py-6 text-center">Loading products…</div>
@@ -202,7 +159,7 @@ export async function mountCampaignDetail(outlet, params) {
       }
 
       grid.innerHTML = products
-        .map((p) => `<div class="col">${productCardHtml(p, { campaigns: activeCampaigns, membershipCampaign: campaign })}</div>`)
+        .map((p) => `<div class="col">${renderProductCard(p, { variant: 'campaign', campaigns: activeCampaigns, membershipCampaign: campaign, esc: true })}</div>`)
         .join('');
 
       const pag = root.querySelector('#campaignPagination');
@@ -220,7 +177,7 @@ export async function mountCampaignDetail(outlet, params) {
     } catch (err) {
       console.error('[campaign-detail] products failed:', err);
       root.querySelector('#campaignProductsGrid').innerHTML =
-        `<div class="col-12 text-secondary py-6 text-center">Could not load campaign products.</div>`;
+        renderInlineError('Could not load campaign products.');
     }
   }
 

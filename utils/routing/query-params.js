@@ -13,6 +13,7 @@ export const QUERY_PARAMS = Object.freeze({
   CATEGORY: 'category',
   MIN_PRICE: 'minPrice',
   MAX_PRICE: 'maxPrice',
+  ON_SALE: 'onSale',
   SKU: 'sku',
 });
 

@@ -1,0 +1,58 @@
+/**
+ * Token Bridge — re-binds UI Kit, Tailwind, and legacy variable names to
+ * canonical design tokens (design-tokens.css).
+ *
+ * Loaded AFTER uikit-final.css so runtime values derive from one source.
+ * Do not add new hex values here — only var() references.
+ */
+
+:root {
+  /* UI Kit primary scale */
+  --primary-100: var(--color-primary-subtle);
+  --primary-200: var(--color-primary-muted);
+  --primary-300: #a5b4fc;
+  --primary-400: #818cf8;
+  --primary-500: var(--color-primary);
+  --primary-600: var(--color-primary-hover);
+  --primary-700: var(--color-primary-active);
+  --primary-800: #3730a3;
+  --primary-900: #312e81;
+
+  /* UI Kit neutral scale */
+  --neutral-0:    var(--color-neutral-0);
+  --neutral-50:   var(--color-neutral-50);
+  --neutral-100:  var(--color-neutral-100);
+  --neutral-200:  var(--color-neutral-200);
+  --neutral-300:  var(--color-neutral-300);
+  --neutral-400:  var(--color-neutral-400);
+  --neutral-500:  var(--color-neutral-500);
+  --neutral-600:  var(--color-neutral-600);
+  --neutral-700:  var(--color-neutral-700);
+  --neutral-800:  var(--color-neutral-800);
+  --neutral-900:  var(--color-neutral-900);
+  --neutral-1000: var(--color-neutral-1000);
+
+  /* UI Kit status scales (most-used steps) */
+  --red-500:   var(--color-error);
+  --green-500: var(--color-success);
+
+  /* UI Kit semantic aliases */
+  --bg-color-base:      var(--color-surface);
+  --bg-color-secondary: var(--color-neutral-50);
+  --text-color-base:    var(--color-text);
+  --text-color-secondary: var(--color-text-secondary);
+  --border-color-default: var(--color-neutral-200);
+  --border-radius-base: var(--radius-md);
+  --border-radius-sm:   var(--radius-sm);
+  --border-radius-lg:   var(--radius-lg);
+  --border-radius-xl:   var(--radius-xl);
+
+  /* Legacy Pharmaceris names (cart drawer, orphaned tokens.css consumers) */
+  --color-navy:       var(--color-brand-navy);
+  --color-navy-light: var(--color-brand-navy-light);
+  --color-navy-dark:  var(--color-brand-navy-dark);
+  --color-gold:       var(--color-brand-gold);
+  --color-gold-light: var(--color-brand-gold-light);
+  --color-off-white:  var(--color-brand-off-white);
+  --color-white:      var(--color-neutral-0);
+}

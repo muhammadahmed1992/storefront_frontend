@@ -19,78 +19,51 @@
     })();
   </script>
 
-  <!-- Vite will handle module resolution, no need for importmap in dev -->
-  <!-- In production build, axios will be bundled -->
-
-  <!-- Tailwind CSS (processed by Vite) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" />
+  <link rel="stylesheet" href="styles/design-tokens.css" />
   <link rel="stylesheet" href="styles/tailwind.css" />
-  <!-- Admin Panel CSS (extracted from inline styles) -->
   <link rel="stylesheet" href="views/admin/styles/admin.css" />
-  <!-- UI Kit CSS (will be gradually replaced) -->
   <link rel="stylesheet" href="styles/uikit-final.css" />
-  <!-- SPA outlet min-height guard -->
+  <link rel="stylesheet" href="styles/token-bridge.css" />
   <link rel="stylesheet" href="styles/spa-pages.css" />
+  <link rel="stylesheet" href="styles/visual-language-tokens.css" />
+  <link rel="stylesheet" href="styles/visual-language.css" />
 </head>
 <body class="bg-secondary">
 
+<div id="spa-announcement-slot"></div>
 <div id="spa-header-slot"></div>
 <main id="spa-outlet" class="spa-outlet"></main>
 
-<footer class="bg-neutral-100 border-top" id="spa-footer">
-  <section class="py-12 links-secondary container d-grid gap-5 grid-cols-2 md:grid-cols-4 lg:grid-cols-5">
-    <div>
-      <h6 class="mb-3">Company</h6>
-      <ul class="nav nav-col gap-2">
-        <li><a href="#">About Us</a></li>
-        <li><a href="#">Investors</a></li>
-        <li><a href="#">Careers</a></li>
-        <li><a href="#">Blog &amp; News</a></li>
-      </ul>
+<footer class="shell-footer" id="spa-footer">
+  <div class="shell-footer-main container">
+    <div class="shell-footer-brand">
+      <div class="shell-logo shell-logo--footer">
+        <span class="shell-logo-mark" aria-hidden="true"></span>
+        <span class="shell-logo-text">Store<span class="text-primary">Front</span></span>
+      </div>
+      <p class="shell-footer-tagline type-caption">Premium skincare &amp; beauty, curated for you.</p>
     </div>
-    <div>
-      <h6 class="mb-3">Buyers</h6>
-      <ul class="nav nav-col gap-2">
-        <li><a href="/products" data-spa>Find products</a></li>
-        <li><a href="#">Registration</a></li>
-        <li><a href="#">Partnerships</a></li>
-        <li><a href="#">Gift vouchers</a></li>
-      </ul>
+    <nav class="shell-footer-nav" aria-label="Footer">
+      <div class="shell-footer-col">
+        <h6 class="shell-footer-heading type-label">Shop</h6>
+        <ul class="shell-footer-links">
+          <li><a href="/products" data-spa>All products</a></li>
+          <li><a href="/categories" data-spa>Categories</a></li>
+          <li><a href="/brands" data-spa>Brands</a></li>
+        </ul>
+      </div>
+    </nav>
+  </div>
+  <div class="shell-footer-bottom">
+    <div class="container shell-footer-bottom-inner">
+      <p class="shell-footer-copyright type-caption">&copy; 2026 StoreFront. All rights reserved.</p>
     </div>
-    <div>
-      <h6 class="mb-3">Help</h6>
-      <ul class="nav nav-col gap-2">
-        <li><a href="#">Contact us</a></li>
-        <li><a href="#">Live chat</a></li>
-        <li><a href="#">Documentation</a></li>
-        <li><a href="#">Shipping info</a></li>
-      </ul>
-    </div>
-    <div>
-      <h6 class="mb-3">Service</h6>
-      <ul class="nav nav-col gap-2">
-        <li><a href="#">Safe purchase</a></li>
-        <li><a href="#">Logistics</a></li>
-        <li><a href="#">Refund policy</a></li>
-        <li><a href="#">Track order</a></li>
-      </ul>
-    </div>
-    <div>
-      <h6 class="mb-3">Region</h6>
-      <ul class="nav nav-col gap-2">
-        <li><a href="#">🇵🇰 Pakistan — PKR</a></li>
-        <li><a href="#">🇺🇸 USA — USD</a></li>
-        <li><a href="#">🇬🇧 UK — GBP</a></li>
-        <li><a href="#">🇸🇦 GCC — SAR</a></li>
-      </ul>
-    </div>
-  </section>
-  <hr class="my-0">
-  <section class="text-center py-6">
-    <p class="fs-sm text-secondary">Copyright © 2026 StoreFront. All rights reserved.</p>
-  </section>
+  </div>
 </footer>
 
-<!-- Cart drawer web component — sits outside SPA outlet so it persists across route changes -->
 <cart-drawer></cart-drawer>
 <toast-notification></toast-notification>
 

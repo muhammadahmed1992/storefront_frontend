@@ -49,13 +49,13 @@ export async function mountCart(outlet) {
     <div class="row gap-8">
       <main class="md:col-8">
         ${items.length === 0 ? `
-        <div class="card p-10 text-center">
-          <div style="font-size:4rem;margin-bottom:1rem;">🛒</div>
-          <h4 class="mb-4">Your cart is empty</h4>
-          <p class="text-secondary mb-6">Looks like you haven't added any products yet.</p>
-          <a href="${Routes.products()}" class="btn btn-primary btn-lg" data-spa>Start Shopping</a>
+        <div style="background: var(--color-neutral-0); border: 1px solid var(--color-border-light); border-radius: var(--radius-xl); padding: var(--space-16) var(--space-10); text-align: center; box-shadow: var(--shadow-sm);">
+          <div style="font-size: 4rem; margin-bottom: var(--space-4); opacity: 0.35;">🛒</div>
+          <h2 style="font-family: var(--font-heading); font-size: var(--text-2xl); font-weight: var(--font-semibold); color: var(--color-brand-navy); margin: 0 0 var(--space-3);">Your cart is empty</h2>
+          <p style="font-size: var(--text-base); color: var(--color-text-secondary); margin: 0 0 var(--space-6); max-width: 32ch; margin-left: auto; margin-right: auto;">Looks like you haven't added any products yet.</p>
+          <a href="${Routes.products()}" class="btn btn-primary" style="padding: var(--space-4) var(--space-8); font-size: var(--text-base); border-radius: var(--radius-md);" data-spa>Start Shopping</a>
         </div>` : `
-        <div class="card shadow-sm mb-5 p-4">
+        <div style="display: flex; flex-direction: column; gap: var(--space-4);">
           ${items.map((item) => {
             const img = item.image || 'uikit-images/product-basic/1.png';
             const itemTotal = item.price * item.quantity;
@@ -65,53 +65,59 @@ export async function mountCart(outlet) {
               { showMrp: item.showMrp },
             );
             return `
-          <article class="d-flex max-sm:flex-wrap gap-2 mb-5 pb-5 border-bottom">
-            <div class="mr-2 flex-shrink-0 w-25 h-25 bg-neutral-200 rounded overflow-hidden">
-              <img src="${img}" class="h-full rounded" style="width:100%;object-fit:contain;" alt="${item.name}">
+          <article style="display: flex; gap: var(--space-4); align-items: start; padding: var(--space-5); background: var(--color-neutral-0); border: 1px solid var(--color-border-light); border-radius: var(--radius-lg); transition: box-shadow var(--transition-fast), border-color var(--transition-fast);" class="cart-page-item">
+            <div style="flex-shrink: 0; width: 120px; height: 120px; background: var(--color-neutral-50); border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--color-border-light);">
+              <img src="${img}" style="width: 100%; height: 100%; object-fit: contain; padding: var(--space-2);" alt="${item.name}">
             </div>
-            <div class="flex flex-grow py-1">
-              <h5 class="mb-1 font-medium text-lg">${item.name}</h5>
-              <p class="text-secondary" style="font-size:13px;">Unit: ${pricingHtml(linePricing, item.currency)}</p>
-            </div>
-            <div class="py-1 max-sm:w-full max-sm:d-flex max-sm:align-items-center">
-              <p class="sm:mb-4 sm:text-right max-sm:mr-10 max-sm:flex-grow">
-                <strong>${formatCurrency(itemTotal, item.currency)}</strong>
-              </p>
-              <div class="d-flex gap-2">
-                <select class="form-select qty-select" data-id="${item.itemId}">
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2);">
+              <h3 style="font-size: var(--text-lg); font-weight: var(--font-semibold); color: var(--color-text); margin: 0; line-height: 1.3;">${item.name}</h3>
+              <p style="font-size: var(--text-sm); color: var(--color-text-secondary); margin: 0;">Unit: ${pricingHtml(linePricing, item.currency)}</p>
+              <div style="display: flex; align-items: center; gap: var(--space-3); margin-top: auto;">
+                <select class="form-select qty-select" data-id="${item.itemId}" style="width: auto; min-height: 2.5rem; padding: var(--space-2) var(--space-3); font-size: var(--text-sm); border-radius: var(--radius-md);">
                   ${Array.from({ length: Math.min(maxQty, 20) }, (_, i) => i + 1).map((n) =>
                     `<option value="${n}" ${n === item.quantity ? 'selected' : ''}>Qty: ${n}</option>`,
                   ).join('')}
                 </select>
-                <button class="btn btn-neutral btn-icon remove-btn" data-id="${item.itemId}" aria-label="Remove">×</button>
+                <button class="btn remove-btn" data-id="${item.itemId}" aria-label="Remove" style="display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-3); font-size: var(--text-sm); border: none; background: transparent; color: var(--color-text-muted); border-radius: var(--radius-md); cursor: pointer; transition: background var(--transition-fast), color var(--transition-fast);">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+                  Remove
+                </button>
               </div>
+            </div>
+            <div style="text-align: right; flex-shrink: 0;">
+              <p style="font-size: var(--text-xl); font-weight: var(--font-bold); color: var(--color-brand-navy); margin: 0;">${formatCurrency(itemTotal, item.currency)}</p>
             </div>
           </article>`;
           }).join('')}
-          <p class="text-right"><button class="btn btn-neutral btn-sm" id="clearCartBtn">Remove all</button></p>
+          <div style="text-align: right; padding-top: var(--space-2);"><button class="btn btn-neutral" id="clearCartBtn" style="font-size: var(--text-sm); padding: var(--space-2) var(--space-4); border-radius: var(--radius-md);">Clear Cart</button></div>
         </div>`}
       </main>
 
-      <aside class="md:col-4">
-        <div class="p-5 rounded bg-neutral-100">
-          <form class="d-flex gap-1 mb-2" id="promoForm">
-            <input type="text" class="form-control bg-white" placeholder="Enter promo code" id="promoInput" value="${cartStore.promo?.code || ''}">
-            <button class="btn btn-default" type="submit">Apply</button>
+      <aside class="md:col-4" style="position: sticky; top: calc(var(--header-height) + var(--space-6)); align-self: start;">
+        <div style="padding: var(--space-6); background: var(--color-neutral-0); border: 1px solid var(--color-border-light); border-radius: var(--radius-xl); box-shadow: var(--shadow-md);">
+          <h3 style="font-family: var(--font-heading); font-size: var(--text-xl); font-weight: var(--font-semibold); color: var(--color-brand-navy); margin: 0 0 var(--space-5);">Order Summary</h3>
+          
+          <form style="display: flex; gap: var(--space-2); margin-bottom: var(--space-4);" id="promoForm">
+            <input type="text" class="form-control" placeholder="Promo code" id="promoInput" value="${cartStore.promo?.code || ''}" style="flex: 1; padding: var(--space-2) var(--space-3); font-size: var(--text-sm); border-radius: var(--radius-md); border: 1.5px solid var(--color-border);">
+            <button class="btn btn-default" type="submit" style="padding: var(--space-2) var(--space-4); font-size: var(--text-sm); border-radius: var(--radius-md);">Apply</button>
           </form>
-          <div id="promoMessage" class="mb-4" style="font-size:13px;"></div>
-          <ul>
+          <div id="promoMessage" style="font-size: var(--text-xs); margin-bottom: var(--space-4); min-height: 1.25rem;"></div>
+          
+          <ul style="list-style: none; padding: 0; margin: 0 0 var(--space-4); display: flex; flex-direction: column; gap: var(--space-2);">
             ${renderCheckoutTotalsHtml(preview)}
           </ul>
-          <hr>
-          <dl class="d-flex justify-content-between">
-            <dt>Total:</dt>
-            <dd class="font-semibold text-lg">${formatCurrency(total)}</dd>
+          
+          <hr style="border: none; border-top: 1px solid var(--color-border); margin: var(--space-4) 0;">
+          
+          <dl style="display: flex; justify-content: space-between; align-items: center; margin: 0 0 var(--space-5);">
+            <dt style="font-size: var(--text-lg); font-weight: var(--font-semibold); color: var(--color-text);">Total</dt>
+            <dd style="font-size: var(--text-2xl); font-weight: var(--font-bold); color: var(--color-brand-navy); margin: 0;">${formatCurrency(total)}</dd>
           </dl>
-          <div class="mt-2">
-            <button class="btn btn-lg btn-green w-full checkout-btn" ${items.length === 0 ? 'disabled' : ''}>Go to Checkout →</button>
-          </div>
-          <div class="mt-4 text-center">
-            <a href="${Routes.products()}" class="text-primary text-decoration-none" style="font-size:13px;" data-spa>← Continue shopping</a>
+          
+          <button class="btn btn-primary checkout-btn" ${items.length === 0 ? 'disabled' : ''} style="width: 100%; padding: var(--space-4); font-size: var(--text-base); font-weight: var(--font-semibold); border-radius: var(--radius-md); margin-bottom: var(--space-3);">Proceed to Checkout</button>
+          
+          <div style="text-align: center;">
+            <a href="${Routes.products()}" class="text-primary text-decoration-none" style="font-size: var(--text-sm); font-weight: var(--font-medium);" data-spa>← Continue Shopping</a>
           </div>
         </div>
       </aside>

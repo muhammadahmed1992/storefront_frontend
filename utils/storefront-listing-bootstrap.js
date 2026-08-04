@@ -45,6 +45,7 @@ export function matchesListingBootstrapContext(ctx, bootstrap, primary = ctx.pri
     && !ctx.filters.search
     && !ctx.filters.minPrice
     && !ctx.filters.maxPrice
+    && !ctx.filters.onSale
     && !config.ignoreCrossFilter(ctx);
 }
 

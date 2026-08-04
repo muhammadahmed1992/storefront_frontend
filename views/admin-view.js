@@ -35,6 +35,7 @@ import { isSuperAdmin } from "../utils/auth.js";
 import { hasFeature, FEATURES } from "../utils/features.js";
 import { refreshTenantFeatures } from "../utils/tenant-features.js";
 import { ICON, NAV_ITEMS, SUPER_ADMIN_NAV_ITEMS } from "./admin/config/icons.js";
+import { getTenantName } from "../utils/tenant-name.js";
 
 // Import menu configuration utilities
 import { saveMenuConfig } from "./admin/config/menu.js";
@@ -285,8 +286,9 @@ export async function mountAdmin(outlet) {
     @media(max-width:768px){ .admin-sidebar{ display:none; } }
     .admin-sidebar-logo {
       padding:18px 16px 14px; border-bottom:1px solid rgba(255,255,255,.1);
-      font-size:17px; font-weight:700; color:#fff; letter-spacing:-.02em;
-      display:flex; align-items:center; gap:10px;
+      font-size:15px; font-weight:700; color:#fff; letter-spacing:-.02em;
+      display:flex; align-items:center; gap:10px; line-height:1.3;
+      overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
     }
     .admin-sidebar-logo .logo-dot {
       width:30px; height:30px; background:#0d6efd; border-radius:7px;
@@ -639,7 +641,7 @@ export async function mountAdmin(outlet) {
       <div class="logo-dot">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
       </div>
-      PharmaCeris Admin
+      ${getTenantName()}
     </div>
     <nav class="admin-nav" id="adminNav">
       ${navItems.map(
@@ -988,7 +990,10 @@ export async function mountAdmin(outlet) {
       el.innerHTML = `
 <div class="admin-card">
   <div class="admin-card-head">
-    <span class="admin-card-title">Products (${products.length})</span>
+    <div>
+      <span class="admin-card-title">Products</span>
+      <p class="admin-card-subtitle">${products.length} total products</p>
+    </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
       <input class="admin-search" id="prodSearch" placeholder="Search name or SKU…" value="${esc(search)}">
       <select class="admin-search" id="prodCatFilter" style="width:auto;">
@@ -998,7 +1003,7 @@ export async function mountAdmin(outlet) {
       <button class="btn btn-primary btn-sm" id="addProductBtn">${ICON.plus} Add Product</button>
     </div>
   </div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+  <div class="admin-filters-bar">
     ${renderStatusFilters(statusFilter, 'prod')}
   </div>
   <div class="admin-table-wrap">
@@ -1027,24 +1032,24 @@ export async function mountAdmin(outlet) {
                     ? `<div style="font-size:11px;color:#d97706;margin-top:2px;">No Active Variants</div>`
                     : '';
                   return `
-          <tr>
+          <tr class="${archived ? 'row-archived' : ''}">
             <td>
-              <div style="font-weight:600;font-size:13px;">${esc(p.name)}</div>
-              ${skuList ? `<div style="font-size:11px;color:#9ca3af;font-family:monospace;">${esc(skuList)}${variants.length > 2 ? ` +${variants.length - 2} more` : ""}</div>` : `<div style="font-size:11px;color:#d1d5db;">no variants yet</div>`}
+              <div class="product-name">${esc(p.name)}</div>
+              ${skuList ? `<div class="product-sku">${esc(skuList)}${variants.length > 2 ? ` <span style="color:#9ca3af;">+${variants.length - 2}</span>` : ""}</div>` : `<div class="product-sku-empty">no variants yet</div>`}
               ${variantWarning}
             </td>
             <td><span class="badge badge-neutral">${esc(cat?.name || p.category || "—")}</span></td>
-            <td>${esc(brand?.name || p.brand || "—")}</td>
+            <td><span class="brand-name">${esc(brand?.name || p.brand || "—")}</span></td>
             <td class="right">
-              <span class="badge ${variants.length ? "badge-blue" : "badge-neutral"}">${variants.length} variant${variants.length !== 1 ? "s" : ""}</span>
+              <span class="badge ${variants.length ? "badge-blue" : "badge-neutral"}">${variants.length}</span>
             </td>
             <td><span class="badge ${catalogStatusBadgeClass(status)}">${esc(catalogStatusLabel(status))}</span></td>
             <td class="right" style="white-space:nowrap;">
               ${archived ? `
-              <button class="btn btn-default btn-sm restore-prod-btn" data-id="${p.id}" title="Restore">Restore</button>
+              <button class="btn btn-success btn-sm restore-prod-btn" data-id="${p.id}" title="Restore">${ICON.refresh} Restore</button>
               ` : `
-              <button class="btn btn-default btn-sm edit-prod-btn" data-id="${p.id}" style="margin-right:4px;">${ICON.edit}</button>
-              <button class="btn btn-sm archive-prod-btn" style="border:1px solid #fca5a5;color:#ef4444;" data-id="${p.id}" data-name="${esc(p.name)}" title="Archive">${ICON.trash}</button>
+              <button class="btn btn-default btn-sm edit-prod-btn" data-id="${p.id}" style="margin-right:4px;" title="Edit">${ICON.edit}</button>
+              <button class="btn btn-danger-subtle btn-sm archive-prod-btn" data-id="${p.id}" data-name="${esc(p.name)}" title="Archive">${ICON.trash}</button>
               `}
             </td>
           </tr>`;
@@ -2872,7 +2877,7 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
             brand_slug: brandSlug,
             label: brand.name,
             tagline: brand.description || "",
-            icon: brand.icon || "🏷️",
+            icon: brand.icon || "",
             thumbnailUrl: brandThumb,
             show_in_nav: false,
             nav_order: 999,
@@ -2925,14 +2930,14 @@ ${state.variantRows.length === 0 ? `<p style="color:#9ca3af;font-size:13px;text-
       const notMenu = cfg.filter((c) => !c.show_in_nav);
 
       el.innerHTML = `
-<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+<div class="admin-section-header">
   <div>
-    <h6 style="font-size:14px;font-weight:700;color:#1a2a4a;margin:0 0 2px;">Navigation Menu Manager</h6>
-    <p style="font-size:12px;color:#9ca3af;margin:0;">Manage which brands and categories appear in the storefront mega-menu.</p>
+    <h2 class="admin-section-title">${ICON.menu} Navigation Menu Manager</h2>
+    <p class="admin-section-subtitle">Manage which brands and categories appear in the storefront mega-menu</p>
   </div>
   <div style="display:flex;gap:8px;">
-    <button class="btn btn-primary btn-sm" id="saveMenuBtn">💾 Save & Apply</button>
-    <button class="btn btn-neutral btn-sm" id="resetMenuBtn">↺ Reset</button>
+    <button class="btn btn-primary btn-sm" id="saveMenuBtn">${ICON.check} Save & Apply</button>
+    <button class="btn btn-neutral btn-sm" id="resetMenuBtn">${ICON.refresh} Reset</button>
   </div>
 </div>
 

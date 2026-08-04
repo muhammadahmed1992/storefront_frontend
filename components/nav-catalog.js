@@ -9,6 +9,29 @@ export { SPA, Routes };
 export const ADMIN_NAV_STORAGE_KEY = 'admin_nav_menu';
 let adminMenuMemory = null;
 
+/** Canonical brand slug for nav items — never fall back to numeric brand_id. */
+export function resolveNavBrandSlug(navItem) {
+  const slug = String(navItem?.brand_slug || '').trim();
+  if (!slug || /^\d+$/.test(slug)) return '';
+  return slug;
+}
+
+/** Shop-all href for a nav brand — never emit /brands/:numericId. */
+export function resolveNavBrandShopHref(navItem) {
+  const slug = resolveNavBrandSlug(navItem);
+  if (!slug) return Routes.products();
+
+  const featuredHref = String(navItem?.featured?.href || '').trim();
+  const brandPathMatch = featuredHref.match(/^\/brands\/([^/?#]+)/);
+  if (brandPathMatch && !/^\d+$/.test(brandPathMatch[1])) {
+    return featuredHref;
+  }
+  if (featuredHref && !brandPathMatch) {
+    return featuredHref;
+  }
+  return Routes.brandListing(slug);
+}
+
 export function setAdminMenuConfig(items) {
   adminMenuMemory = Array.isArray(items) && items.length ? items : null;
 }
@@ -21,15 +44,19 @@ function mapNavItems(raw) {
       .filter((e) => e.show_in_nav)
       .sort((a, b) => (a.nav_order ?? 99) - (b.nav_order ?? 99));
     if (!active.length) return null;
-    const brandSlug = (e) => e.brand_slug || String(e.brand_id);
-    return active.map((e) => ({
+    return active.map((e) => {
+      const slug = resolveNavBrandSlug(e);
+      return {
       id: `brand-${e.brand_id}`,
       brand_id: e.brand_id,
+      brand_slug: slug,
       label: e.label || 'Brand',
       tagline: e.tagline || '',
       icon: e.icon || '🏷️',
       thumbnailUrl: e.thumbnailUrl || e.thumbnail_url || e.logoUrl || e.logo_url || '',
-      featured: e.featured || { label: `Shop all ${e.label || ''}`, href: Routes.brandListing(brandSlug(e)) },
+      featured: e.featured || (slug
+        ? { label: `Shop all ${e.label || ''}`, href: Routes.brandListing(slug) }
+        : { label: `Shop all ${e.label || ''}`, href: Routes.products() }),
       groups: (e.groups || []).map((g) => ({
         title: g.title || 'Group',
         links: (g.links || []).map((l) => ({
@@ -39,7 +66,10 @@ function mapNavItems(raw) {
           itemCount: l.itemCount ?? l.item_count ?? null,
         })),
       })),
-    }));
+      // Preserve auto-discovered categories from backend
+      categories: Array.isArray(e.categories) ? e.categories : [],
+    };
+    });
   }
 
   return raw.map((e) => ({

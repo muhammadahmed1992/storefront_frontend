@@ -175,10 +175,10 @@ export function renderCampaigns(el, stores, showToast) {
   `).join('');
 
   el.innerHTML = `
-<div class="admin-card-head" style="margin-bottom:16px;">
+<div class="admin-section-header">
   <div>
-    <span class="admin-card-title">${ICON.campaigns} Campaign Management</span>
-    <p style="font-size:13px;color:#64748b;margin:4px 0 0 0;">Create and manage marketing campaigns</p>
+    <h2 class="admin-section-title">${ICON.campaigns} Campaign Management</h2>
+    <p class="admin-section-subtitle">Create and manage marketing campaigns, discounts, and promotions</p>
   </div>
   <button class="btn btn-primary" id="addCampaignBtn">
     ${ICON.plus} New Campaign
@@ -192,7 +192,7 @@ ${loading ? `
 </div>
 ` : `
 <div class="admin-card">
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+  <div class="admin-filters-bar">
     ${statusFilterButtons}
   </div>
   <div class="admin-table-wrap">
@@ -232,22 +232,21 @@ ${loading ? `
               : `${targetTypeLabel(c.targetType)} (${targetCount})`;
 
           return `
-        <tr>
-          <td style="font-weight:600;">${esc(c.title)}</td>
-          <td style="color:#64748b;font-size:13px;">${esc(targetSummary)}</td>
-          <td style="color:#64748b;font-size:13px;">${start ? fmtDate(c.validFrom) : '—'}</td>
-          <td style="color:#64748b;font-size:13px;">${end ? fmtDate(c.validUntil) : '—'}</td>
+        <tr class="${archived ? 'row-archived' : ''}">
+          <td>
+            <div class="campaign-name">${esc(c.title)}</div>
+            ${c.subtitle ? `<div class="campaign-subtitle">${esc(c.subtitle)}</div>` : ''}
+          </td>
+          <td><span class="badge badge-neutral">${esc(targetSummary)}</span></td>
+          <td style="color:#6b7280;font-size:13px;">${start ? fmtDate(c.validFrom) : '—'}</td>
+          <td style="color:#6b7280;font-size:13px;">${end ? fmtDate(c.validUntil) : '—'}</td>
           <td><span class="badge ${campaignStatusBadgeClass(status)}">${esc(campaignStatusLabel(status))}</span></td>
-          <td class="right">
+          <td class="right" style="white-space:nowrap;">
             ${archived ? `
-            <button class="btn btn-default btn-sm restore-campaign-btn" data-id="${c.id}">Restore</button>
+            <button class="btn btn-success btn-sm restore-campaign-btn" data-id="${c.id}" title="Restore">${ICON.refresh} Restore</button>
             ` : `
-            <button class="btn btn-default-subtle btn-sm edit-campaign-btn" data-id="${c.id}" title="Edit">
-              ${ICON.edit}
-            </button>
-            <button class="btn btn-default-subtle btn-sm archive-campaign-btn" data-id="${c.id}" title="Archive">
-              ${ICON.trash}
-            </button>
+            <button class="btn btn-default btn-sm edit-campaign-btn" data-id="${c.id}" title="Edit" style="margin-right:4px;">${ICON.edit}</button>
+            <button class="btn btn-danger-subtle btn-sm archive-campaign-btn" data-id="${c.id}" title="Archive">${ICON.trash}</button>
             `}
           </td>
         </tr>

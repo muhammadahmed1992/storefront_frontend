@@ -1,6 +1,16 @@
 import { api } from '../components/api.js';
 import { cartStore } from '../components/api.js';
-import { navigate, silentReplace, Routes, buildProductListingHref, buildListingBreadcrumbs, renderBreadcrumbsHtml, createListingContextFromProduct, createEmptyListingContext } from '../utils/routing/navigation.js';
+import { renderProductCard } from '../ui/product/product-card.js';
+import { renderBreadcrumbsHtml } from '../ui/breadcrumb.js';
+import {
+  navigate,
+  silentReplace,
+  Routes,
+  buildProductListingHref,
+  buildListingBreadcrumbs,
+  createListingContextFromProduct,
+  createEmptyListingContext,
+} from '../utils/routing/navigation.js';
 import { getRenderGeneration, isActiveRender } from '../components/spa-router.js';
 import {
   mapListProduct,
@@ -128,9 +138,11 @@ function wireProductDetailInteractions(outlet, {
     }
   }
 
-  outlet.querySelectorAll('.thumb-btn').forEach((btn) => {
+  outlet.querySelectorAll('.pdp-thumb-btn').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.preventDefault();
+      outlet.querySelectorAll('.pdp-thumb-btn').forEach(b => b.classList.remove('is-active'));
+      btn.classList.add('is-active');
       const mainImgEl = outlet.querySelector('#mainImg');
       if (mainImgEl) mainImgEl.src = btn.dataset.src;
     });
@@ -190,29 +202,7 @@ function wireProductDetailInteractions(outlet, {
 }
 
 function relatedCardHtml(p, campaigns) {
-  const href = Routes.productFromCatalog(p);
-  const img = p.image || 'uikit-images/product-basic/1.png';
-  const pricing = mapVariantPricing(p.variant, p);
-  const badge = productEffectiveDiscountBadgeHtml(p, campaigns, pricing.finalPrice);
-  return `
-<div>
-  <figure class="relative">
-    <a href="${href}" class="d-block overflow-hidden rounded bg-neutral-200 h-80 max-sm:h-60" data-spa style="position:relative;">
-      ${badge}
-      <img src="${img}" class="w-full h-full" style="object-fit:contain;" alt="${p.name}" loading="lazy">
-    </a>
-    <figcaption class="py-3 d-grid gap-1">
-      <p class="mb-1" style="height:40px;overflow:hidden;font-size:13px;">
-        <a href="${href}" class="text-initial hover:text-primary text-decoration-none" data-spa>${p.name}</a>
-      </p>
-      <p class="mb-2">${pricingHtml(pricing)}</p>
-      <button class="btn btn-neutral w-full add-related-btn"
-        data-id="${p.id}" data-name="${String(p.name).replace(/"/g, '&quot;')}"
-        data-price="${p.price}" data-img="${img}"
-        ${p.isPurchasable === false ? 'disabled style="opacity:.5"' : ''}>Add to cart</button>
-    </figcaption>
-  </figure>
-</div>`;
+  return renderProductCard(p, { variant: 'related', campaigns });
 }
 
 async function resolveProduct(params) {
@@ -292,7 +282,7 @@ export async function mountProduct(outlet, params) {
   }
 
   outlet.innerHTML = `
-<section class="bg-neutral-100 py-4">
+<section class="bg-neutral-100" style="padding: var(--space-6) 0;">
   <div class="container">
     <ul class="d-flex links-color-secondary text-secondary gap-1 flex-wrap mb-0" id="breadcrumbList">
       <li><a href="${Routes.home()}" data-spa>Home</a></li>
@@ -301,9 +291,9 @@ export async function mountProduct(outlet, params) {
     </ul>
   </div>
 </section>
-<section class="py-10">
+<section style="padding: var(--space-10) 0;">
   <div class="container">
-    <div id="productContent" class="text-center py-10 text-secondary">Loading product…</div>
+    <div id="productContent" class="text-center" style="padding: var(--space-10) 0; color: var(--color-text-secondary);">Loading product…</div>
   </div>
 </section>
 `;
@@ -432,112 +422,200 @@ async function renderProductDetail(outlet, { product, categorySlug, slug, skuPar
   const productContent = outlet.querySelector('#productContent');
   if (!productContent) return;
 
-  productContent.innerHTML = `
-<div class="row">
+  // Extract key highlights from existing data
+  const highlights = [];
+  
+  // Suitable for / Skin type
+  const suitableAttr = (product.attributes || []).find(a => {
+    const name = (a.attributeTypeName || a.name || '').toLowerCase();
+    return name.includes('skin') || name.includes('suitable') || name.includes('type');
+  });
+  if (suitableAttr) {
+    highlights.push(`Suitable for ${suitableAttr.attributeValue || suitableAttr.value}`);
+  }
+  
+  // Key ingredients (first 3)
+  if ((product.ingredients || []).length) {
+    const topIngredients = product.ingredients.slice(0, 3).map(i => i.name).join(', ');
+    highlights.push(`Key ingredients: ${topIngredients}`);
+  }
+  
+  // Volume / Size
+  const volumeAttr = (product.attributes || []).find(a => {
+    const name = (a.attributeTypeName || a.name || '').toLowerCase();
+    return name.includes('volume') || name.includes('size') || name.includes('ml') || name.includes('capacity');
+  });
+  if (volumeAttr) {
+    highlights.push(volumeAttr.attributeValue || volumeAttr.value);
+  }
+  
+  // Category type
+  if (product.categoryName && !highlights.length) {
+    highlights.push(`${product.categoryName} product`);
+  }
 
-  <aside class="lg:col-5 md:col-6">
-    <figure class="gallery-wrap mb-5 lg:mb-0">
-      <a href="${mainImg}" class="d-block bg-neutral-200 rounded" style="height:450px;">
-        <img src="${mainImg}" alt="${displayTitle}" class="w-full h-full rounded" style="object-fit:contain;" id="mainImg">
+  productContent.innerHTML = `
+<div class="pdp-layout">
+
+  <!-- Gallery Column (42%) -->
+  <div class="pdp-gallery">
+    <figure class="pdp-gallery-figure">
+      <a href="${mainImg}" class="pdp-gallery-main" data-zoom>
+        <img src="${mainImg}" alt="${displayTitle}" class="pdp-gallery-image" id="mainImg" loading="eager">
       </a>
       ${galleryUrls.length > 1 ? `
-      <div class="my-3 gap-1 overflow-auto whitespace-nowrap scrollbar-thin text-center">
+      <div class="pdp-gallery-thumbs">
         ${galleryUrls.map((src, i) => `
-        <a href="#" class="item-thumb hover:opacity-80 thumb-btn" data-src="${src}">
-          <img class="rounded" height="70" src="${src}" alt="Thumb ${i + 1}" style="object-fit:contain;">
-        </a>`).join('')}
+        <button type="button" class="pdp-thumb-btn ${i === 0 ? 'is-active' : ''}" data-src="${src}" aria-label="View image ${i + 1}">
+          <img src="${src}" alt="Thumbnail ${i + 1}" loading="lazy">
+        </button>`).join('')}
       </div>` : ''}
     </figure>
-  </aside>
+  </div>
 
-  <main class="lg:col-4 md:col-6">
-    <article>
-      <h5 class="mt-2" id="productTitle">${displayTitle}</h5>
-      ${product.brandName && brandHref ? `<p class="text-secondary mb-2"><a href="${brandHref}" data-spa>${product.brandName}</a></p>` : ''}
-      ${product.categoryName ? `<p class="text-secondary mb-2"><a href="${catHref}" data-spa>${product.categoryName}</a></p>` : ''}
+  <!-- Information Column (33%) -->
+  <div class="pdp-info">
+    <article class="pdp-info-inner">
+      
+      <!-- Brand -->
+      ${product.brandName && brandHref ? `
+      <p class="pdp-brand">
+        <a href="${brandHref}" data-spa>${product.brandName}</a>
+      </p>` : ''}
 
-      <p id="stockDisplay" class="${initialPurchasable ? 'text-green' : 'text-secondary'} d-flex align-items-center mb-3">
-        ${initialPurchasable ? 'In stock' : (initialStock <= 0 ? 'Out of stock' : 'Currently unavailable')}
-        ${selectedVariant?.sku ? `<span class="text-muted ml-2">• SKU: ${selectedVariant.sku}</span>` : ''}
+      <!-- Title -->
+      <h1 class="pdp-title" id="productTitle">${displayTitle}</h1>
+
+      <!-- Category -->
+      ${product.categoryName ? `
+      <p class="pdp-category">
+        <a href="${catHref}" data-spa>${product.categoryName}</a>
+      </p>` : ''}
+
+      <!-- Stock Status -->
+      <p id="stockDisplay" class="pdp-stock ${initialPurchasable ? 'pdp-stock--available' : 'pdp-stock--unavailable'}">
+        ${initialPurchasable ? '✓ In stock' : (initialStock <= 0 ? '✕ Out of stock' : 'Currently unavailable')}
+        ${selectedVariant?.sku ? `<span class="pdp-sku">SKU: ${selectedVariant.sku}</span>` : ''}
       </p>
 
-      ${product.description ? `<p class="my-4 text-secondary">${product.description}</p>` : ''}
+      <!-- Highlights -->
+      ${highlights.length ? `
+      <div class="pdp-highlights">
+        ${highlights.map(h => `
+        <div class="pdp-highlight-item">
+          <svg class="pdp-highlight-icon" width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M13.3337 4L6.00033 11.3333L2.66699 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>${h}</span>
+        </div>`).join('')}
+      </div>` : ''}
 
+      <!-- Description Preview (5-6 lines) -->
+      ${product.description ? `
+      <div class="pdp-description-preview">
+        ${product.description.slice(0, 320)}${product.description.length > 320 ? '...' : ''}
+      </div>` : ''}
+
+      <!-- Variant Selector -->
       ${activeVariants(product).length > 1 ? `
-      <div class="mb-4">
-        <p class="form-label font-semibold mb-2">Variant <span class="text-danger">*</span></p>
-        <select class="form-select" id="variantSelect" required>
+      <div class="pdp-field">
+        <label class="pdp-field-label" for="variantSelect">
+          Variant <span class="text-danger">*</span>
+        </label>
+        <select class="pdp-select" id="variantSelect" required>
           ${activeVariants(product).map((v) => `<option value="${v.id}" ${v.id === selectedVariant?.id ? 'selected' : ''}>${variantLabel(v)} — ${formatCurrency(Number(mapVariantPricing(v, product).finalPrice))}</option>`).join('')}
         </select>
       </div>` : ''}
 
-      ${(product.attributes || []).length ? `
-      <ul class="my-4 list-style-disc list-postion-inside d-flex flex-col gap-1">
-        ${product.attributes.map((a) => `<li><strong>${a.attributeTypeName || a.name || 'Attribute'}:</strong> ${a.attributeValue || a.valueString || a.value || '—'}</li>`).join('')}
-      </ul>` : ''}
+    </article>
+  </div>
 
-      ${(product.ingredients || []).length ? `
-      <div class="mb-4">
-        <p class="form-label font-semibold mb-2">Ingredients</p>
-        <ul class="list-style-disc list-postion-inside">
-          ${product.ingredients.map((ing) => `<li>${ing.name}${ing.concentration ? ` (${ing.concentration})` : ''}</li>`).join('')}
-        </ul>
+  <!-- Purchase Card (25%, sticky) -->
+  <aside class="pdp-purchase">
+    <div class="pdp-purchase-card">
+      
+      <!-- Price -->
+      <div class="pdp-price-block">
+        <div class="pdp-price" id="priceDisplay">${pricingHtml(initialPricing, undefined, { size: 'lg' })}</div>
+        ${initialPricing.hasDiscount ? `
+        <p class="pdp-savings" id="saveDisplay">
+          Save ${formatCurrency(initialPricing.referencePrice - initialPricing.finalPrice)} 
+          <span class="pdp-savings-percent">(${Math.round(initialPricing.discountPercent)}% off)</span>
+        </p>` : '<p class="pdp-savings" id="saveDisplay" style="display:none;"></p>'}
+      </div>
+
+      <!-- Campaign -->
+      ${productCampaign ? `
+      <div class="pdp-campaign">
+        <div class="pdp-campaign-content">
+          <a href="${Routes.campaign(productCampaign.slug)}" class="pdp-campaign-title" data-spa>✦ ${productCampaign.title}</a>
+          ${campaignEndsLabel ? `<span class="pdp-campaign-expiry">${campaignEndsLabel}</span>` : ''}
+        </div>
       </div>` : ''}
 
-      <div class="mb-5">
-        <p class="form-label font-semibold mb-3">Quantity:</p>
-        <div class="d-flex">
-          <button class="btn btn-icon btn-default rounded-right-0" id="qtyMinus" style="margin-right:-1px;">−</button>
-          <input class="form-control rounded-0 text-center flex-shrink" id="qtyInput" value="1" min="1" max="99" type="number" style="max-width:60px;position:relative;z-index:10;">
-          <button class="btn btn-icon btn-default rounded-left-0" id="qtyPlus" style="margin-left:-1px;">+</button>
+      <!-- Quantity -->
+      <div class="pdp-field">
+        <label class="pdp-field-label">Quantity</label>
+        <div class="pdp-qty-control">
+          <button type="button" class="pdp-qty-btn" id="qtyMinus" aria-label="Decrease quantity">−</button>
+          <input type="number" class="pdp-qty-input" id="qtyInput" value="1" min="1" max="99" aria-label="Quantity">
+          <button type="button" class="pdp-qty-btn" id="qtyPlus" aria-label="Increase quantity">+</button>
         </div>
       </div>
-    </article>
-  </main>
 
-  <aside class="lg:col-3 md:col-6">
-    <div class="card p-4 border-primary border-width-2">
-      <div class="mb-1" id="priceDisplay">${pricingHtml(initialPricing, undefined, { size: 'lg' })}</div>
-      <p class="text-green text-sm mb-3" id="saveDisplay" ${initialPricing.hasDiscount ? '' : 'style="display:none"'}>${initialPricing.hasDiscount ? `You save ${formatCurrency(initialPricing.referencePrice - initialPricing.finalPrice)} (${Math.round(initialPricing.discountPercent)}% off)` : ''}</p>
-      ${productCampaign ? `
-      <div class="mb-3 p-3 rounded" style="background:#fef2f2;border:1px solid #fecaca;">
-        <p class="mb-1" style="font-size:13px;font-weight:600;">Included in</p>
-        <p class="mb-1"><a href="${Routes.campaign(productCampaign.slug)}" class="text-initial" data-spa>${productCampaign.title} Campaign</a></p>
-        ${campaignEndsLabel ? `<p class="text-secondary mb-0" style="font-size:12px;">${campaignEndsLabel}</p>` : ''}
-      </div>` : ''}
-      <p class="text-sm text-secondary mb-4">Price per piece, includes VAT</p>
-
-      <div class="d-grid gap-2">
-        <button class="btn btn-primary" id="addToCartBtn" ${!initialPurchasable ? 'disabled' : ''}>Add to cart</button>
-        <button class="btn btn-primary-subtle" id="buyNowBtn" ${!initialPurchasable ? 'disabled' : ''}>Buy now</button>
+      <!-- Actions -->
+      <div class="pdp-actions">
+        <button type="button" class="btn btn-primary pdp-btn-primary" id="addToCartBtn" ${!initialPurchasable ? 'disabled' : ''}>
+          Add to Cart
+        </button>
+        <button type="button" class="btn btn-primary-subtle pdp-btn-secondary" id="buyNowBtn" ${!initialPurchasable ? 'disabled' : ''}>
+          Buy Now
+        </button>
       </div>
+
     </div>
   </aside>
 
 </div>
 
-<hr class="mt-8">
-
-<div class="row pt-8">
-  <div class="lg:col-12">
-    <article class="article-wrap">
-      <h5 class="mb-2">Detailed information</h5>
-      <p class="text-secondary">${product.description || 'No additional details available.'}</p>
-      ${(product.attributes || []).length ? `
-      <table class="table border-top mt-4">
-        ${product.attributes.map((a) => `<tr><th>${a.attributeTypeName || a.name || 'Attribute'}</th><td>${a.attributeValue || a.valueString || a.value || '—'}</td></tr>`).join('')}
-      </table>` : ''}
-      ${(product.ingredients || []).length ? `
-      <h6 class="mt-4 mb-2">Ingredients</h6>
-      <table class="table border-top">
-        ${product.ingredients.map((ing) => `<tr><th>${ing.name}</th><td>${ing.concentration || '—'}</td></tr>`).join('')}
-      </table>` : ''}
-    </article>
+<!-- Description Section (below fold) -->
+<section class="pdp-section pdp-description-section">
+  <div class="container">
+    <div class="pdp-content-width">
+      <h2 class="pdp-section-title">Product Story</h2>
+      <div class="pdp-description-content">
+        ${product.description || 'No additional details available for this product.'}
+      </div>
+    </div>
   </div>
-</div>
+</section>
 
-<!-- Customer Reviews -->
-<section class="pdp-section pdp-reviews-section" id="productReviewsSection"></section>
+<!-- Specifications Section -->
+${(product.attributes || []).length || (product.ingredients || []).length || selectedVariant?.sku ? `
+<section class="pdp-section pdp-specifications-section">
+  <div class="container">
+    <div class="pdp-content-width">
+      <h2 class="pdp-section-title">Specifications</h2>
+      <dl class="pdp-spec-grid">
+        ${product.brandName ? `
+        <dt>Brand</dt>
+        <dd>${brandHref ? `<a href="${brandHref}" data-spa>${product.brandName}</a>` : product.brandName}</dd>` : ''}
+        ${product.categoryName ? `
+        <dt>Category</dt>
+        <dd>${product.categoryName}</dd>` : ''}
+        ${selectedVariant?.sku ? `
+        <dt>SKU</dt>
+        <dd>${selectedVariant.sku}</dd>` : ''}
+        ${(product.attributes || []).map(a => `
+        <dt>${a.attributeTypeName || a.name || 'Attribute'}</dt>
+        <dd>${a.attributeValue || a.valueString || a.value || '—'}</dd>`).join('')}
+        ${(product.ingredients || []).length ? `
+        <dt>Ingredients</dt>
+        <dd>${product.ingredients.map(ing => `${ing.name}${ing.concentration ? ` (${ing.concentration})` : ''}`).join(', ')}</dd>` : ''}
+      </dl>
+    </div>
+  </div>
+</section>` : ''}
 
 <!-- Related Products Section -->
 <section class="pdp-section pdp-related-section" id="relatedSection">
@@ -552,7 +630,7 @@ async function renderProductDetail(outlet, { product, categorySlug, slug, skuPar
       <div class="col-12 text-secondary" style="padding: var(--space-10) 0; text-align: center;">Loading related products…</div>
     </div>
   </div>
-</div>
+</section>
 `;
 
   wireProductDetailInteractions(outlet, {

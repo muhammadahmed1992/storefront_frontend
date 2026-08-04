@@ -70,14 +70,15 @@ export function buildListingBreadcrumbs(ctx, meta = {}) {
   return items;
 }
 
-/** Render breadcrumb HTML from items. */
+/** Render breadcrumb HTML from items. Optional item.id for dynamic labels. */
 export function renderBreadcrumbsHtml(items) {
   return items.map((item, i) => {
     const sep = i > 0 ? '<li><span class="px-1">/</span></li>' : '';
     if (item.href) {
       return `${sep}<li><a href="${item.href}" data-spa>${item.label}</a></li>`;
     }
-    return `${sep}<li><span>${item.label}</span></li>`;
+    const idAttr = item.id ? ` id="${item.id}"` : '';
+    return `${sep}<li><span${idAttr}>${item.label}</span></li>`;
   }).join('');
 }
 

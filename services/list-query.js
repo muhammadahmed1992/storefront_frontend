@@ -28,11 +28,12 @@ export function buildListQueryParams(options = {}) {
 }
 
 /** Product list filter branch for ParsedQuery filter param. */
-export function productListFilter({ categoryId, brandId, minPrice, maxPrice } = {}) {
+export function productListFilter({ categoryId, brandId, minPrice, maxPrice, onSale } = {}) {
   const filter = {};
   if (categoryId) filter.categoryId = { eq: categoryId };
   if (brandId) filter.brandId = { eq: brandId };
   if (minPrice != null && minPrice !== '') filter.minPrice = { gte: Number(minPrice) };
   if (maxPrice != null && maxPrice !== '') filter.maxPrice = { lte: Number(maxPrice) };
+  if (onSale === true || onSale === 'true') filter.onSale = { eq: true };
   return filter;
 }
