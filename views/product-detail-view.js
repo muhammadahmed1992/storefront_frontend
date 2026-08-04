@@ -617,6 +617,9 @@ ${(product.attributes || []).length || (product.ingredients || []).length || sel
   </div>
 </section>` : ''}
 
+<!-- Customer Reviews -->
+<section class="pdp-section pdp-reviews-section" id="productReviewsSection"></section>
+
 <!-- Related Products Section -->
 <section class="pdp-section pdp-related-section" id="relatedSection">
   <div class="container">
@@ -628,7 +631,7 @@ ${(product.attributes || []).length || (product.ingredients || []).length || sel
     </div>
     <div class="row row-cols-2 lg:row-cols-4 gap-rows-8" id="relatedGrid">
       <div class="col-12 text-secondary" style="padding: var(--space-10) 0; text-align: center;">Loading related products…</div>
-    </div>
+</div>
   </div>
 </section>
 `;

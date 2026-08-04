@@ -20,7 +20,9 @@ export function renderOrders(el, stores, showToast) {
   // Local state for filters
   let filterStatus = "all";
   let search = "";
-  let selectedOrder = null;
+  let selectedOrderId = null;
+  let selectedOrderData = null;
+  let detailLoading = false;
 
   const liveOrders = () => useOrdersStore.getState().orders;
 
@@ -30,7 +32,7 @@ export function renderOrders(el, stores, showToast) {
    */
   function filteredOrders() {
     const orders = liveOrders();
-    
+
     return orders.filter((o) => {
       const statusId = Number(o.status_id || o.statusId || 1);
       const statusMeta = ORDER_STATUSES.find((s) => s.id === statusId);
@@ -46,6 +48,33 @@ export function renderOrders(el, stores, showToast) {
           .includes(q);
       return matchStatus && matchSearch;
     });
+  }
+
+  function formatShippingAddress(o) {
+    if (o.shippingAddress || o.shipping_address) {
+      return o.shippingAddress || o.shipping_address;
+    }
+    const parts = [
+      o.address || o.street,
+      o.city,
+      o.state,
+      o.postal_code || o.postalCode,
+      o.country,
+    ].filter(Boolean);
+    return parts.join(', ') || '—';
+  }
+
+  function renderDetailShell() {
+    if (detailLoading) {
+      return `
+<div style="display:flex;align-items:center;justify-content:center;padding:40px;">
+  <div class="spinner" style="width:32px;height:32px;border:3px solid #e5e7eb;border-top-color:#0d6efd;border-radius:50%;animation:spin 0.6s linear infinite;"></div>
+</div>`;
+    }
+    if (selectedOrderData) {
+      return renderOrderDetailHtml(selectedOrderData);
+    }
+    return '';
   }
 
   /**
@@ -76,7 +105,7 @@ export function renderOrders(el, stores, showToast) {
       <thead>
         <tr>
           <th>Order #</th><th>Date</th><th>Customer</th>
-          <th>Phone</th><th>Status</th><th class="right">Total</th><th class="right">Action</th>
+          <th>Phone</th><th>Shipping Address</th><th>Status</th><th class="right">Total</th><th class="right">Action</th>
         </tr>
       </thead>
       <tbody>
@@ -85,31 +114,42 @@ export function renderOrders(el, stores, showToast) {
             ? list
                 .map((o) => {
                   const statusId = Number(o.status_id || o.statusId || 1);
+                  const orderId = o.id || o.orderId;
+                  const isSelected = String(selectedOrderId) === String(orderId);
+                  const shippingAddress = formatShippingAddress(o);
                   return `
-          <tr>
+          <tr class="${isSelected ? 'order-row-selected' : ''}">
             <td style="font-weight:600;color:#0d6efd;">${esc(o.order_number || o.orderId || "—")}</td>
             <td>${fmtDate(o.created_at || o.createdAt)}</td>
             <td>${esc(o.customer_name || o.customerName || "—")}</td>
-            <td>${esc(o.phone || "—")}</td>
+            <td>${esc(o.delivery_phone || o.deliveryPhone || o.phone || "—")}</td>
+            <td style="max-width:220px;white-space:normal;line-height:1.4;">${esc(shippingAddress)}</td>
             <td>${statusBadge(statusId, o.status)}</td>
             <td class="right" style="font-weight:600;">${formatCurrency(o.total_amount || o.totalAmount, o.currencyCode || o.currency_code)}</td>
             <td class="right">
-              <button class="btn btn-default btn-sm view-order-btn" data-id="${esc(o.id || o.orderId)}">${ICON.eye} View</button>
+              <button class="btn btn-default btn-sm view-order-btn" data-id="${esc(orderId)}">${ICON.eye} ${isSelected ? 'Hide' : 'View'}</button>
             </td>
-          </tr>`;
+          </tr>
+          ${isSelected ? `
+          <tr class="order-detail-row">
+            <td colspan="8" style="padding:0;background:#f8f9fb;border-top:none;">
+              <div class="admin-detail-panel open order-inline-detail" id="orderDetailPanel">${renderDetailShell()}</div>
+            </td>
+          </tr>` : ''}`;
                 })
                 .join("")
-            : `<tr><td colspan="7" style="text-align:center;padding:32px;color:#9ca3af;">No orders found</td></tr>`
+            : `<tr><td colspan="8" style="text-align:center;padding:32px;color:#9ca3af;">No orders found</td></tr>`
         }
       </tbody>
     </table>
   </div>
-</div>
+</div>`;
 
-<div class="admin-detail-panel" id="orderDetailPanel"></div>`;
-
-    // Attach event listeners
     attachEventListeners(el);
+
+    if (selectedOrderData) {
+      attachDetailListeners(el, selectedOrderData, showToast);
+    }
   }
 
   /**
@@ -135,6 +175,13 @@ export function renderOrders(el, stores, showToast) {
     el.querySelectorAll(".view-order-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const id = btn.dataset.id;
+        if (String(selectedOrderId) === String(id)) {
+          selectedOrderId = null;
+          selectedOrderData = null;
+          detailLoading = false;
+          draw();
+          return;
+        }
         showOrderDetail(el, id);
       });
     });
@@ -146,78 +193,102 @@ export function renderOrders(el, stores, showToast) {
    * @param {string} orderId - Order ID
    */
   async function showOrderDetail(el, orderId) {
-    const panel = el.querySelector("#orderDetailPanel");
-    
-    // Show loading state
-    panel.innerHTML = `
-<div style="display:flex;align-items:center;justify-content:center;padding:40px;">
-  <div class="spinner" style="width:32px;height:32px;border:3px solid #e5e7eb;border-top-color:#0d6efd;border-radius:50%;animation:spin 0.6s linear infinite;"></div>
-</div>`;
-    panel.classList.add("open");
+    selectedOrderId = orderId;
+    selectedOrderData = null;
+    detailLoading = true;
+    draw();
 
     try {
-      // Fetch full order details from API
       const { api } = await import('../../../components/api.js');
-      const orderData = await api.orders.get(orderId);
-      
-      renderOrderDetail(el, orderData, showToast);
+      selectedOrderData = await api.orders.get(orderId);
+      detailLoading = false;
+      draw();
     } catch (err) {
-      panel.innerHTML = `
+      detailLoading = false;
+      selectedOrderData = null;
+      draw();
+
+      const panel = el.querySelector("#orderDetailPanel");
+      if (panel) {
+        panel.innerHTML = `
 <div style="padding:20px;text-align:center;">
   <p style="color:#ef4444;margin-bottom:12px;">Failed to load order details</p>
   <button class="btn btn-default btn-sm" id="closeDetailBtn">Close</button>
 </div>`;
-      
-      panel.querySelector("#closeDetailBtn").addEventListener("click", () => {
-        panel.classList.remove("open");
-      });
-      
+        panel.querySelector("#closeDetailBtn")?.addEventListener("click", () => {
+          selectedOrderId = null;
+          draw();
+        });
+      }
+
       showToast(err?.message || "Failed to load order details", "error");
     }
   }
 
-  /**
-   * Render complete order detail panel
-   */
-  function renderOrderDetail(el, o, showToast) {
-    const panel = el.querySelector("#orderDetailPanel");
+  function renderDiscountSummary(o, subtotal, orderTotal, shipping, tax, currency) {
+    const discountSource = o.discountSource || o.discount_source || 'none';
+    const storedDiscount = Number(o.discountAmount || o.discount_amount || 0);
+    const fallbackDiscount = subtotal > orderTotal ? subtotal - orderTotal - shipping - tax : 0;
+    const discountAmount = storedDiscount > 0 ? storedDiscount : fallbackDiscount;
+
+    if (discountAmount <= 0) return '';
+
+    const promoCode = o.appliedPromoCode || o.applied_promo_code || null;
+    const campaignTitle = o.appliedCampaignTitle || o.applied_campaign_title || null;
+    const campaignCode = o.appliedCampaignCode || o.applied_campaign_code || null;
+
+    if (discountSource === 'promo' || ((discountSource === 'none' || !discountSource) && promoCode)) {
+      const label = promoCode ? `Promo discount (${promoCode})` : 'Promo discount';
+      return `
+  <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:14px;gap:12px;">
+    <span style="color:#059669;">${esc(label)}</span>
+    <span style="color:#059669;font-weight:600;white-space:nowrap;">-${formatCurrency(discountAmount, currency)}</span>
+  </div>`;
+    }
+
+    if (discountSource === 'campaign' || campaignTitle || campaignCode) {
+      const parts = ['Campaign discount'];
+      if (campaignTitle) parts.push(campaignTitle);
+      const codeSuffix = campaignCode ? ` (${campaignCode})` : '';
+      const label = `${parts.join(' — ')}${codeSuffix}`;
+      return `
+  <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:14px;gap:12px;">
+    <span style="color:#059669;">${esc(label)}</span>
+    <span style="color:#059669;font-weight:600;white-space:nowrap;">-${formatCurrency(discountAmount, currency)}</span>
+  </div>`;
+    }
+
+    return `
+  <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:14px;">
+    <span style="color:#059669;">Discount</span>
+    <span style="color:#059669;font-weight:600;">-${formatCurrency(discountAmount, currency)}</span>
+  </div>`;
+  }
+
+  function renderOrderDetailHtml(o) {
     const statusId = Number(o.status_id || o.statusId || 1);
     const items = o.items || o.orderItems || o.order_items || [];
     const currency = o.currencyCode || o.currency_code || 'PKR';
-    
-    // Debug: Log order data to understand structure
-    console.log('[Order Details] Full order data:', o);
-    console.log('[Order Details] Items:', items);
-    
-    // Calculate subtotal from items if they have prices
+    const shippingAddress = formatShippingAddress(o);
+
     let calculatedSubtotal = 0;
     if (items.length > 0) {
       calculatedSubtotal = items.reduce((sum, item) => {
         const price = Number(item.unitPrice || item.price || item.unit_price || 0);
         const qty = Number(item.quantity || 1);
-        console.log(`[Order Details] Item: ${item.productName || item.product_name || item.name}, Price: ${price}, Qty: ${qty}`);
         return sum + (price * qty);
       }, 0);
     }
-    
-    // Try to get values from order data, fallback to calculations
+
     const orderTotal = Number(o.totalAmount || o.total_amount || 0);
     const orderSubtotal = Number(o.subtotalAmount || o.subtotal_amount || o.subtotal || 0);
-    const discount = Number(o.discountAmount || o.discount_amount || 0);
     const shipping = Number(o.shippingCost || o.shipping_cost || 0);
     const tax = Number(o.taxAmount || o.tax_amount || 0);
-    
-    // Use order's subtotal if available, otherwise calculate from items
     const subtotal = orderSubtotal > 0 ? orderSubtotal : calculatedSubtotal;
-    
-    // If subtotal and total don't match, calculate the discount
-    const calculatedDiscount = discount > 0 ? discount : (subtotal > orderTotal ? subtotal - orderTotal - shipping - tax : 0);
-    
     const total = orderTotal;
-    
-    console.log('[Order Details] Calculated - Subtotal:', subtotal, 'Discount:', calculatedDiscount, 'Shipping:', shipping, 'Tax:', tax, 'Total:', total);
-    
-    panel.innerHTML = `
+    const discountSummaryHtml = renderDiscountSummary(o, subtotal, orderTotal, shipping, tax, currency);
+
+    return `
 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;padding-bottom:16px;border-bottom:2px solid #e5e7eb;">
   <div>
     <h3 style="font-size:18px;font-weight:700;color:#1a2a4a;margin:0 0 4px;">Order ${esc(o.order_number || o.orderId)}</h3>
@@ -273,8 +344,9 @@ ${items.length > 0 ? `
   <div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:16px;">
     <h4 style="font-size:13px;font-weight:700;color:#1a2a4a;margin:0 0 12px;text-transform:uppercase;letter-spacing:0.03em;">Customer</h4>
     <div class="detail-row"><span class="detail-label">Name</span><span>${esc(o.customer_name || o.customerName || "—")}</span></div>
-    <div class="detail-row"><span class="detail-label">Phone</span><span>${esc(o.phone || "—")}</span></div>
     <div class="detail-row"><span class="detail-label">Email</span><span>${esc(o.email || "—")}</span></div>
+    <div class="detail-row"><span class="detail-label">User Phone</span><span>${esc(o.phone || "—")}</span></div>
+    <div class="detail-row"><span class="detail-label">Delivery Phone</span><span>${esc(o.delivery_phone || o.deliveryPhone || "—")}</span></div>
   </div>
   
   <div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:16px;">
@@ -287,9 +359,8 @@ ${items.length > 0 ? `
 
 <div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:16px;margin-bottom:24px;">
   <h4 style="font-size:13px;font-weight:700;color:#1a2a4a;margin:0 0 12px;text-transform:uppercase;letter-spacing:0.03em;">Shipping Address</h4>
-  <p style="font-size:14px;color:#374151;margin:0;line-height:1.6;">${esc(o.address || "—")}</p>
-  ${o.city ? `<p style="font-size:14px;color:#374151;margin:4px 0 0;">City: ${esc(o.city)}</p>` : ''}
-  ${o.postal_code || o.postalCode ? `<p style="font-size:14px;color:#374151;margin:4px 0 0;">Postal Code: ${esc(o.postal_code || o.postalCode)}</p>` : ''}
+  <p style="font-size:14px;color:#374151;margin:0;line-height:1.6;">${esc(shippingAddress)}</p>
+  ${o.country ? `<p style="font-size:14px;color:#374151;margin:4px 0 0;">Country: ${esc(o.country)}</p>` : ''}
 </div>
 
 <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:16px;margin-bottom:24px;">
@@ -298,11 +369,7 @@ ${items.length > 0 ? `
     <span style="color:#6b7280;">Subtotal</span>
     <span style="color:#1f2937;font-weight:600;">${formatCurrency(subtotal, currency)}</span>
   </div>
-  ${calculatedDiscount > 0 ? `
-  <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:14px;">
-    <span style="color:#059669;">Discount</span>
-    <span style="color:#059669;font-weight:600;">-${formatCurrency(calculatedDiscount, currency)}</span>
-  </div>` : ''}
+  ${discountSummaryHtml}
   ${shipping > 0 ? `
   <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:14px;">
     <span style="color:#6b7280;">Shipping</span>
@@ -347,29 +414,34 @@ ${o.notes ? `
       : ""
   }
 </div>`;
+  }
 
-    panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  function attachDetailListeners(el, o, showToast) {
+    const panel = el.querySelector("#orderDetailPanel");
+    if (!panel) return;
 
-    // Close button
-    panel.querySelector("#closeDetailBtn").addEventListener("click", () => {
-      panel.classList.remove("open");
+    panel.querySelector("#closeDetailBtn")?.addEventListener("click", () => {
+      selectedOrderId = null;
+      selectedOrderData = null;
+      draw();
     });
-    
-    // Save status button
-    panel.querySelector("#saveStatusBtn").addEventListener("click", async () => {
+
+    panel.querySelector("#saveStatusBtn")?.addEventListener("click", async () => {
       const newStatusId = Number(panel.querySelector("#statusSelect").value);
-      const adminNotes = panel.querySelector("#adminNotesInput")?.value || "";
-      
+
       try {
         const success = await useOrdersStore.getState().updateOrderStatus(
           o.id || o.orderId,
-          newStatusId
+          newStatusId,
         );
-        
+
         if (success) {
           showToast("Order status updated!", "success");
-          const orders = liveOrders();
-          draw(); // Re-render the orders list
+          selectedOrderData = await (async () => {
+            const { api } = await import('../../../components/api.js');
+            return api.orders.get(o.id || o.orderId);
+          })();
+          draw();
         }
       } catch (err) {
         showToast(err?.message || "Order update failed.", "error");

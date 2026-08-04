@@ -59,7 +59,6 @@ function renderUserReviewPanel(review, { onEdit, onDelete, pendingMessage }) {
   <div class="review-user-panel-body">
     <div class="review-user-panel-meta">
       ${renderReviewStars(review.rating, { size: 'sm' })}
-      ${renderReviewStatusBadge(review.status)}
       ${renderVerifiedBuyerBadge(review.verifiedPurchase ?? review.verified_purchase)}
       <time class="review-card-date">${esc(formatReviewDate(review.updatedAt || review.updated_at || review.createdAt || review.created_at))}</time>
     </div>
@@ -242,6 +241,7 @@ export async function mountProductReviewsSection(outlet, productId) {
             ${filteredMessage ? `<span class="review-filter-label">${esc(filteredMessage)}</span>` : ''}
           </div>
           ${renderReviewList(state.reviews, {
+            currentUserId: getAuthUser()?.id ?? null,
             emptyMessage: state.ratingFilter
               ? 'No reviews match this rating filter.'
               : 'No reviews yet. Be the first to share your experience.',

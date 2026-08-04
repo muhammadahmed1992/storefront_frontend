@@ -178,15 +178,28 @@ export async function renderCurrent() {
     const { canAccessAdmin, getAuthUser } = await import('../utils/auth.js');
     const user = getAuthUser();
     if (!user) {
-      try {
-        sessionStorage.setItem('auth:redirect', '/admin');
-      } catch {
-        /* ignore */
-      }
+      const { setAuthRedirect } = await import('../utils/auth.js');
+      setAuthRedirect('/admin');
       return navigate('login');
     }
     if (!canAccessAdmin(user)) {
       return navigate('home');
+    }
+  }
+
+  if (view === 'checkout') {
+    const { isAuthenticated, setAuthRedirect } = await import('../utils/auth.js');
+    if (!isAuthenticated()) {
+      setAuthRedirect('/checkout');
+      return navigate('login');
+    }
+  }
+
+  if (view === 'confirmation') {
+    const { isAuthenticated, setAuthRedirect } = await import('../utils/auth.js');
+    if (!isAuthenticated()) {
+      setAuthRedirect('/confirmation');
+      return navigate('login');
     }
   }
 

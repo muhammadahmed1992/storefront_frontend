@@ -1,15 +1,28 @@
 import { formatCurrency } from '../utils/currency.js';
 import { renderCheckoutTotalsHtml, previewTotal } from '../utils/checkout-totals.js';
-import { Routes } from '../utils/routing/navigation.js';
+import { navigate, Routes } from '../utils/routing/navigation.js';
+import { displayName, getAuthUser, isAuthenticated, setAuthRedirect } from '../utils/auth.js';
 
 export async function mountConfirmation(outlet) {
   document.title = 'Order Confirmed — StoreFront';
 
+  if (!isAuthenticated()) {
+    setAuthRedirect(Routes.confirmation());
+    navigate('login');
+    return;
+  }
+
   let order = null;
   try { order = JSON.parse(localStorage.getItem('StoreFront_last_order')); } catch {}
 
-  const orderId = order?.orderId || 'ORD-UNKNOWN';
-  const name = order?.customerName || 'Customer';
+  if (!order?.orderId) {
+    navigate('home');
+    return;
+  }
+
+  const user = getAuthUser();
+  const orderId = order.orderId;
+  const name = order.customerName || displayName(user) || 'Customer';
   const preview = order?.pricing || null;
   const total = preview
     ? formatCurrency(previewTotal(preview), order?.currencyCode)
@@ -51,6 +64,11 @@ export async function mountConfirmation(outlet) {
         <div class="d-flex justify-content-between mb-3">
           <span class="text-secondary">Payment</span>
           <span>${order.paymentMethod === 'cod' ? 'Cash on delivery' : order.paymentMethod}</span>
+        </div>` : ''}
+        ${order?.phone ? `
+        <div class="d-flex justify-content-between mb-3">
+          <span class="text-secondary">Delivery phone</span>
+          <span>${order.phone}</span>
         </div>` : ''}
         ${order?.address ? `
         <div class="d-flex justify-content-between">

@@ -1,10 +1,21 @@
 import { navigate, Routes } from '../utils/routing/navigation.js';
+import { renderCurrent } from '../components/spa-router.js';
 import AuthService from '../services/auth.service.js';
-import { getAuthUser, canAccessAdmin } from '../utils/auth.js';
+import {
+  getAuthUser,
+  canAccessAdmin,
+  followAuthRedirectAfterLogin,
+  isEmailNotVerifiedError,
+  redirectToVerifyEmail,
+} from '../utils/auth.js';
 
 export function mountLogin(outlet) {
   const existing = getAuthUser();
   if (existing) {
+    if (followAuthRedirectAfterLogin(existing)) {
+      renderCurrent();
+      return;
+    }
     navigate(canAccessAdmin(existing) ? 'admin' : 'home');
     return;
   }
@@ -100,25 +111,18 @@ export function mountLogin(outlet) {
 
     try {
       const { user } = await AuthService.login(email, pwd);
-      let target = canAccessAdmin(user) ? 'admin' : 'home';
-      try {
-        const redirect = sessionStorage.getItem('auth:redirect');
-        if (redirect) {
-          sessionStorage.removeItem('auth:redirect');
-          if (redirect.startsWith('/admin') && canAccessAdmin(user)) {
-            history.replaceState({}, '', redirect);
-            target = 'admin';
-          } else if (!redirect.startsWith('/admin')) {
-            history.replaceState({}, '', redirect);
-            target = 'home';
-          }
-        }
-      } catch {
-        /* ignore */
+      if (followAuthRedirectAfterLogin(user)) {
+        renderCurrent();
+        return;
       }
-      navigate(target);
+      navigate(canAccessAdmin(user) ? 'admin' : 'home');
     } catch (err) {
-      showErr(err?.message || 'Incorrect email or password.');
+      const msg = err?.message || 'Incorrect email or password.';
+      if (isEmailNotVerifiedError(msg)) {
+        redirectToVerifyEmail(email, { password: pwd });
+        return;
+      }
+      showErr(msg);
     } finally {
       loginBtn.disabled = false;
       loginBtn.textContent = 'Sign in';
