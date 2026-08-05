@@ -10,6 +10,7 @@ import {
   buildProductDetailPath as sharedBuildProductDetailPath,
   parseProductPath,
 } from '../../../storefront_shared/routes/product-routes.js';
+import { resolveCategorySlug } from '../category-slug.js';
 
 export { QUERY_PARAMS, LISTING_DEFAULTS, DEFAULT_PAGE_SIZE } from './query-params.js';
 export { RESERVED_SEGMENTS } from '../../../storefront_shared/routes/product-routes.js';
@@ -245,7 +246,7 @@ export const Routes = {
   brandListing: (slug, params = {}) => buildRoute(VIEWS.BRANDS, { brand: slug, ...params }),
   product: (params = {}) => buildRoute(VIEWS.PRODUCT, params),
   productFromCatalog: (p, extra = {}) => {
-    const catSlug = p.categorySlug || p.category_slug || '';
+    const catSlug = resolveCategorySlug(p);
     const slug = p.slug || String(p.id || '');
     if (slug && catSlug) return buildRoute(VIEWS.PRODUCT, { category: catSlug, slug, ...extra });
     if (slug) return legacyProductPath(slug);

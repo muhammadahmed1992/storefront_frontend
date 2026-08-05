@@ -2,9 +2,13 @@ import { formatCurrency } from '../utils/currency.js';
 import { renderCheckoutTotalsHtml, previewTotal } from '../utils/checkout-totals.js';
 import { navigate, Routes } from '../utils/routing/navigation.js';
 import { displayName, getAuthUser, isAuthenticated, setAuthRedirect } from '../utils/auth.js';
+import { updatePageSeo, staticPageMetaDescription } from '../utils/page-seo.js';
 
 export async function mountConfirmation(outlet) {
-  document.title = 'Order Confirmed — StoreFront';
+  updatePageSeo({
+    title: 'Order Confirmed — StoreFront',
+    description: staticPageMetaDescription('Order Confirmed'),
+  });
 
   if (!isAuthenticated()) {
     setAuthRedirect(Routes.confirmation());

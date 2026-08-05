@@ -23,6 +23,7 @@ import {
   paginationControls,
   bindPaginationControls,
 } from '../utils/storefront-catalog.js';
+import { updatePageSeo, listingMetaDescription } from '../utils/page-seo.js';
 import { renderProductCard } from '../ui/product/product-card.js';
 import { renderBreadcrumbBar, renderBreadcrumbsHtml } from '../ui/breadcrumb.js';
 import { renderGridError, renderGridEmpty, bindRetryButton } from '../ui/state.js';
@@ -136,7 +137,10 @@ async function mountFilteredListingOnSsrShell(outlet, ctx, renderGen, options = 
     || (brandSlug ? brandSlug.replace(/-/g, ' ') : '')
     || (search ? `Search: "${search}"` : 'All Products');
 
-  document.title = `${resolvedTitle} — StoreFront`;
+  updatePageSeo({
+    title: `${resolvedTitle} — StoreFront`,
+    description: listingMetaDescription(resolvedTitle),
+  });
   const pageTitleEl = outlet.querySelector('#productsPageTitle');
   if (pageTitleEl) pageTitleEl.textContent = resolvedTitle;
 
@@ -345,7 +349,10 @@ export async function mountProducts(outlet, params) {
     const products = (categoryBootstrap.products || []).map(mapListProduct);
     const categoryMeta = categoryBootstrap.category || null;
     const resolvedTitle = categoryMeta?.name || categorySlug.replace(/-/g, ' ');
-    document.title = `${resolvedTitle} — StoreFront`;
+    updatePageSeo({
+    title: `${resolvedTitle} — StoreFront`,
+    description: listingMetaDescription(resolvedTitle),
+  });
     wireProductListingListeners(outlet, ctx, products);
     return;
   }
@@ -354,14 +361,20 @@ export async function mountProducts(outlet, params) {
     const products = (brandBootstrap.products || []).map(mapListProduct);
     const brandMeta = brandBootstrap.brand || null;
     const resolvedTitle = brandMeta?.name || brandSlug.replace(/-/g, ' ');
-    document.title = `${resolvedTitle} — StoreFront`;
+    updatePageSeo({
+    title: `${resolvedTitle} — StoreFront`,
+    description: listingMetaDescription(resolvedTitle),
+  });
     wireProductListingListeners(outlet, ctx, products);
     return;
   }
 
   if (isSsrProducts) {
     const products = (productsBootstrap.products || []).map(mapListProduct);
-    document.title = 'All Products — StoreFront';
+    updatePageSeo({
+      title: 'All Products — StoreFront',
+      description: listingMetaDescription('All Products'),
+    });
     wireProductListingListeners(outlet, ctx, products);
     return;
   }
@@ -391,7 +404,10 @@ export async function mountProducts(outlet, params) {
 
   const pageTitle = (search ? `Search: "${search}"` : 'All Products');
 
-  document.title = `${pageTitle} — StoreFront`;
+  updatePageSeo({
+    title: `${pageTitle} — StoreFront`,
+    description: listingMetaDescription(pageTitle),
+  });
 
   const breadcrumbs = buildListingBreadcrumbs(ctx, {});
 
@@ -471,7 +487,10 @@ ${renderBreadcrumbBar(breadcrumbs)}
     || (brandSlug ? brandSlug.replace(/-/g, ' ') : '')
     || (search ? `Search: "${search}"` : 'All Products');
 
-  document.title = `${resolvedTitle} — StoreFront`;
+  updatePageSeo({
+    title: `${resolvedTitle} — StoreFront`,
+    description: listingMetaDescription(resolvedTitle),
+  });
   if (pageTitleEl) pageTitleEl.textContent = resolvedTitle;
 
   const breadcrumbsWithMeta = buildListingBreadcrumbs(ctx, {

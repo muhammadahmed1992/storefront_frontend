@@ -1,6 +1,7 @@
 import { navigate, Routes } from '../utils/routing/navigation.js';
 import { formatCurrency } from '../utils/currency.js';
-import { previewUrl } from '../utils/storefront-catalog.js';
+import { previewUrl, resolveCategorySlug } from '../utils/storefront-catalog.js';
+import { updatePageSeo, staticPageMetaDescription } from '../utils/page-seo.js';
 import { useWishlistStore } from '../stores/wishlistStore.js';
 import { isAuthenticated, setAuthRedirect } from '../utils/auth.js';
 import { renderWishlistButton } from '../ui/wishlist/wishlist-button.js';
@@ -34,7 +35,7 @@ function renderWishlistItem(item) {
   const product = item.product || {};
   const pricing = item.pricing || {};
   const slug = product.slug || String(item.productId);
-  const categorySlug = product.categorySlug || '';
+  const categorySlug = resolveCategorySlug(product);
   const href = categorySlug
     ? Routes.product({ category: categorySlug, slug })
     : Routes.product({ slug });
@@ -77,6 +78,11 @@ function renderWishlistItem(item) {
 }
 
 export async function mountSaved(outlet) {
+  updatePageSeo({
+    title: 'Saved Items — StoreFront',
+    description: staticPageMetaDescription('Your saved wishlist items'),
+  });
+
   if (!isAuthenticated()) {
     setAuthRedirect(Routes.saved());
     navigate('login');

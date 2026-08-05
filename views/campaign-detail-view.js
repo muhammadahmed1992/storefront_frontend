@@ -22,6 +22,7 @@ import {
   bindPaginationControls,
 } from '../utils/storefront-catalog.js';
 import { consumeCampaignBootstrap } from '../utils/storefront-bootstrap.js';
+import { updatePageSeo, campaignMetaDescription } from '../utils/page-seo.js';
 
 function matchesCampaignBootstrapContext(bootstrap) {
   const listing = bootstrap?.listingContext;
@@ -77,7 +78,10 @@ export async function mountCampaignDetail(outlet, params) {
     const campaign = campaignBootstrap.campaign || {};
     const products = (campaignBootstrap.products || []).map(mapListProduct);
     const activeCampaigns = sortStorefrontCampaigns(campaignBootstrap.campaigns || []);
-    document.title = `${campaign.title || slug} — StoreFront`;
+    updatePageSeo({
+      title: `${campaign.title || slug} — StoreFront`,
+      description: campaignMetaDescription(campaign),
+    });
     wireCampaignDetailListeners(outlet, products);
     return;
   }
@@ -103,7 +107,10 @@ ${renderBreadcrumbBar(buildCampaignDetailBreadcrumbs('Loading…', { titleId: 'c
     return;
   }
 
-  document.title = `${campaign.title} — StoreFront`;
+  updatePageSeo({
+    title: `${campaign.title} — StoreFront`,
+    description: campaignMetaDescription(campaign),
+  });
   outlet.querySelector('#campaignBread').textContent = campaign.title;
 
   const endsIn = campaignEndsInDays(campaign.validUntil);

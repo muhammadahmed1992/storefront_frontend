@@ -10,6 +10,7 @@ import {
   DEFAULT_PAGE_SIZE,
 } from './query-params.js';
 import { LISTING_PRIMARY } from './listing-config.js';
+import { resolveCategorySlug } from '../category-slug.js';
 import {
   parseSortFromParams,
   compositeToCanonical,
@@ -465,7 +466,7 @@ export function listingContextToViewState(ctx) {
 
 /** Build ListingContext from product metadata (breadcrumbs, cross-links). */
 export function createListingContextFromProduct(product, pathCategorySlug = '') {
-  const catSlug = pathCategorySlug || product.categorySlug || product.category_slug || '';
+  const catSlug = resolveCategorySlug(product, pathCategorySlug);
   const brandSlug = product.brandSlug || product.brand_slug || '';
   const defaults = LISTING_DEFAULTS.products;
 

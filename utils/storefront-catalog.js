@@ -8,6 +8,7 @@ import { hasFeature, getTenantFeatures, FEATURES } from './features.js';
 import { Routes } from './routing/routes.js';
 import { appendQuery } from './routing/query-builder.js';
 import { compositeToCanonical } from './routing/sort-mapper.js';
+import { resolveCategorySlug } from './category-slug.js';
 
 function isStorefrontDiscountsAllowed() {
   const tenantFeatures = getTenantFeatures();
@@ -17,6 +18,7 @@ function isStorefrontDiscountsAllowed() {
   return hasFeature(FEATURES.DISCOUNTS);
 }
 
+export { resolveCategorySlug } from './category-slug.js';
 export { DEFAULT_PAGE_SIZE } from './routing/query-params.js';
 export const PAGE_SIZE_OPTIONS = [12, 24, 48];
 
@@ -113,7 +115,7 @@ export function mapVariantPricing(variant, productFlags = {}) {
 export function mapListProduct(p) {
   const variant = pickDefaultVariant(p.variants);
   const pricing = mapVariantPricing(variant, p);
-  const categorySlug = slugify(p.categoryName || p.category_name || '');
+  const categorySlug = resolveCategorySlug(p);
   return {
     ...p,
     price: pricing.finalPrice,

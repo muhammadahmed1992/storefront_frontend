@@ -17,6 +17,7 @@ import {
   previewUrl,
   slugify,
 } from '../utils/storefront-catalog.js';
+import { updatePageSeo, listingMetaDescription } from '../utils/page-seo.js';
 import { escHtml } from './html.js';
 import { renderGridError, renderGridEmpty, renderGridLoading, bindRetryButton } from './state.js';
 
@@ -87,7 +88,10 @@ export function getTaxonomyIndexConfig(type) {
 
 export async function mountTaxonomyIndex(outlet, params, type) {
   const config = getTaxonomyIndexConfig(type);
-  document.title = config.documentTitle;
+  updatePageSeo({
+    title: config.documentTitle,
+    description: listingMetaDescription(config.title),
+  });
 
   const state = createIndexListingContext(params, `${type}Index`);
   const { search, sort, page, pageSize } = state;

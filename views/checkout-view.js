@@ -3,6 +3,7 @@ import { navigate, Routes } from '../utils/routing/navigation.js';
 import { formatCurrency } from '../utils/currency.js';
 import { renderCheckoutTotalsHtml, previewTotal } from '../utils/checkout-totals.js';
 import { getAuthUser, displayName, isAuthenticated, setAuthRedirect } from '../utils/auth.js';
+import { updatePageSeo, staticPageMetaDescription } from '../utils/page-seo.js';
 
 function esc(value) {
   return String(value ?? '')
@@ -13,7 +14,10 @@ function esc(value) {
 }
 
 export async function mountCheckout(outlet) {
-  document.title = 'Checkout — StoreFront';
+  updatePageSeo({
+    title: 'Checkout — StoreFront',
+    description: staticPageMetaDescription('Checkout'),
+  });
 
   const user = getAuthUser();
   if (!isAuthenticated()) {

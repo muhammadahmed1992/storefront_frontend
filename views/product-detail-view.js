@@ -14,14 +14,19 @@ import {
 import { getRenderGeneration, isActiveRender } from '../components/spa-router.js';
 import {
   mapListProduct,
-  previewUrl,
   slugify,
   mapVariantPricing,
   pricingHtml,
   pickDefaultVariant,
   isPurchasableVariant,
   variantStock,
+  resolveCategorySlug,
 } from '../utils/storefront-catalog.js';
+import { updatePageSeo, productMetaDescription } from '../utils/page-seo.js';
+import {
+  resolveGalleryUrls,
+  sortProductImages,
+} from '../utils/product-gallery.js';
 import { productListFilter } from '../services/list-query.js';
 import { formatCurrency } from '../utils/currency.js';
 import { hasFeature, FEATURES } from '../utils/features.js';
@@ -72,6 +77,13 @@ function wireRelatedProductListeners(outlet, related, activeCampaigns) {
   });
 }
 
+function escAttr(value) {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;');
+}
+
 function wireProductDetailInteractions(outlet, {
   product,
   categorySlug,
@@ -80,23 +92,61 @@ function wireProductDetailInteractions(outlet, {
   related = [],
   activeCampaigns = [],
 }) {
-  const catSlug = categorySlug || slugify(product.categoryName || product.category_name || '');
+  const catSlug = resolveCategorySlug(product, categorySlug);
   let selectedVariant = pickVariant(product, skuParam);
-  const productImages = (product.images || []).slice().sort((a, b) => {
-    if (a.isPrimary && !b.isPrimary) return -1;
-    if (!a.isPrimary && b.isPrimary) return 1;
-    return (a.displayOrder ?? 0) - (b.displayOrder ?? 0);
-  });
+  const productImages = sortProductImages(product.images || []);
 
-  function resolveGalleryUrls() {
-    const urls = productImages.length
-      ? productImages.map((img) => previewUrl(img.imageUrl || img.image_url))
-      : [previewUrl(product.primaryImageUrl || product.primary_image_url) || 'uikit-images/product-basic/1.png'];
-    return urls.filter(Boolean);
+  let galleryUrls = resolveGalleryUrls(product, selectedVariant);
+  let mainImg = galleryUrls[0];
+
+  function wireGalleryThumbs() {
+    outlet.querySelectorAll('.pdp-thumb-btn').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        outlet.querySelectorAll('.pdp-thumb-btn').forEach((b) => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        const mainImgEl = outlet.querySelector('#mainImg');
+        const zoomLink = outlet.querySelector('.pdp-gallery-main');
+        if (mainImgEl) mainImgEl.src = btn.dataset.src;
+        if (zoomLink) zoomLink.href = btn.dataset.src;
+      });
+    });
   }
 
-  let galleryUrls = resolveGalleryUrls();
-  const mainImg = galleryUrls[0];
+  function updateGalleryUI(displayTitle) {
+    galleryUrls = resolveGalleryUrls(product, selectedVariant);
+    mainImg = galleryUrls[0];
+
+    const mainImgEl = outlet.querySelector('#mainImg');
+    const zoomLink = outlet.querySelector('.pdp-gallery-main');
+    const figure = outlet.querySelector('.pdp-gallery-figure');
+    let thumbsContainer = outlet.querySelector('.pdp-gallery-thumbs');
+
+    if (mainImgEl && galleryUrls[0]) {
+      mainImgEl.src = galleryUrls[0];
+      mainImgEl.alt = displayTitle;
+    }
+    if (zoomLink && galleryUrls[0]) {
+      zoomLink.href = galleryUrls[0];
+    }
+
+    if (galleryUrls.length > 1) {
+      const thumbsHtml = galleryUrls.map((src, i) => `
+        <button type="button" class="pdp-thumb-btn ${i === 0 ? 'is-active' : ''}" data-src="${escAttr(src)}" aria-label="View image ${i + 1}">
+          <img src="${escAttr(src)}" alt="Thumbnail ${i + 1}" loading="lazy">
+        </button>`).join('');
+
+      if (thumbsContainer) {
+        thumbsContainer.innerHTML = thumbsHtml;
+      } else if (figure) {
+        figure.insertAdjacentHTML('beforeend', `<div class="pdp-gallery-thumbs">${thumbsHtml}</div>`);
+        thumbsContainer = outlet.querySelector('.pdp-gallery-thumbs');
+      }
+      wireGalleryThumbs();
+    } else if (thumbsContainer) {
+      thumbsContainer.remove();
+    }
+  }
 
   function updateVariantUI() {
     if (!selectedVariant) return;
@@ -105,7 +155,10 @@ function wireProductDetailInteractions(outlet, {
     const purchasable = product.isPurchasable !== false && isPurchasableVariant(selectedVariant);
     const nextTitle = selectedVariant?.displayName || product.name;
 
-    document.title = `${nextTitle} — StoreFront`;
+    updatePageSeo({
+      title: `${nextTitle} — StoreFront`,
+      description: productMetaDescription(product),
+    });
 
     const priceEl = outlet.querySelector('#priceDisplay');
     const saveEl = outlet.querySelector('#saveDisplay');
@@ -113,7 +166,6 @@ function wireProductDetailInteractions(outlet, {
     const titleEl = outlet.querySelector('#productTitle');
     const addBtn = outlet.querySelector('#addToCartBtn');
     const buyBtn = outlet.querySelector('#buyNowBtn');
-    const mainImgEl = outlet.querySelector('#mainImg');
     const variantSelect = outlet.querySelector('#variantSelect');
     const breadProduct = outlet.querySelector('#breadProduct');
 
@@ -135,21 +187,10 @@ function wireProductDetailInteractions(outlet, {
     if (variantSelect && selectedVariant?.id) {
       variantSelect.value = String(selectedVariant.id);
     }
-    if (mainImgEl && galleryUrls[0]) {
-      mainImgEl.src = galleryUrls[0];
-      mainImgEl.alt = nextTitle;
-    }
+    updateGalleryUI(nextTitle);
   }
 
-  outlet.querySelectorAll('.pdp-thumb-btn').forEach((btn) => {
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      outlet.querySelectorAll('.pdp-thumb-btn').forEach(b => b.classList.remove('is-active'));
-      btn.classList.add('is-active');
-      const mainImgEl = outlet.querySelector('#mainImg');
-      if (mainImgEl) mainImgEl.src = btn.dataset.src;
-    });
-  });
+  wireGalleryThumbs();
 
   const qtyInput = outlet.querySelector('#qtyInput');
   outlet.querySelector('#qtyMinus')?.addEventListener('click', () => {
@@ -284,7 +325,10 @@ export async function mountProduct(outlet, params) {
 
     const selectedVariant = pickVariant(product, hydrationSku);
     const displayTitle = selectedVariant?.displayName || product.name;
-    document.title = `${displayTitle} — StoreFront`;
+    updatePageSeo({
+      title: `${displayTitle} — StoreFront`,
+      description: productMetaDescription(product),
+    });
     wireProductDetailInteractions(outlet, {
       product,
       categorySlug: catSlug,
@@ -358,7 +402,7 @@ export async function mountProduct(outlet, params) {
 }
 
 async function renderProductDetail(outlet, { product, categorySlug, slug, skuParam, renderGen }) {
-  const catSlug = categorySlug || slugify(product.categoryName || product.category_name || '');
+  const catSlug = resolveCategorySlug(product, categorySlug);
   const brandSlug = product.brandSlug || product.brand_slug || slugify(product.brandName || '');
 
   let activeCampaigns = [];
@@ -389,12 +433,6 @@ async function renderProductDetail(outlet, { product, categorySlug, slug, skuPar
     : '';
 
   let selectedVariant = pickVariant(product, skuParam);
-  let galleryUrls = [];
-  const productImages = (product.images || []).slice().sort((a, b) => {
-    if (a.isPrimary && !b.isPrimary) return -1;
-    if (!a.isPrimary && b.isPrimary) return 1;
-    return (a.displayOrder ?? 0) - (b.displayOrder ?? 0);
-  });
 
   const displayTitle = selectedVariant?.displayName || product.name;
   const listingCtx = createListingContextFromProduct(product, catSlug);
@@ -419,21 +457,17 @@ async function renderProductDetail(outlet, { product, categorySlug, slug, skuPar
     ? buildProductListingHref(createEmptyListingContext(), { brand: brandSlug })
     : null;
 
-  function resolveGalleryUrls() {
-    const urls = productImages.length
-      ? productImages.map((img) => previewUrl(img.imageUrl || img.image_url))
-      : [previewUrl(product.primaryImageUrl || product.primary_image_url) || 'uikit-images/product-basic/1.png'];
-    return urls.filter(Boolean);
-  }
-
-  galleryUrls = resolveGalleryUrls();
+  const galleryUrls = resolveGalleryUrls(product, selectedVariant);
 
   const mainImg = galleryUrls[0];
   const initialPricing = mapVariantPricing(selectedVariant, product);
   const initialStock = variantStock(selectedVariant);
   const initialPurchasable = product.isPurchasable !== false && isPurchasableVariant(selectedVariant);
 
-  document.title = `${displayTitle} — StoreFront`;
+  updatePageSeo({
+    title: `${displayTitle} — StoreFront`,
+    description: productMetaDescription(product),
+  });
 
   const productContent = outlet.querySelector('#productContent');
   if (!productContent) return;

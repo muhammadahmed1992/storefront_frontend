@@ -1,6 +1,7 @@
 import { api, cartStore } from '../components/api.js';
 import { Routes } from '../utils/routing/navigation.js';
 import { mapListProduct } from '../utils/storefront-catalog.js';
+import { updatePageSeo, staticPageMetaDescription } from '../utils/page-seo.js';
 import { hasFeature, FEATURES } from '../utils/features.js';
 import { sortStorefrontCampaigns } from '../utils/campaign-storefront.js';
 import { consumeHomeBootstrap } from '../utils/storefront-bootstrap.js';
@@ -167,7 +168,10 @@ export async function mountHome(outlet) {
   const content = resolveHomeContent(bootstrap);
   const isSsrHome = bootstrap?.preRendered && outlet.getAttribute('data-storefront-ssr') === 'home';
 
-  document.title = 'StoreFront';
+  updatePageSeo({
+    title: 'StoreFront',
+    description: staticPageMetaDescription('Premium skincare and beauty, curated for you'),
+  });
 
   if (!isSsrHome) {
     outlet.innerHTML = renderHomePageShell(content);
