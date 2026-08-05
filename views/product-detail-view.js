@@ -40,16 +40,11 @@ import {
   renderRelatedProductsLoadingSection,
   renderRelatedProductsSection,
 } from '../ui/product/product-detail-markup.js';
-
-function matchesProductBootstrapContext(bootstrap, { slug, skuParam }) {
-  const listing = bootstrap?.listingContext;
-  if (!listing || listing.primary !== 'product') return false;
-  if (listing.productSlug !== slug) return false;
-  const bootstrapSku = String(listing.sku || '').toLowerCase();
-  const requestedSku = String(skuParam || '').toLowerCase();
-  if (requestedSku !== bootstrapSku) return false;
-  return true;
-}
+import {
+  getProductRouteIdentity,
+  matchesSsrProductIdentity,
+  resolveHydrationSku,
+} from '../utils/storefront-product-hydration.js';
 
 function wireRelatedProductListeners(outlet, related, activeCampaigns) {
   const relatedGrid = outlet.querySelector('#relatedGrid');
@@ -259,16 +254,13 @@ function pickVariant(product, skuParam) {
 
 export async function mountProduct(outlet, params) {
   const renderGen = getRenderGeneration();
+  const { slug, id, sku: skuParam } = getProductRouteIdentity(params);
   const categorySlug = params.get('category') || '';
-  const slug = params.get('slug') || '';
-  const skuParam = params.get('sku') || '';
 
-  const productBootstrap = consumeProductBootstrap(slug);
+  const productBootstrap = consumeProductBootstrap(slug || null);
   const isSsrProduct = Boolean(
     productBootstrap
-    && outlet.getAttribute('data-storefront-ssr') === 'product'
-    && outlet.getAttribute('data-product-slug') === slug
-    && matchesProductBootstrapContext(productBootstrap, { slug, skuParam }),
+    && matchesSsrProductIdentity(outlet, { slug, id }, productBootstrap),
   );
 
   if (isSsrProduct) {
@@ -276,14 +268,28 @@ export async function mountProduct(outlet, params) {
     const related = (productBootstrap.relatedProducts || []).map(mapListProduct);
     const activeCampaigns = sortStorefrontCampaigns(productBootstrap.campaigns || []);
     const catSlug = productBootstrap.categorySlug || categorySlug;
-    const selectedVariant = pickVariant(product, skuParam);
+    const productSlug = productBootstrap.productSlug || slug;
+    const { sku: hydrationSku, shouldNormalizeUrl } = resolveHydrationSku(skuParam, productBootstrap);
+
+    if (shouldNormalizeUrl) {
+      const replaceParams = id
+        ? { id, ...(hydrationSku ? { sku: hydrationSku } : {}) }
+        : {
+          category: catSlug,
+          slug: productSlug,
+          ...(hydrationSku ? { sku: hydrationSku } : {}),
+        };
+      silentReplace('product', replaceParams);
+    }
+
+    const selectedVariant = pickVariant(product, hydrationSku);
     const displayTitle = selectedVariant?.displayName || product.name;
     document.title = `${displayTitle} — StoreFront`;
     wireProductDetailInteractions(outlet, {
       product,
       categorySlug: catSlug,
-      slug,
-      skuParam,
+      slug: productSlug,
+      skuParam: hydrationSku,
       related,
       activeCampaigns,
     });

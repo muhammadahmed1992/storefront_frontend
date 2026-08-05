@@ -26,6 +26,11 @@ import {
   resolveListingNavigationFromLocation,
   resolveListingNavigateTarget,
 } from '../utils/routing/listing-route.js';
+import {
+  getProductRouteIdentity,
+  matchesSsrProductIdentity,
+  clearOutletSsrMarkers,
+} from '../utils/storefront-product-hydration.js';
 import { refreshTenantFeatures } from '../utils/tenant-features.js';
 import { refreshTenantCurrency } from '../utils/tenant-currency.js';
 import { hasFeature, FEATURES } from '../utils/features.js';
@@ -250,20 +255,16 @@ export async function renderCurrent() {
     && window.__STOREFRONT_BOOTSTRAP__?.page === 'campaign'
     && window.__STOREFRONT_BOOTSTRAP__?.campaignSlug === campaignSlugParam;
 
-  const productSlugParam = params.get('slug') || '';
-  const productSkuParam = params.get('sku') || '';
-  const bootstrapSku = String(window.__STOREFRONT_BOOTSTRAP__?.listingContext?.sku || '').toLowerCase();
+  const productRoute = getProductRouteIdentity(params);
+  const productBootstrap = window.__STOREFRONT_BOOTSTRAP__;
   const isSsrProductDetail =
     view === 'product'
-    && productSlugParam
-    && outlet.getAttribute('data-storefront-ssr') === 'product'
-    && outlet.getAttribute('data-product-slug') === productSlugParam
-    && window.__STOREFRONT_BOOTSTRAP__?.page === 'product'
-    && window.__STOREFRONT_BOOTSTRAP__?.productSlug === productSlugParam
-    && String(productSkuParam || '').toLowerCase() === bootstrapSku;
+    && productBootstrap?.page === 'product'
+    && matchesSsrProductIdentity(outlet, productRoute, productBootstrap);
 
   if (!isSsrHome && !isSsrProductsShell && !isSsrCategoryShell && !isSsrBrandShell && !isSsrCampaignDetail && !isSsrProductDetail) {
     outlet.innerHTML = '';
+    clearOutletSsrMarkers(outlet);
   }
 
   try {

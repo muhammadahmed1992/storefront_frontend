@@ -24,6 +24,7 @@ import { bindWishlistButtons, refreshWishlistButtons } from './ui/wishlist/wishl
 import { loadTenantFeatures, refreshTenantFeatures } from './utils/tenant-features.js';
 import { loadTenantCurrency, getTenantCurrency } from './utils/tenant-currency.js';
 import { peekStorefrontBootstrap, applyStorefrontBootstrapTenantContext } from './utils/storefront-bootstrap.js';
+import { isHydratedSsrProductOutlet } from './utils/storefront-product-hydration.js';
 import { setAdminMenuConfig, refreshMegaCategoriesFromStorage } from './components/nav-catalog.js';
 import {
   showStorefrontToast,
@@ -151,6 +152,14 @@ async function restoreAuthSession() {
 
     if (view !== 'checkout' && FEATURE_RERENDER_VIEWS.includes(view)) {
       renderCurrent();
+      return;
+    }
+
+    if (view === 'product') {
+      const outlet = document.getElementById('spa-outlet');
+      if (isHydratedSsrProductOutlet(outlet)) {
+        return;
+      }
     }
   });
 

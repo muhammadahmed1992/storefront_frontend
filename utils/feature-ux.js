@@ -73,7 +73,6 @@ export function wasPricingFeatureDisabled(previous, current) {
 export const FEATURE_RERENDER_VIEWS = [
   'home',
   'products',
-  'product',
   'categories',
   'brands',
   'cart',
