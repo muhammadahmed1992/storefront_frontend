@@ -7,6 +7,8 @@ import { sortCompositeToQuery } from './sort-mapper.js';
 import {
   RESERVED_SEGMENTS,
   buildCanonicalProductPath,
+  isCanonicalProductPath,
+  isPhase5ProductPath,
   parseProductPath,
 } from '../../../storefront_shared/routes/product-routes.js';
 import { buildProductHrefFromCatalog } from '../product-route.js';
@@ -276,7 +278,8 @@ export function isSpaPath(pathname) {
   if (path.startsWith('/categories/')) return true;
   if (path.startsWith('/campaigns/')) return true;
   if (/^\/product\/.+/.test(path)) return true;
-  if (/^\/brands\/[^/]+\/products\/[^/]+\/[^/]+$/.test(path)) return true;
+  if (isCanonicalProductPath(path)) return true;
+  if (isPhase5ProductPath(path)) return true;
 
   const brandsListing = path.match(/^\/brands\/([^/]+)$/);
   if (brandsListing) return true;

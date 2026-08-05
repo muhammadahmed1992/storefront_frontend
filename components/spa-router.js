@@ -7,7 +7,7 @@
  *   /categories/:categorySlug           → Category product listing
  *   /brands                             → Brands index
  *   /brands/:brandSlug                  → Brand product listing
- *   /brands/:brandSlug/products/:productSlug/:variantSku → Product detail (canonical)
+ *   /:brandSlug/:productSlug/:variantSku → Product detail (canonical)
  *   Legacy /product/{slug|id} and /{category}/{product}?sku= redirect server-side
  *   /cart  /checkout  /confirmation     → Utility pages
  *   /login  /signup  /saved             → Auth / account pages
