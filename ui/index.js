@@ -16,13 +16,8 @@ export {
   bindRetryButton,
 } from './state.js';
 export {
-  renderBreadcrumbsHtml,
-  buildListingBreadcrumbs,
   buildProductBreadcrumb,
   applyProductBreadcrumbs,
-  buildCampaignsIndexBreadcrumbs,
-  buildCampaignDetailBreadcrumbs,
-  renderBreadcrumbBar,
 } from './breadcrumb.js';
 export {
   renderPageTitle,

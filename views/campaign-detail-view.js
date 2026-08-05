@@ -3,10 +3,6 @@ import { cartStore } from '../components/api.js';
 import { Routes } from '../utils/routing/navigation.js';
 import { hasFeature, FEATURES } from '../utils/features.js';
 import { renderProductCard } from '../ui/product/product-card.js';
-import {
-  buildCampaignDetailBreadcrumbs,
-  renderBreadcrumbBar,
-} from '../ui/breadcrumb.js';
 import { renderCenteredLoading, renderInlineError } from '../ui/state.js';
 import { escHtml } from '../ui/html.js';
 import {
@@ -87,7 +83,6 @@ export async function mountCampaignDetail(outlet, params) {
   }
 
   outlet.innerHTML = `
-${renderBreadcrumbBar(buildCampaignDetailBreadcrumbs('Loading…', { titleId: 'campaignBread' }), { pyClass: 'py-4' })}
 <section class="py-8">
   <div class="container" id="campaignDetailRoot">
     ${renderCenteredLoading('Loading campaign…')}
@@ -111,7 +106,6 @@ ${renderBreadcrumbBar(buildCampaignDetailBreadcrumbs('Loading…', { titleId: 'c
     title: `${campaign.title} — StoreFront`,
     description: campaignMetaDescription(campaign),
   });
-  outlet.querySelector('#campaignBread').textContent = campaign.title;
 
   const endsIn = campaignEndsInDays(campaign.validUntil);
   const endsLabel =

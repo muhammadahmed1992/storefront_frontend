@@ -7,7 +7,6 @@ import {
   formatCampaignPeriod,
 } from '../utils/campaign-storefront.js';
 import { previewUrl } from '../utils/storefront-catalog.js';
-import { buildCampaignsIndexBreadcrumbs, renderBreadcrumbBar } from '../ui/breadcrumb.js';
 import { renderInlineLoading, renderInlineError } from '../ui/state.js';
 import { escHtml } from '../ui/html.js';
 import { updatePageSeo, staticPageMetaDescription } from '../utils/page-seo.js';
@@ -30,7 +29,6 @@ export async function mountCampaigns(outlet) {
   }
 
   outlet.innerHTML = `
-${renderBreadcrumbBar(buildCampaignsIndexBreadcrumbs(), { pyClass: 'py-4' })}
 <section class="py-8">
   <div class="container">
     <header class="mb-6">

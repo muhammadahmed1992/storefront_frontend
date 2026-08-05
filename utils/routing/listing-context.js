@@ -464,7 +464,7 @@ export function listingContextToViewState(ctx) {
   };
 }
 
-/** Build ListingContext from product metadata (breadcrumbs, cross-links). */
+/** Build ListingContext from product metadata (cross-links). */
 export function createListingContextFromProduct(product, pathCategorySlug = '') {
   const catSlug = resolveCategorySlug(product, pathCategorySlug);
   const brandSlug = product.brandSlug || product.brand_slug || '';

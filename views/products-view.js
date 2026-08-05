@@ -8,7 +8,6 @@ import {
   createProductListingContextFromParams,
   buildProductListingHref,
   buildProductListingPageHref,
-  buildListingBreadcrumbs,
   getCategorySlug,
   getBrandSlug,
   getSortComposite,
@@ -25,7 +24,6 @@ import {
 } from '../utils/storefront-catalog.js';
 import { updatePageSeo, listingMetaDescription } from '../utils/page-seo.js';
 import { renderProductCard } from '../ui/product/product-card.js';
-import { renderBreadcrumbBar, renderBreadcrumbsHtml } from '../ui/breadcrumb.js';
 import { renderGridError, renderGridEmpty, bindRetryButton } from '../ui/state.js';
 import { hasFeature, FEATURES } from '../utils/features.js';
 import {
@@ -409,10 +407,7 @@ export async function mountProducts(outlet, params) {
     description: listingMetaDescription(pageTitle),
   });
 
-  const breadcrumbs = buildListingBreadcrumbs(ctx, {});
-
   outlet.innerHTML = `
-${renderBreadcrumbBar(breadcrumbs)}
 <section class="pb-4">
   <div class="container">
     <header class="py-8">
@@ -492,15 +487,6 @@ ${renderBreadcrumbBar(breadcrumbs)}
     description: listingMetaDescription(resolvedTitle),
   });
   if (pageTitleEl) pageTitleEl.textContent = resolvedTitle;
-
-  const breadcrumbsWithMeta = buildListingBreadcrumbs(ctx, {
-    categoryName: categoryMeta?.name,
-    brandName: brandMeta?.name,
-  });
-  const breadcrumbList = outlet.querySelector('.bg-neutral-100 ul');
-  if (breadcrumbList) {
-    breadcrumbList.innerHTML = renderBreadcrumbsHtml(breadcrumbsWithMeta);
-  }
 
   if (filtersPanel) {
     const linkedBrandIds = categoryMeta?.brandIds?.length

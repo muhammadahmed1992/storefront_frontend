@@ -14,10 +14,6 @@ import {
   getSortComposite,
 } from './listing-context.js';
 import {
-  buildListingBreadcrumbs,
-  renderBreadcrumbsHtml,
-} from './listing-compose.js';
-import {
   parseIndexListingState,
   indexListingToParams,
   mergePathParams,
@@ -142,6 +138,4 @@ export {
   getSortComposite,
   mergeListingContext,
   listingContextToHref,
-  buildListingBreadcrumbs,
-  renderBreadcrumbsHtml,
 };

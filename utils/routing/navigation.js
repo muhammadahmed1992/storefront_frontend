@@ -56,8 +56,6 @@ export {
   mergeListingState,
   composeListingNavigation,
   composeListingHref,
-  buildListingBreadcrumbs,
-  renderBreadcrumbsHtml,
   shouldResetPage,
 } from './listing-compose.js';
 export {
