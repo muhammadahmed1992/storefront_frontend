@@ -2,6 +2,7 @@
  * Configuration for product listing navigation — single source of truth for composition rules.
  */
 import { PATH_PARAMS } from './query-params.js';
+import { isCanonicalProductPath } from '../../../storefront_shared/routes/product-routes.js';
 
 /** Primary listing context determines which slug lives in the URL path. */
 export const LISTING_PRIMARY = Object.freeze({
@@ -40,6 +41,7 @@ export const LISTING_QUERY_ORDER = Object.freeze([
 /** Whether pathname is a product listing route. */
 export function isProductListingPath(pathname) {
   const path = pathname || '/';
+  if (isCanonicalProductPath(path)) return false;
   if (path === '/products') return true;
   if (path.startsWith('/categories/') && path !== '/categories') return true;
   if (path.startsWith('/brands/') && path !== '/brands') return true;
