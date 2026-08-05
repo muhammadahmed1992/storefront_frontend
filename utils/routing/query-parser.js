@@ -81,6 +81,9 @@ export function mergePathParams(searchParams, pathParams = {}) {
   if (pathParams[PATH_PARAMS.ID] && !merged.has(PATH_PARAMS.ID)) {
     merged.set(PATH_PARAMS.ID, pathParams[PATH_PARAMS.ID]);
   }
+  if (pathParams[PATH_PARAMS.SKU] && !merged.has(PATH_PARAMS.SKU)) {
+    merged.set(PATH_PARAMS.SKU, pathParams[PATH_PARAMS.SKU]);
+  }
 
   return merged;
 }

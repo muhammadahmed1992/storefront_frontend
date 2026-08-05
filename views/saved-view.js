@@ -1,6 +1,7 @@
 import { navigate, Routes } from '../utils/routing/navigation.js';
 import { formatCurrency } from '../utils/currency.js';
-import { previewUrl, resolveCategorySlug } from '../utils/storefront-catalog.js';
+import { previewUrl } from '../utils/storefront-catalog.js';
+import { buildProductHrefFromCatalog } from '../utils/product-route.js';
 import { updatePageSeo, staticPageMetaDescription } from '../utils/page-seo.js';
 import { useWishlistStore } from '../stores/wishlistStore.js';
 import { isAuthenticated, setAuthRedirect } from '../utils/auth.js';
@@ -35,10 +36,7 @@ function renderWishlistItem(item) {
   const product = item.product || {};
   const pricing = item.pricing || {};
   const slug = product.slug || String(item.productId);
-  const categorySlug = resolveCategorySlug(product);
-  const href = categorySlug
-    ? Routes.product({ category: categorySlug, slug })
-    : Routes.product({ slug });
+  const href = buildProductHrefFromCatalog(product);
   const image = previewUrl(product.image) || '';
   const price = pricing.price ?? 0;
   const comparePrice = pricing.comparePrice;

@@ -23,6 +23,7 @@ export const PATH_PARAMS = Object.freeze({
   CATEGORY: 'category',
   SLUG: 'slug',
   ID: 'id',
+  SKU: 'sku',
 });
 
 export const LISTING_DEFAULTS = Object.freeze({

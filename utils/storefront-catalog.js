@@ -130,6 +130,7 @@ export function mapListProduct(p) {
     slug: p.slug || String(p.id),
     variant,
     brandName: p.brandName || p.brand_name || '',
+    brandSlug: p.brandSlug || p.brand_slug || '',
     categoryName: p.categoryName || p.category_name || '',
     isPurchasable: p.isPurchasable ?? p.is_purchasable ?? true,
   };

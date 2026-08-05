@@ -22,7 +22,8 @@ import {
   variantStock,
   resolveCategorySlug,
 } from '../utils/storefront-catalog.js';
-import { updatePageSeo, productMetaDescription } from '../utils/page-seo.js';
+import { updatePageSeo, productMetaDescription, productCanonicalSeo } from '../utils/page-seo.js';
+import { resolveBrandSlug } from '../utils/product-route.js';
 import {
   resolveGalleryUrls,
   sortProductImages,
@@ -86,15 +87,15 @@ function escAttr(value) {
 
 function wireProductDetailInteractions(outlet, {
   product,
-  categorySlug,
+  brandSlug: routeBrandSlug,
   slug,
   skuParam,
   related = [],
   activeCampaigns = [],
 }) {
-  const catSlug = resolveCategorySlug(product, categorySlug);
+  const brandSlug = routeBrandSlug || resolveBrandSlug(product);
+  const productSlug = slug || product.slug || String(product.id || '');
   let selectedVariant = pickVariant(product, skuParam);
-  const productImages = sortProductImages(product.images || []);
 
   let galleryUrls = resolveGalleryUrls(product, selectedVariant);
   let mainImg = galleryUrls[0];
@@ -155,10 +156,7 @@ function wireProductDetailInteractions(outlet, {
     const purchasable = product.isPurchasable !== false && isPurchasableVariant(selectedVariant);
     const nextTitle = selectedVariant?.displayName || product.name;
 
-    updatePageSeo({
-      title: `${nextTitle} — StoreFront`,
-      description: productMetaDescription(product),
-    });
+    updatePageSeo(productCanonicalSeo(product, selectedVariant));
 
     const priceEl = outlet.querySelector('#priceDisplay');
     const saveEl = outlet.querySelector('#saveDisplay');
@@ -203,8 +201,8 @@ function wireProductDetailInteractions(outlet, {
   outlet.querySelector('#variantSelect')?.addEventListener('change', (e) => {
     const vid = parseInt(e.target.value, 10);
     selectedVariant = product.variants.find((v) => v.id === vid) || selectedVariant;
-    if (selectedVariant?.sku && catSlug && slug) {
-      silentReplace('product', { category: catSlug, slug, sku: selectedVariant.sku });
+    if (selectedVariant?.sku && brandSlug && productSlug) {
+      silentReplace('product', { brand: brandSlug, slug: productSlug, sku: selectedVariant.sku });
     }
     updateVariantUI();
   });
@@ -295,43 +293,32 @@ function pickVariant(product, skuParam) {
 
 export async function mountProduct(outlet, params) {
   const renderGen = getRenderGeneration();
-  const { slug, id, sku: skuParam } = getProductRouteIdentity(params);
+  const { brand, slug, id, sku: skuParam } = getProductRouteIdentity(params);
   const categorySlug = params.get('category') || '';
 
   const productBootstrap = consumeProductBootstrap(slug || null);
   const isSsrProduct = Boolean(
     productBootstrap
-    && matchesSsrProductIdentity(outlet, { slug, id }, productBootstrap),
+    && matchesSsrProductIdentity(outlet, { brand, slug, id, sku: skuParam }, productBootstrap),
   );
 
   if (isSsrProduct) {
     const product = productBootstrap.product;
     const related = (productBootstrap.relatedProducts || []).map(mapListProduct);
     const activeCampaigns = sortStorefrontCampaigns(productBootstrap.campaigns || []);
-    const catSlug = productBootstrap.categorySlug || categorySlug;
+    const brandSlug = productBootstrap.brandSlug || brand;
     const productSlug = productBootstrap.productSlug || slug;
     const { sku: hydrationSku, shouldNormalizeUrl } = resolveHydrationSku(skuParam, productBootstrap);
 
-    if (shouldNormalizeUrl) {
-      const replaceParams = id
-        ? { id, ...(hydrationSku ? { sku: hydrationSku } : {}) }
-        : {
-          category: catSlug,
-          slug: productSlug,
-          ...(hydrationSku ? { sku: hydrationSku } : {}),
-        };
-      silentReplace('product', replaceParams);
+    if (shouldNormalizeUrl && brandSlug && productSlug && hydrationSku) {
+      silentReplace('product', { brand: brandSlug, slug: productSlug, sku: hydrationSku });
     }
 
     const selectedVariant = pickVariant(product, hydrationSku);
-    const displayTitle = selectedVariant?.displayName || product.name;
-    updatePageSeo({
-      title: `${displayTitle} — StoreFront`,
-      description: productMetaDescription(product),
-    });
+    updatePageSeo(productCanonicalSeo(product, selectedVariant));
     wireProductDetailInteractions(outlet, {
       product,
-      categorySlug: catSlug,
+      brandSlug,
       slug: productSlug,
       skuParam: hydrationSku,
       related,
@@ -379,6 +366,7 @@ export async function mountProduct(outlet, params) {
   try {
     await renderProductDetail(outlet, {
       product,
+      brand,
       categorySlug,
       slug,
       skuParam,
@@ -394,16 +382,17 @@ export async function mountProduct(outlet, params) {
   <button class="btn btn-primary" id="productRenderRetryBtn">Retry</button>
 </div>`;
     outlet.querySelector('#productRenderRetryBtn')?.addEventListener('click', () => navigate('product', {
-      category: categorySlug,
+      brand: params.get('brand') || resolveBrandSlug(product),
       slug,
       sku: skuParam,
     }));
   }
 }
 
-async function renderProductDetail(outlet, { product, categorySlug, slug, skuParam, renderGen }) {
+async function renderProductDetail(outlet, { product, brand, categorySlug, slug, skuParam, renderGen }) {
   const catSlug = resolveCategorySlug(product, categorySlug);
-  const brandSlug = product.brandSlug || product.brand_slug || slugify(product.brandName || '');
+  const brandSlug = brand || resolveBrandSlug(product);
+  const productSlug = slug || product.slug || String(product.id || '');
 
   let activeCampaigns = [];
   let productCampaign = null;
@@ -464,12 +453,7 @@ async function renderProductDetail(outlet, { product, categorySlug, slug, skuPar
   const initialStock = variantStock(selectedVariant);
   const initialPurchasable = product.isPurchasable !== false && isPurchasableVariant(selectedVariant);
 
-  updatePageSeo({
-    title: `${displayTitle} — StoreFront`,
-    description: productMetaDescription(product),
-  });
-
-  const productContent = outlet.querySelector('#productContent');
+  updatePageSeo(productCanonicalSeo(product, selectedVariant));
   if (!productContent) return;
 
   const markup = renderProductDetailMarkup({
@@ -497,8 +481,8 @@ async function renderProductDetail(outlet, { product, categorySlug, slug, skuPar
 
   wireProductDetailInteractions(outlet, {
     product,
-    categorySlug: catSlug,
-    slug,
+    brandSlug,
+    slug: productSlug,
     skuParam,
     related: [],
     activeCampaigns,

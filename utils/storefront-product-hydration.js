@@ -2,9 +2,10 @@
  * SSR product page hydration guards — shared by spa-router and product-detail-view.
  */
 
-/** Resolve slug / legacy id / sku from route params. */
+/** Resolve brand / slug / legacy id / variant SKU from route params. */
 export function getProductRouteIdentity(params) {
   return {
+    brand: params.get('brand') || '',
     slug: params.get('slug') || '',
     id: params.get('id') || '',
     sku: params.get('sku') || '',
@@ -12,15 +13,35 @@ export function getProductRouteIdentity(params) {
 }
 
 /**
- * True when SSR outlet + bootstrap describe the same product (slug or legacy numeric id).
+ * True when SSR outlet + bootstrap describe the same product (brand + slug + sku or legacy id).
  * SKU mismatches are handled separately — SSR HTML is authoritative.
  */
-export function matchesSsrProductIdentity(outlet, { slug, id }, bootstrap) {
+export function matchesSsrProductIdentity(outlet, { brand, slug, id, sku }, bootstrap) {
   if (!bootstrap || bootstrap.page !== 'product') return false;
   if (outlet.getAttribute('data-storefront-ssr') !== 'product') return false;
 
   const outletSlug = outlet.getAttribute('data-product-slug') || '';
+  const outletBrand = outlet.getAttribute('data-brand-slug') || '';
+  const outletSku = outlet.getAttribute('data-variant-sku') || '';
   const bootstrapSlug = String(bootstrap.productSlug || '');
+  const bootstrapBrand = String(bootstrap.brandSlug || '');
+  const bootstrapSku = String(bootstrap.listingContext?.sku || '');
+
+  if (brand && slug && sku) {
+    return brand === outletBrand
+      && brand === bootstrapBrand
+      && slug === outletSlug
+      && slug === bootstrapSlug
+      && sku.toLowerCase() === outletSku.toLowerCase()
+      && sku.toLowerCase() === bootstrapSku.toLowerCase();
+  }
+
+  if (slug && sku && bootstrapBrand) {
+    return slug === outletSlug
+      && slug === bootstrapSlug
+      && sku.toLowerCase() === outletSku.toLowerCase()
+      && sku.toLowerCase() === bootstrapSku.toLowerCase();
+  }
 
   if (slug) {
     return slug === outletSlug && slug === bootstrapSlug;
@@ -35,7 +56,7 @@ export function matchesSsrProductIdentity(outlet, { slug, id }, bootstrap) {
 }
 
 /**
- * Bootstrap SKU is the SSR-selected variant. Normalize URL when query sku differs or is invalid.
+ * Bootstrap SKU is the SSR-selected variant. Normalize URL when path sku differs or is invalid.
  * @returns {{ sku: string, shouldNormalizeUrl: boolean }}
  */
 export function resolveHydrationSku(urlSku, bootstrap) {
@@ -60,8 +81,9 @@ export function isHydratedSsrProductOutlet(outlet) {
 const OUTLET_SSR_ATTRS = [
   'data-storefront-ssr',
   'data-product-slug',
-  'data-category-slug',
   'data-brand-slug',
+  'data-variant-sku',
+  'data-category-slug',
   'data-campaign-slug',
 ];
 
