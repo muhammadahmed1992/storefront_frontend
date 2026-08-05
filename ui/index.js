@@ -18,6 +18,8 @@ export {
 export {
   renderBreadcrumbsHtml,
   buildListingBreadcrumbs,
+  buildProductBreadcrumb,
+  applyProductBreadcrumbs,
   buildCampaignsIndexBreadcrumbs,
   buildCampaignDetailBreadcrumbs,
   renderBreadcrumbBar,

@@ -1,14 +1,12 @@
 import { api } from '../components/api.js';
 import { cartStore } from '../components/api.js';
 import { renderProductCard } from '../ui/product/product-card.js';
-import { renderBreadcrumbsHtml } from '../ui/breadcrumb.js';
+import { applyProductBreadcrumbs } from '../ui/breadcrumb.js';
 import {
   navigate,
   silentReplace,
   Routes,
   buildProductListingHref,
-  buildListingBreadcrumbs,
-  createListingContextFromProduct,
   createEmptyListingContext,
 } from '../utils/routing/navigation.js';
 import { getRenderGeneration, isActiveRender } from '../components/spa-router.js';
@@ -165,10 +163,8 @@ function wireProductDetailInteractions(outlet, {
     const addBtn = outlet.querySelector('#addToCartBtn');
     const buyBtn = outlet.querySelector('#buyNowBtn');
     const variantSelect = outlet.querySelector('#variantSelect');
-    const breadProduct = outlet.querySelector('#breadProduct');
 
     if (titleEl) titleEl.textContent = nextTitle;
-    if (breadProduct) breadProduct.textContent = nextTitle;
     if (priceEl) priceEl.innerHTML = pricingHtml(pricing, undefined, { size: 'lg' });
     if (saveEl) {
       saveEl.innerHTML = pricing.hasDiscount
@@ -316,6 +312,7 @@ export async function mountProduct(outlet, params) {
 
     const selectedVariant = pickVariant(product, hydrationSku);
     updatePageSeo(productCanonicalSeo(product, selectedVariant));
+    applyProductBreadcrumbs(outlet, product);
     wireProductDetailInteractions(outlet, {
       product,
       brandSlug,
@@ -333,8 +330,6 @@ export async function mountProduct(outlet, params) {
   <div class="container">
     <ul class="d-flex links-color-secondary text-secondary gap-1 flex-wrap mb-0" id="breadcrumbList">
       <li><a href="${Routes.home()}" data-spa>Home</a></li>
-      <li><span class="px-1">/</span><a href="${Routes.products()}" data-spa>Products</a></li>
-      <li><span class="px-1">/</span><span id="breadProduct">Loading…</span></li>
     </ul>
   </div>
 </section>
@@ -357,7 +352,6 @@ export async function mountProduct(outlet, params) {
   <p class="text-secondary mb-4">This product may be unavailable or the link is incorrect.</p>
   <a href="${Routes.products()}" class="btn btn-primary" data-spa>Browse products</a>
 </div>`;
-    outlet.querySelector('#breadProduct').textContent = 'Not found';
     return;
   }
 
@@ -424,20 +418,7 @@ async function renderProductDetail(outlet, { product, brand, categorySlug, slug,
   let selectedVariant = pickVariant(product, skuParam);
 
   const displayTitle = selectedVariant?.displayName || product.name;
-  const listingCtx = createListingContextFromProduct(product, catSlug);
-
-  const breadcrumbs = buildListingBreadcrumbs(listingCtx, {
-    categoryName: product.categoryName || product.category_name,
-    brandName: product.brandName,
-    productName: displayTitle,
-  });
-
-  const breadcrumbList = outlet.querySelector('#breadcrumbList');
-  if (breadcrumbList) {
-    breadcrumbList.innerHTML = renderBreadcrumbsHtml(breadcrumbs);
-  }
-  const breadProduct = outlet.querySelector('#breadProduct');
-  if (breadProduct) breadProduct.textContent = displayTitle;
+  applyProductBreadcrumbs(outlet, product);
 
   const catHref = catSlug
     ? buildProductListingHref(createEmptyListingContext(), { category: catSlug })

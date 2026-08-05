@@ -1,7 +1,20 @@
 import { renderBreadcrumbsHtml } from '../utils/routing/listing-compose.js';
 import { Routes } from '../utils/routing/navigation.js';
+import { buildProductBreadcrumb } from '../../storefront_shared/breadcrumbs/product-breadcrumb.js';
 
 export { renderBreadcrumbsHtml, buildListingBreadcrumbs } from '../utils/routing/listing-compose.js';
+export {
+  buildProductBreadcrumb,
+  buildCategoryBreadcrumb,
+  resolveCategoryHierarchyFromProduct,
+} from '../../storefront_shared/breadcrumbs/product-breadcrumb.js';
+
+/** Apply canonical taxonomy breadcrumbs to a PDP outlet. */
+export function applyProductBreadcrumbs(outlet, product) {
+  const breadcrumbList = outlet?.querySelector('#breadcrumbList');
+  if (!breadcrumbList) return;
+  breadcrumbList.innerHTML = renderBreadcrumbsHtml(buildProductBreadcrumb(product));
+}
 
 /** Breadcrumb trail for /campaigns index. */
 export function buildCampaignsIndexBreadcrumbs() {
