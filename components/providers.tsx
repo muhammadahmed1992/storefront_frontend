@@ -2,11 +2,16 @@
 
 import type { ReactNode } from "react";
 import { MotionConfig } from "motion/react";
+import StoreProvider from "@/store/StoreProvider";
 
 /**
- * App-wide animation config: honors the user's OS-level
- * "reduce motion" preference (animations collapse to simple fades).
+ * App-wide providers: Redux store + animation config that honors
+ * the user's OS-level "reduce motion" preference.
  */
 export default function Providers({ children }: { children: ReactNode }) {
-  return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
+  return (
+    <StoreProvider>
+      <MotionConfig reducedMotion="user">{children}</MotionConfig>
+    </StoreProvider>
+  );
 }
