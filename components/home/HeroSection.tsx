@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import Container from "@/components/ui/Container";
 import { Reveal } from "@/components/ui/Reveal";
 import { fadeIn } from "@/lib/animations";
@@ -14,9 +15,9 @@ export default function HeroSection() {
             <aside className="lg:w-65 shrink-0">
               <nav className="flex flex-col max-lg:hidden">
                 {sidebarCategories.map((category) => (
-                  <a
+                  <Link
                     key={category.label}
-                    href="#"
+                    href="/products"
                     className="nav-link w-full justify-start"
                   >
                     <Image
@@ -26,7 +27,7 @@ export default function HeroSection() {
                       height={20}
                     />
                     {category.label}
-                  </a>
+                  </Link>
                 ))}
               </nav>
             </aside>
@@ -36,9 +37,9 @@ export default function HeroSection() {
                 {/* Main banner */}
                 <div className="md:col-span-9">
                   <article className="bg-primary-200 relative rounded-base overflow-hidden">
-                    <div className="absolute top-10 left-10">
+                    <div className="absolute top-4 left-4 sm:top-10 sm:left-10">
                       <Reveal delay={0.1} amount={0.4}>
-                        <h2 className="mb-5 max-sm:text-lg">
+                        <h2 className="mb-3 sm:mb-5 max-sm:text-lg">
                           <span className="text-primary">New trending</span> <br />
                           Electronic items
                         </h2>
@@ -53,7 +54,7 @@ export default function HeroSection() {
                       width={800}
                       height={421}
                       priority
-                      className="w-full lg:h-90 rounded-base"
+                      className="w-full max-sm:h-50 max-sm:object-cover lg:h-90 rounded-base"
                     />
                   </article>
                 </div>

@@ -41,24 +41,208 @@ export interface FooterColumn {
   links: string[];
 }
 
-export const sidebarCategories: SidebarCategory[] = [
-  { label: "Electronics", icon: "/images/icons-product/laptop.svg" },
-  { label: "Clothes and wear", icon: "/images/icons-product/tshirt.svg" },
-  { label: "Home interiors", icon: "/images/icons-product/sofa.svg" },
-  { label: "Books & magazines", icon: "/images/icons-product/book.svg" },
-  { label: "Tools, equipments", icon: "/images/icons-product/painting.svg" },
-  { label: "Sports and outdoor", icon: "/images/icons-product/ball.svg" },
-  { label: "Animal and pets", icon: "/images/icons-product/fish.svg" },
-  { label: "Toys for Kids", icon: "/images/icons-product/toy.svg" },
-  { label: "More category", icon: "/images/icons-product/more.svg" },
+export type OrderStatus = "Delivered" | "In transit" | "Processing";
+
+export interface OrderItem {
+  name: string;
+  price: string;
+  quantity: number;
+  image: string;
+}
+
+/** Order shown in the header dropdown and the account orders pages. */
+export interface OrderSummary {
+  id: string;
+  placedOn: string;
+  status: OrderStatus;
+  total: string;
+  image: string;
+  itemCount: number;
+  items: OrderItem[];
+}
+
+export const recentOrders: OrderSummary[] = [
+  {
+    id: "ORD-24051",
+    placedOn: "Jul 28, 2026",
+    status: "In transit",
+    total: "$218.00",
+    image: "/images/product-tech/8.png",
+    itemCount: 2,
+    items: [
+      { name: "True wireless earbuds with case", price: "$99.00", quantity: 1, image: "/images/product-tech/8.png" },
+      { name: "Cloud white wireless headphones", price: "$119.00", quantity: 1, image: "/images/product-tech/10.png" },
+    ],
+  },
+  {
+    id: "ORD-23984",
+    placedOn: "Jul 12, 2026",
+    status: "Delivered",
+    total: "$45.00",
+    image: "/images/product-cloth/7.png",
+    itemCount: 1,
+    items: [
+      { name: "Sunny knitted sweater", price: "$45.00", quantity: 1, image: "/images/product-cloth/7.png" },
+    ],
+  },
+  {
+    id: "ORD-23867",
+    placedOn: "Jun 30, 2026",
+    status: "Delivered",
+    total: "$108.00",
+    image: "/images/product-tech/7.png",
+    itemCount: 2,
+    items: [
+      { name: "Smart home speaker mini", price: "$79.00", quantity: 1, image: "/images/product-tech/7.png" },
+      { name: "Classic blue polo shirt", price: "$29.00", quantity: 1, image: "/images/product-cloth/4.png" },
+    ],
+  },
 ];
 
-export const mainNavLinks = [
-  "Recommends",
+export interface FeaturedCategoryItem {
+  name: string;
+  image: string;
+}
+
+/** Highlighted product shown in the mega menu's third (spotlight) pane. */
+export interface CategorySpotlight {
+  name: string;
+  image: string;
+  price?: string;
+  description?: string;
+}
+
+export interface CategoryMenuGroup extends SidebarCategory {
+  subcategories: string[];
+  /** Small related product shots shown in the mega-menu pane. */
+  featured?: FeaturedCategoryItem[];
+  spotlight?: CategorySpotlight;
+}
+
+/** Generic discovery links shown for every category in the mega menu. */
+export const categoryDiscoverLinks = [
+  "Best sellers",
   "New arrivals",
-  "Bestsellers",
-  "Gift boxes",
-  "Articles",
+  "Special offers",
+  "Gift ideas",
+];
+
+/** Category tree behind "All categories" — drives the mega menu. */
+export const categoryMenuGroups: CategoryMenuGroup[] = [
+  {
+    label: "Electronics",
+    icon: "/images/icons-product/laptop.svg",
+    subcategories: ["Smartphones", "Laptops & computers", "Cameras", "Audio & headphones", "Wearables", "Smart home", "Accessories"],
+    featured: [
+      { name: "Smartphones", image: "/images/category/1.jpg" },
+      { name: "Laptops", image: "/images/category/7.jpg" },
+      { name: "Cameras", image: "/images/category/6.jpg" },
+      { name: "Audio", image: "/images/category/9.jpg" },
+    ],
+    spotlight: {
+      name: "Ruby red smartphone, 128 GB",
+      image: "/images/product-tech/9.png",
+      price: "$629.00",
+      description: "This season's most-wanted phone, in stock now.",
+    },
+  },
+  {
+    label: "Clothes and wear",
+    icon: "/images/icons-product/tshirt.svg",
+    subcategories: ["Women's fashion", "Men's fashion", "Kids' clothing", "Shoes", "Bags & luggage", "Watches", "Jewelry"],
+    featured: [
+      { name: "Men's fashion", image: "/images/product-cloth/1.png" },
+      { name: "Shoes", image: "/images/product-cloth/style-2.png" },
+      { name: "Knitwear", image: "/images/product-cloth/6.png" },
+    ],
+    spotlight: {
+      name: "Sunny knitted sweater",
+      image: "/images/product-cloth/7.png",
+      price: "$45.00",
+      description: "Cozy knits for the cold season, fresh from the loom.",
+    },
+  },
+  {
+    label: "Home interiors",
+    icon: "/images/icons-product/sofa.svg",
+    subcategories: ["Furniture", "Lighting", "Kitchen & dining", "Bedding", "Home decor", "Storage"],
+    featured: [
+      { name: "Lighting", image: "/images/product-basic/3.png" },
+      { name: "Home decor", image: "/images/product-basic/7.png" },
+      { name: "Kitchen", image: "/images/product-basic/2.png" },
+    ],
+    spotlight: {
+      name: "Abstract wall art print",
+      image: "/images/product-basic/6.png",
+      price: "$76.00",
+      description: "Gallery-grade prints to finish the room.",
+    },
+  },
+  {
+    label: "Books & magazines",
+    icon: "/images/icons-product/book.svg",
+    subcategories: ["Fiction", "Non-fiction", "Children's books", "Comics & manga", "Magazines", "Audiobooks"],
+  },
+  {
+    label: "Tools, equipments",
+    icon: "/images/icons-product/painting.svg",
+    subcategories: ["Power tools", "Hand tools", "Garden tools", "Measuring", "Safety equipment"],
+  },
+  {
+    label: "Sports and outdoor",
+    icon: "/images/icons-product/ball.svg",
+    subcategories: ["Fitness", "Camping & hiking", "Cycling", "Team sports", "Water sports", "Fishing"],
+    spotlight: {
+      name: "GTS fitness watch",
+      image: "/images/category/8.jpg",
+      price: "$119.00",
+      description: "Tracks every run, ride, and rep for two weeks per charge.",
+    },
+  },
+  {
+    label: "Animal and pets",
+    icon: "/images/icons-product/fish.svg",
+    subcategories: ["Dog supplies", "Cat supplies", "Aquarium", "Bird care", "Small pets"],
+  },
+  {
+    label: "Toys for Kids",
+    icon: "/images/icons-product/toy.svg",
+    subcategories: ["Building sets", "Dolls & plush", "Educational toys", "Outdoor play", "Board games"],
+    featured: [
+      { name: "Building sets", image: "/images/product-basic/8.png" },
+      { name: "Educational", image: "/images/product-basic/4.png" },
+      { name: "Outdoor play", image: "/images/product-basic/1.png" },
+    ],
+    spotlight: {
+      name: "Cat-ear gaming headset",
+      image: "/images/product-tech/12.png",
+      price: "$59.00",
+      description: "The playroom favorite — soft glow, big sound.",
+    },
+  },
+  {
+    label: "More category",
+    icon: "/images/icons-product/more.svg",
+    subcategories: ["Health & beauty", "Groceries", "Automotive", "Office supplies", "Gift cards"],
+  },
+];
+
+/** Flat label/icon list — derived from the menu tree so both stay in sync. */
+export const sidebarCategories: SidebarCategory[] = categoryMenuGroups.map(
+  ({ label, icon }) => ({ label, icon })
+);
+
+export interface NavLink {
+  label: string;
+  href: string;
+}
+
+export const mainNavLinks: NavLink[] = [
+  { label: "Recommends", href: "/products?collection=recommended" },
+  { label: "New arrivals", href: "/products?collection=new-arrivals" },
+  { label: "Bestsellers", href: "/products" },
+  { label: "Gift boxes", href: "/products" },
+  { label: "Articles", href: "/products" },
 ];
 
 export const dealProducts: DealProduct[] = [

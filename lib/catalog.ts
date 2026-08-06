@@ -23,6 +23,33 @@ function tag(
   }));
 }
 
+/**
+ * Minimal product snapshot stored in the cart/wishlist slices.
+ * Kept small on purpose so persisted state stays lean.
+ */
+export interface ProductRef {
+  id: string;
+  name: string;
+  price: string;
+  oldPrice?: string;
+  image: string;
+}
+
+/**
+ * Normalizes any product shape used by <ProductCard> into a `ProductRef`.
+ * Static home-data products have no id, so the (unique) image path is used
+ * as a stable fallback key.
+ */
+export function toProductRef(product: Product & { id?: string }): ProductRef {
+  return {
+    id: product.id ?? product.image,
+    name: product.name,
+    price: product.price,
+    oldPrice: product.oldPrice,
+    image: product.image,
+  };
+}
+
 /** Flat product catalog with stable ids — the mock database. */
 export const catalog: CatalogProduct[] = [
   ...tag(recommendedProducts, "recommended"),

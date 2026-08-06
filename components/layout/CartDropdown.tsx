@@ -1,0 +1,78 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import IconButton from "@/components/ui/IconButton";
+import { CartIcon, CloseIcon } from "@/components/ui/icons";
+import { formatUsd } from "@/lib/format";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import {
+  removeFromCart,
+  selectCartLines,
+  selectCartSubtotal,
+} from "@/store/slices";
+
+/**
+ * Hover panel under the header cart link (Alibaba-style): empty state
+ * when the cart has nothing, otherwise the cart lines with thumbnails,
+ * quantity × price, remove buttons, and a subtotal. Shown via CSS
+ * group-hover/focus from a `group relative` wrapper in <HeaderActions>.
+ */
+export default function CartDropdown() {
+  const dispatch = useAppDispatch();
+  const lines = useAppSelector(selectCartLines);
+  const subtotal = useAppSelector(selectCartSubtotal);
+
+  return (
+    <div className="dropdown right-0 hidden w-80 p-4 group-hover:block group-focus-within:block">
+      <h6 className="mb-3">Shopping cart</h6>
+
+      {lines.length === 0 ? (
+        <div className="py-4 text-center">
+          <CartIcon aria-hidden className="mx-auto h-12 w-12 text-neutral-300" />
+          <p className="mt-2 text-secondary">Your cart is empty</p>
+        </div>
+      ) : (
+        <>
+          <ul className="flex max-h-80 flex-col gap-3 overflow-y-auto">
+            {lines.map((line) => (
+              <li key={line.id} className="flex items-center gap-3">
+                <span className="h-12 w-12 shrink-0 overflow-hidden rounded-base border bg-neutral-100">
+                  <Image
+                    src={line.image}
+                    alt={line.name}
+                    width={48}
+                    height={48}
+                    className="h-full w-full object-cover"
+                  />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm">{line.name}</span>
+                  <span className="text-sm text-secondary">
+                    {line.quantity} × <strong>{line.price}</strong>
+                  </span>
+                </span>
+                <IconButton
+                  label={`Remove ${line.name} from cart`}
+                  onClick={() => dispatch(removeFromCart(line.id))}
+                  className="h-8 w-8"
+                >
+                  <CloseIcon />
+                </IconButton>
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-3 flex items-center justify-between border-t pt-3">
+            <span className="text-secondary">Subtotal</span>
+            <strong>{formatUsd(subtotal)}</strong>
+          </div>
+        </>
+      )}
+
+      <Link href="/cart" className="btn btn-default mt-3 w-full rounded-full">
+        Go to cart
+      </Link>
+    </div>
+  );
+}

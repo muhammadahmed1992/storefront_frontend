@@ -1,8 +1,12 @@
+import Link from "next/link";
 import Container from "@/components/ui/Container";
 import ProductCard from "@/components/ui/ProductCard";
 import { Reveal, RevealGroup, RevealItem } from "@/components/ui/Reveal";
 import { ArrowRightIcon } from "@/components/ui/icons";
-import { newArrivals } from "@/lib/home-data";
+import { getCollection } from "@/lib/catalog";
+
+/* Catalog-tagged copy of the list, so every card links to its detail page. */
+const newArrivals = getCollection("new-arrivals");
 
 /**
  * Fresh products on a white band to break up the page rhythm.
@@ -20,10 +24,13 @@ export default function NewArrivals() {
                 Fresh drops added to the catalog this week
               </p>
             </div>
-            <a href="#" className="btn btn-default">
+            <Link
+              href="/products?collection=new-arrivals"
+              className="btn btn-default"
+            >
               View all
               <ArrowRightIcon />
-            </a>
+            </Link>
           </header>
         </Reveal>
 
@@ -33,7 +40,7 @@ export default function NewArrivals() {
         >
           {newArrivals.map((product) => (
             <RevealItem
-              key={product.name}
+              key={product.id}
               className="grid min-w-[72%] sm:min-w-[45%] md:min-w-[30%] snap-start lg:min-w-0"
             >
               <ProductCard product={product} />

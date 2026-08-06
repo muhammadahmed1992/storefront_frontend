@@ -1,7 +1,10 @@
 import Container from "@/components/ui/Container";
 import ProductCard from "@/components/ui/ProductCard";
 import { Reveal, RevealGroup, RevealItem } from "@/components/ui/Reveal";
-import { featuredProducts } from "@/lib/home-data";
+import { getCollection } from "@/lib/catalog";
+
+/* Catalog-tagged copy of the list, so every card links to its detail page. */
+const featuredProducts = getCollection("featured");
 
 /**
  * Curated picks with a stronger hierarchy: one hero product
@@ -31,7 +34,7 @@ export default function FeaturedProducts() {
           </RevealItem>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {rest.map((product) => (
-              <RevealItem key={product.name} className="grid">
+              <RevealItem key={product.id} className="grid">
                 <ProductCard product={product} cta="View product" />
               </RevealItem>
             ))}

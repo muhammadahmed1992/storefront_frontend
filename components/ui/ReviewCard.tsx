@@ -1,3 +1,4 @@
+import RatingStars from "@/components/ui/RatingStars";
 import type { Review } from "@/lib/home-data";
 
 const accentClasses: Record<Review["accent"], string> = {
@@ -6,18 +7,6 @@ const accentClasses: Record<Review["accent"], string> = {
   green: "bg-green-100 text-green-700",
   blue: "bg-blue-100 text-blue-700",
 };
-
-function Stars({ rating }: { rating: number }) {
-  return (
-    <span
-      className="text-orange-400 tracking-wide"
-      aria-label={`Rated ${rating} out of 5 stars`}
-    >
-      {"★".repeat(rating)}
-      <span className="text-neutral-300">{"★".repeat(5 - rating)}</span>
-    </span>
-  );
-}
 
 export default function ReviewCard({ review }: { review: Review }) {
   const initials = review.name
@@ -28,7 +17,7 @@ export default function ReviewCard({ review }: { review: Review }) {
 
   return (
     <figure className="card h-full p-6 shadow-card">
-      <Stars rating={review.rating} />
+      <RatingStars rating={review.rating} />
       <blockquote className="mt-3 text-secondary">
         “{review.text}”
       </blockquote>

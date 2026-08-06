@@ -1,23 +1,20 @@
+import Link from "next/link";
 import Container from "@/components/ui/Container";
-import { MenuIcon } from "@/components/ui/icons";
+import CategoryMenu from "@/components/layout/CategoryMenu";
+import { GlobeIcon } from "@/components/ui/icons";
 import { mainNavLinks } from "@/lib/home-data";
 
 export default function NavBar() {
   return (
     <nav className="py-1 bg-white border-b max-sm:hidden">
       <Container>
-        <ul className="flex flex-wrap items-center gap-[2px]">
-          <li>
-            <a className="nav-link" href="#">
-              <MenuIcon />
-              All categories
-            </a>
-          </li>
-          {mainNavLinks.map((label) => (
+        <ul className="flex flex-wrap items-center gap-0.5">
+          <CategoryMenu />
+          {mainNavLinks.map(({ label, href }) => (
             <li key={label}>
-              <a className="nav-link" href="#">
+              <Link className="nav-link" href={href}>
                 {label}
-              </a>
+              </Link>
             </li>
           ))}
           <li className="relative group">
@@ -32,11 +29,12 @@ export default function NavBar() {
           </li>
           <li className="ml-auto relative group">
             <a className="nav-link caret-down" href="#">
-              🇩🇪 Germany, € EUR
+              <GlobeIcon />
+              Germany, € EUR
             </a>
             <nav className="dropdown right-0 lg:min-w-50 hidden group-hover:block">
-              <a className="dropdown-item" href="#">🇺🇸 USA, Dollar</a>
-              <a className="dropdown-item" href="#">🇷🇺 Russia, RUB</a>
+              <a className="dropdown-item" href="#">USA, $ USD</a>
+              <a className="dropdown-item" href="#">Russia, ₽ RUB</a>
             </nav>
           </li>
         </ul>

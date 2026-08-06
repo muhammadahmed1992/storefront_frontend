@@ -28,7 +28,7 @@ export default function CategoryShowcase({
           <div className="card overflow-hidden">
           <div className="md:flex">
             <aside
-              className="lg:w-70 shrink-0 border-r bg-orange-100 bg-cover"
+              className="md:w-60 lg:w-70 shrink-0 border-r bg-orange-100 bg-cover"
               style={{ backgroundImage: `url(${bannerImage})` }}
             >
               <header className="p-6">

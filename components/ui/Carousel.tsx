@@ -4,6 +4,7 @@ import { Children, useState, type ReactNode } from "react";
 import { useKeenSlider } from "keen-slider/react";
 import type { KeenSliderPlugin } from "keen-slider/react";
 import "keen-slider/keen-slider.min.css";
+import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 
 interface PerView {
   base: number;
@@ -53,14 +54,6 @@ const autoplayPlugin =
     slider.on("updated", schedule);
     slider.on("destroyed", clear);
   };
-
-function ChevronIcon({ direction }: { direction: "left" | "right" }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      {direction === "left" ? <path d="m15 18-6-6 6-6" /> : <path d="m9 18 6-6-6-6" />}
-    </svg>
-  );
-}
 
 /**
  * Generic horizontal slider. Pass slides as children; layout classes for
@@ -136,7 +129,7 @@ export default function Carousel({
             onClick={() => instanceRef.current?.prev()}
             className="btn btn-default btn-icon rounded-full shadow-card absolute top-1/2 -translate-y-1/2 -left-4 z-10 disabled:opacity-0 disabled:pointer-events-none"
           >
-            <ChevronIcon direction="left" />
+            <ChevronLeftIcon aria-hidden />
           </button>
           <button
             type="button"
@@ -145,7 +138,7 @@ export default function Carousel({
             onClick={() => instanceRef.current?.next()}
             className="btn btn-default btn-icon rounded-full shadow-card absolute top-1/2 -translate-y-1/2 -right-4 z-10 disabled:opacity-0 disabled:pointer-events-none"
           >
-            <ChevronIcon direction="right" />
+            <ChevronRightIcon aria-hidden />
           </button>
         </>
       )}

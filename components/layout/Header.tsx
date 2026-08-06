@@ -1,19 +1,8 @@
 import Image from "next/image";
+import Link from "next/link";
 import Container from "@/components/ui/Container";
-import {
-  MenuIcon,
-  OrdersIcon,
-  HeartIcon,
-  CartIcon,
-  UserIcon,
-} from "@/components/ui/icons";
-
-const actionLinks = [
-  { label: "Orders", Icon: OrdersIcon },
-  { label: "Saved", Icon: HeartIcon },
-  { label: "My cart", Icon: CartIcon },
-  { label: "Sign in", Icon: UserIcon },
-];
+import MobileMenu from "@/components/layout/MobileMenu";
+import HeaderActions from "@/components/layout/HeaderActions";
 
 export default function Header() {
   return (
@@ -21,17 +10,11 @@ export default function Header() {
       <section>
         <Container className="max-sm:px-2">
           <div className="flex max-sm:flex-wrap py-3 gap-2 items-center justify-between">
-            <div className="flex items-center mr-6">
-              <button
-                type="button"
-                aria-label="Open menu"
-                className="btn btn-default btn-icon mr-2 sm:hidden"
-              >
-                <MenuIcon />
-              </button>
+            <div className="flex items-center sm:mr-6">
+              <MobileMenu className="mr-2 sm:hidden" />
 
-              <a
-                href="#"
+              <Link
+                href="/"
                 className="flex shrink-0 items-center no-underline hover:opacity-80"
               >
                 <Image
@@ -41,19 +24,20 @@ export default function Header() {
                   height={40}
                   className="h-10 w-auto"
                 />
-                <div className="max-lg:hidden text-[24px] font-semibold ml-1 text-neutral-1000">
+                <div className="max-lg:hidden text-2xl font-semibold ml-1 text-neutral-1000">
                   Brand<span className="text-primary">name</span>
                 </div>
-              </a>
+              </Link>
             </div>
 
             {/* Search */}
             <div className="grow max-sm:order-2 max-sm:w-full lg:mr-5">
-              <form className="flex w-full">
+              <form action="/search" className="flex w-full">
                 <div className="relative w-full">
                   <input
                     type="search"
-                    placeholder="Search country"
+                    name="q"
+                    placeholder="Search products"
                     className="form-control bg-neutral-100 border-2 border-primary-500 rounded-[10px] rounded-r-none focus:outline-none"
                   />
                 </div>
@@ -63,23 +47,8 @@ export default function Header() {
               </form>
             </div>
 
-            {/* Action links */}
-            <div className="flex gap-4 ml-10">
-              {actionLinks.map(({ label, Icon }) => (
-                <a
-                  key={label}
-                  href="#"
-                  className="group flex flex-col text-center no-underline"
-                >
-                  <span className="group-hover:text-primary">
-                    <Icon className="mx-auto" />
-                  </span>
-                  <span className="text-sm mt-1 text-secondary group-hover:text-primary group-hover:underline">
-                    {label}
-                  </span>
-                </a>
-              ))}
-            </div>
+            {/* Action links with live cart/wishlist counts */}
+            <HeaderActions />
           </div>
         </Container>
       </section>
