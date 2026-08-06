@@ -57,7 +57,7 @@ const ProductsService = {
   /**
    * POST /api/products
    * @param {Object} payload — CreateProductDto shape
-   *   { name, slug?, description?, categoryId, brandId, isActive, attributes[], images[], ingredients[], variants[] }
+   *   { name, slug?, description?, categoryId, brandId, isActive, attributes[], images[], variants[] }
    */
   create(payload) {
     return http.post('/api/products', payload);

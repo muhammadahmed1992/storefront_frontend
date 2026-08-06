@@ -68,6 +68,10 @@ export function renderProductDetailMarkup({
 }) {
   const mainImg = galleryUrls[0] || '';
   const mapPricing = mapVariantPricingFn;
+  const specAttributes = (product.attributes || []).filter((attribute) => {
+    const name = String(attribute.attributeTypeName || attribute.name || '').toLowerCase();
+    return name !== 'ingredients';
+  });
 
   return `
 <div class="pdp-layout">
@@ -192,7 +196,7 @@ export function renderProductDetailMarkup({
   </div>
 </section>
 
-${(product.attributes || []).length || (product.ingredients || []).length || selectedVariant?.sku ? `
+${specAttributes.length || (product.ingredients || []).length || selectedVariant?.sku ? `
 <section class="pdp-section pdp-specifications-section">
   <div class="container">
     <div class="pdp-content-width">
@@ -207,7 +211,7 @@ ${(product.attributes || []).length || (product.ingredients || []).length || sel
         ${selectedVariant?.sku ? `
         <dt>SKU</dt>
         <dd>${esc(selectedVariant.sku)}</dd>` : ''}
-        ${(product.attributes || []).map((a) => `
+        ${specAttributes.map((a) => `
         <dt>${esc(a.attributeTypeName || a.name || 'Attribute')}</dt>
         <dd>${esc(a.attributeValue || a.valueString || a.value || '—')}</dd>`).join('')}
         ${(product.ingredients || []).length ? `

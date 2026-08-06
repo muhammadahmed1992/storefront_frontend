@@ -17,7 +17,6 @@ export { default as CategoriesService }    from './categories.service.js';
 export { default as BrandsService }        from './brands.service.js';
 export { default as OrdersService }        from './orders.service.js';
 export { default as UsersService }         from './users.service.js';
-export { default as IngredientsService }   from './ingredients.service.js';
 export { default as AttributeTypesService } from './attribute-types.service.js';
 export { default as AdminService }         from './admin.service.js';
 export { default as UploadsService }       from './uploads.service.js';
@@ -30,7 +29,6 @@ import CategoriesService    from './categories.service.js';
 import BrandsService        from './brands.service.js';
 import OrdersService        from './orders.service.js';
 import UsersService         from './users.service.js';
-import IngredientsService   from './ingredients.service.js';
 import AttributeTypesService from './attribute-types.service.js';
 import AdminService         from './admin.service.js';
 import UploadsService       from './uploads.service.js';
@@ -46,7 +44,6 @@ export const api = {
   brands:         BrandsService,
   orders:         OrdersService,
   users:          UsersService,
-  ingredients:    IngredientsService,
   attributeTypes: AttributeTypesService,
   admin:          AdminService,
   uploads:        UploadsService,

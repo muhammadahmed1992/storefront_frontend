@@ -482,9 +482,9 @@ export async function mountAdmin(outlet) {
     .empty-state svg { margin-bottom:12px; opacity:.35; }
     .empty-state p { font-size:13.5px; }
 
-    /* variant/ingredient rows */
-    .variant-row, .ing-row { display:flex; gap:8px; align-items:center; margin-bottom:8px; }
-    .variant-row input, .ing-row input, .variant-row select { flex:1; padding:6px 8px; border:1px solid #d1d5db; border-radius:5px; font-size:12.5px; color:#111827; background:#fff; }
+    /* variant rows */
+    .variant-row { display:flex; gap:8px; align-items:center; margin-bottom:8px; }
+    .variant-row input, .variant-row select { flex:1; padding:6px 8px; border:1px solid #d1d5db; border-radius:5px; font-size:12.5px; color:#111827; background:#fff; }
     .row-del-btn { width:28px; height:28px; display:flex; align-items:center; justify-content:center; background:none; border:1px solid #fca5a5; border-radius:5px; color:#ef4444; cursor:pointer; flex-shrink:0; }
 
     /* ── Product full-screen modal ── */
@@ -711,7 +711,6 @@ export async function mountAdmin(outlet) {
       productsStore.getState().loadProducts().then(() => console.log('[Admin] Products loaded:', productsStore.getState().products.length)).catch(e => console.error('[Admin] Products failed:', e)),
       catalogStore.getState().loadCategories().then(() => console.log('[Admin] Categories loaded:', catalogStore.getState().categories.length)).catch(e => console.error('[Admin] Categories failed:', e)),
       catalogStore.getState().loadBrands().then(() => console.log('[Admin] Brands loaded:', catalogStore.getState().brands.length)).catch(e => console.error('[Admin] Brands failed:', e)),
-      catalogStore.getState().loadIngredients().then(() => console.log('[Admin] Ingredients loaded:', catalogStore.getState().ingredients.length)).catch(e => console.error('[Admin] Ingredients failed:', e)),
       api.attributeTypes
         .list()
         .then((r) => {
@@ -3664,7 +3663,6 @@ ${
     if (
       state.categories === prevState.categories
       && state.brands === prevState.brands
-      && state.ingredients === prevState.ingredients
     ) {
       return;
     }

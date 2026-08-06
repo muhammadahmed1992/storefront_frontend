@@ -1,6 +1,5 @@
 /**
- * Catalog Store - Categories, Brands, and Ingredients management
- * Manages: categories, brands, ingredients lists and CRUD operations
+ * Catalog Store - Categories and Brands management
  */
 import { createStore } from 'zustand/vanilla';
 import { devtools } from 'zustand/middleware';
@@ -15,17 +14,14 @@ export const catalogStore = createStore(
       brands: [],
       categoryStatusFilter: 'active',
       brandStatusFilter: 'active',
-      ingredients: [],
       loading: {
         categories: false,
         brands: false,
-        ingredients: false,
       },
       error: null,
       lastFetch: {
         categories: null,
         brands: null,
-        ingredients: null,
       },
 
       // ─── Categories Actions ──────────────────────────────────────
@@ -248,108 +244,6 @@ export const catalogStore = createStore(
         }
       },
 
-      // ─── Ingredients Actions ─────────────────────────────────────
-
-      /**
-       * Load all ingredients
-       * @param {boolean} force - Force refresh
-       */
-      loadIngredients: async (force = false) => {
-        const { lastFetch, loading } = get();
-        
-        if (loading.ingredients) return;
-
-        const now = Date.now();
-        if (!force && lastFetch.ingredients && (now - lastFetch.ingredients) < 30000) {
-          return;
-        }
-
-        set((state) => ({
-          loading: { ...state.loading, ingredients: true },
-          error: null,
-        }), false, 'loadIngredients/start');
-
-        try {
-          const response = await api.ingredients.getAll();
-          const ingredients = normalizeList(response);
-          
-          set((state) => ({
-            ingredients,
-            loading: { ...state.loading, ingredients: false },
-            lastFetch: { ...state.lastFetch, ingredients: Date.now() },
-          }), false, 'loadIngredients/success');
-        } catch (error) {
-          set((state) => ({
-            error: error.message || 'Failed to load ingredients',
-            loading: { ...state.loading, ingredients: false },
-          }), false, 'loadIngredients/error');
-        }
-      },
-
-      /**
-       * Add a new ingredient
-       */
-      addIngredient: async (ingredient) => {
-        try {
-          const response = await api.ingredients.create(ingredient);
-          const newIngredient = response.data || response;
-
-          set((state) => ({
-            ingredients: [...state.ingredients, newIngredient],
-          }), false, 'addIngredient');
-
-          return newIngredient;
-        } catch (error) {
-          set({ error: error.message || 'Failed to add ingredient' }, false, 'addIngredient/error');
-          throw error;
-        }
-      },
-
-      /**
-       * Update an ingredient
-       */
-      updateIngredient: async (ingredientId, updates) => {
-        const { ingredients } = get();
-
-        try {
-          const response = await api.ingredients.update(ingredientId, updates);
-          const updatedIngredient = response.data || response;
-
-          const updatedIngredients = ingredients.map(i =>
-            Number(i.id) === Number(ingredientId)
-              ? { ...i, ...updatedIngredient }
-              : i
-          );
-
-          set({ ingredients: updatedIngredients }, false, 'updateIngredient');
-
-          return updatedIngredient;
-        } catch (error) {
-          set({ error: error.message || 'Failed to update ingredient' }, false, 'updateIngredient/error');
-          throw error;
-        }
-      },
-
-      /**
-       * Delete an ingredient
-       */
-      deleteIngredient: async (ingredientId) => {
-        const { ingredients } = get();
-
-        try {
-          await api.ingredients.delete(ingredientId);
-
-          const updatedIngredients = ingredients.filter(i => Number(i.id) !== Number(ingredientId));
-
-          set({ ingredients: updatedIngredients }, false, 'deleteIngredient');
-
-          return true;
-        } catch (error) {
-          set({ error: error.message || 'Failed to delete ingredient' }, false, 'deleteIngredient/error');
-          throw error;
-        }
-      },
-
       // ─── Utility Actions ─────────────────────────────────────────
 
       /**
@@ -366,19 +260,16 @@ export const catalogStore = createStore(
         set({
           categories: [],
           brands: [],
-          ingredients: [],
           categoryStatusFilter: 'active',
           brandStatusFilter: 'active',
           loading: {
             categories: false,
             brands: false,
-            ingredients: false,
           },
           error: null,
           lastFetch: {
             categories: null,
             brands: null,
-            ingredients: null,
           },
         }, false, 'reset');
       },

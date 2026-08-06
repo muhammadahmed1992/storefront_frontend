@@ -15,7 +15,6 @@ import CategoriesService     from '../services/categories.service.js';
 import BrandsService         from '../services/brands.service.js';
 import OrdersService         from '../services/orders.service.js';
 import UsersService          from '../services/users.service.js';
-import IngredientsService    from '../services/ingredients.service.js';
 import AttributeTypesService from '../services/attribute-types.service.js';
 import AdminService          from '../services/admin.service.js';
 import UploadsService        from '../services/uploads.service.js';
@@ -85,14 +84,6 @@ const users = {
   delete:   (id)    => UsersService.delete(id),
 };
 
-const ingredients = {
-  list:   ()      => IngredientsService.list(),
-  get:    (id)    => IngredientsService.get(id),
-  create: (d)     => IngredientsService.create(d),
-  update: (id, d) => IngredientsService.update(id, d),
-  delete: (id)    => IngredientsService.delete(id),
-};
-
 const attributeTypes = {
   list:        (params)        => AttributeTypesService.list(params),
   get:         (id)            => AttributeTypesService.get(id),
@@ -135,7 +126,7 @@ const reviews = {
 };
 
 export const api = {
-  products, categories, brands, orders, users, ingredients, attributeTypes, admin, uploads, auth, reviews,
+  products, categories, brands, orders, users, attributeTypes, admin, uploads, auth, reviews,
   storefront: StorefrontService,
   BASE_URL,
 };

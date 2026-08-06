@@ -17,7 +17,6 @@ import CategoriesService     from '../services/categories.service.js';
 import BrandsService         from '../services/brands.service.js';
 import OrdersService         from '../services/orders.service.js';
 import UsersService          from '../services/users.service.js';
-import IngredientsService    from '../services/ingredients.service.js';
 import AttributeTypesService from '../services/attribute-types.service.js';
 import AdminService          from '../services/admin.service.js';
 import { ApiError }          from '../services/http.js';
@@ -163,45 +162,6 @@ async function testBrands() {
     assert(createdId, 'Need prior create');
     const res = await BrandsService.delete(createdId);
     assert(res == null, 'Expected no content');
-    createdId = null;
-  });
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-
-async function testIngredients() {
-  const G = 'Ingredients';
-  startGroup(G);
-
-  let createdId;
-
-  await test(G, 'GET /api/ingredients — returns array', async () => {
-    const data = await IngredientsService.list();
-    assert(Array.isArray(data), 'Expected array');
-  });
-
-  await test(G, 'POST /api/ingredients — creates an ingredient', async () => {
-    const res = await IngredientsService.create({ name: `__TestIng ${Date.now()}` });
-    assert(res.id > 0, 'Expected id > 0');
-    createdId = res.id;
-    onCleanup(() => IngredientsService.delete(createdId));
-  });
-
-  await test(G, 'GET /api/ingredients/:id — fetches ingredient', async () => {
-    assert(createdId, 'Need prior create');
-    const res = await IngredientsService.get(createdId);
-    assert(res.id === createdId, 'ID mismatch');
-  });
-
-  await test(G, 'PUT /api/ingredients/:id — updates ingredient', async () => {
-    assert(createdId, 'Need prior create');
-    const res = await IngredientsService.update(createdId, { name: `__UpdatedIng ${Date.now()}` });
-    assert(res.id === createdId, 'ID mismatch after update');
-  });
-
-  await test(G, 'DELETE /api/ingredients/:id', async () => {
-    assert(createdId, 'Need prior create');
-    await IngredientsService.delete(createdId);
     createdId = null;
   });
 }
@@ -508,7 +468,6 @@ export async function runAll() {
   try {
     await testCategories();
     await testBrands();
-    await testIngredients();
     await testAttributeTypes();
     await testProductsAndVariants();
     await testUsers();
