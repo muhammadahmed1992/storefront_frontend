@@ -1,0 +1,432 @@
+@import "tailwindcss";
+
+/* ============================================================
+   Design tokens — ported from Ecommerce-UI kit (css/final.css)
+   Tailwind v4 reads these via @theme, so every utility class
+   (bg-primary-500, text-secondary, h-55, max-sm:*) resolves to
+   the same values the original template used.
+   ============================================================ */
+@theme {
+  /* Breakpoints (template media queries: 641 / 921 / 1201) */
+  --breakpoint-sm: 641px;
+  --breakpoint-md: 921px;
+  --breakpoint-lg: 1201px;
+
+  /* Template spacing scale is pixel-based: 1 step = 4px
+     (p-6 = 24px, h-55 = 220px, w-65 = 260px, w-70 = 280px, h-90 = 360px) */
+  --spacing: 4px;
+
+  --font-sans: system-ui, -apple-system, "Helvetica Neue", "Segoe UI", Roboto,
+    "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+    "Segoe UI Symbol", "Noto Color Emoji";
+
+  /* Type scale — template sets font-size only (line-height inherits) */
+  --text-*: initial;
+  --text-xs: 0.8rem;
+  --text-sm: 0.9rem;
+  --text-base: 1rem;
+  --text-lg: 1.12rem;
+  --text-xl: 1.3rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.8rem;
+  --text-4xl: 2.2rem;
+
+  /* Radii */
+  --radius-sm: 4px;
+  --radius-base: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  --shadow-card: 0 4px 8px rgba(64, 64, 64, 0.1);
+  --shadow-dropdown: 0 4px 16px rgba(0, 0, 0, 0.2);
+
+  /* ------ Color palette (kit values) ------ */
+  --color-neutral-0: #fff;
+  --color-neutral-50: #f8fafc;
+  --color-neutral-100: #f1f5f9;
+  --color-neutral-200: #e2e8f0;
+  --color-neutral-300: #cbd5e1;
+  --color-neutral-400: #a3b0c2;
+  --color-neutral-500: #6b7c94;
+  --color-neutral-600: #52637a;
+  --color-neutral-700: #334155;
+  --color-neutral-800: #1e293b;
+  --color-neutral-900: #0f172a;
+  --color-neutral-1000: #000;
+
+  --color-primary-100: #e0e7ff;
+  --color-primary-200: #c7d2fe;
+  --color-primary-300: #a5b4fc;
+  --color-primary-400: #818cf8;
+  --color-primary-500: #6163fe;
+  --color-primary-600: #4f46e5;
+  --color-primary-700: #4338ca;
+  --color-primary-800: #3730a3;
+  --color-primary-900: #312e81;
+
+  --color-blue-100: #dbeafe;
+  --color-blue-200: #bfdbfe;
+  --color-blue-300: #93c5fd;
+  --color-blue-400: #60a5fa;
+  --color-blue-500: #3780f6;
+  --color-blue-600: #2563eb;
+  --color-blue-700: #1d4ed8;
+  --color-blue-800: #1e40af;
+  --color-blue-900: #112a6e;
+
+  --color-red-100: #fee2e2;
+  --color-red-200: #fecaca;
+  --color-red-300: #fca5a5;
+  --color-red-400: #f87171;
+  --color-red-500: #ef3232;
+  --color-red-600: #d11616;
+  --color-red-700: #b91c1c;
+  --color-red-800: #991b1b;
+  --color-red-900: #671010;
+
+  --color-green-100: #dbffe1;
+  --color-green-200: #bbf7d0;
+  --color-green-300: #86efac;
+  --color-green-400: #4ade80;
+  --color-green-500: #0dab47;
+  --color-green-600: #0d923e;
+  --color-green-700: #15803d;
+  --color-green-800: #166534;
+  --color-green-900: #0a4321;
+
+  --color-orange-100: #ffedd5;
+  --color-orange-200: #fed7aa;
+  --color-orange-300: #fdba74;
+  --color-orange-400: #fb923c;
+  --color-orange-500: #f97316;
+  --color-orange-600: #d14f09;
+  --color-orange-700: #b13606;
+  --color-orange-800: #87290a;
+  --color-orange-900: #5e1a04;
+
+  /* Translucent overlays (kit --alpha-*) */
+  --color-alpha-1: rgba(0, 20, 60, 0.06);
+  --color-alpha-2: rgba(0, 20, 60, 0.1);
+  --color-alpha-3: rgba(0, 20, 60, 0.15);
+  --color-alpha-6: rgba(0, 20, 60, 0.4);
+
+  /* Semantic aliases */
+  --color-primary: var(--color-primary-500);
+  --color-red: var(--color-red-500);
+  --color-orange: var(--color-orange-500);
+  --color-secondary: var(--color-neutral-500); /* secondary text */
+  --color-muted: var(--color-neutral-400); /* muted text / placeholders */
+  --color-page: var(--color-neutral-50); /* page background */
+  --color-line: var(--color-neutral-200); /* default border color */
+}
+
+/* ============================================================
+   Base — mirrors the template's global rules
+   ============================================================ */
+@layer base {
+  html {
+    font-size: 15px;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-page);
+    color: #000;
+    line-height: 1.4;
+  }
+
+  @media (max-width: 640px) {
+    html {
+      font-size: 16px;
+    }
+    body {
+      font-weight: 500;
+    }
+  }
+
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-line);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  h1 {
+    font-size: 3rem;
+  }
+  h2 {
+    font-size: 2.2rem;
+  }
+  h3 {
+    font-size: 1.8rem;
+  }
+  h4 {
+    font-size: 1.5rem;
+  }
+  h5 {
+    font-size: 1.12rem;
+  }
+  h6 {
+    font-size: 1rem;
+  }
+
+  b,
+  strong {
+    font-weight: 600;
+  }
+}
+
+/* ============================================================
+   UI-kit primitives — component classes shared across the app
+   ============================================================ */
+@layer components {
+  /* ---- Buttons ---- */
+  .btn {
+    --btn-bg: transparent;
+    --btn-bg-hover: var(--color-alpha-1);
+    --btn-border-color: transparent;
+    --btn-border-hover-color: transparent;
+    --btn-text-color: inherit;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 40px;
+    min-width: 32px;
+    padding: 6px 12px;
+    font-size: 1rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    text-align: center;
+    text-decoration: none;
+    vertical-align: middle;
+    position: relative;
+    cursor: pointer;
+    user-select: none;
+    background-color: var(--btn-bg);
+    border: 1px solid var(--btn-border-color);
+    border-radius: var(--radius-base);
+    color: var(--btn-text-color);
+  }
+  .btn svg,
+  .btn img {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+  .btn:hover {
+    background-color: var(--btn-bg-hover);
+    border-color: var(--btn-border-hover-color);
+    text-decoration: none;
+  }
+  .btn:active {
+    box-shadow: 0 3px 6px rgba(64, 64, 64, 0.2) inset;
+  }
+
+  .btn-lg {
+    height: 44px;
+    padding-left: 16px;
+    padding-right: 16px;
+    font-size: 1.1rem;
+  }
+
+  .btn-icon {
+    width: 40px;
+    padding: 6px;
+  }
+
+  .btn-primary {
+    --btn-bg: var(--color-primary-500);
+    --btn-bg-hover: var(--color-primary-600);
+    --btn-text-color: #fff;
+    box-shadow: 0 -2px 0 0 rgba(0, 0, 0, 0.1) inset,
+      0 -4px 4px rgba(128, 128, 128, 0.1) inset;
+  }
+
+  .btn-default {
+    --btn-bg: #fff;
+    --btn-bg-hover: #fff;
+    --btn-text-color: #000;
+    --btn-border-color: var(--color-neutral-300);
+    --btn-border-hover-color: var(--color-neutral-400);
+    box-shadow: 0 -2px 0 0 rgba(64, 64, 64, 0.1) inset;
+  }
+
+  .btn-outline {
+    --btn-bg: transparent;
+    --btn-bg-hover: var(--color-alpha-1);
+    --btn-border-color: var(--color-primary-500);
+    --btn-border-hover-color: var(--color-primary-500);
+  }
+
+  .btn-neutral {
+    --btn-bg: var(--color-alpha-2);
+    --btn-bg-hover: var(--color-alpha-3);
+    --btn-text-color: #000;
+  }
+
+  /* ---- Card ---- */
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    word-wrap: break-word;
+    background-color: #fff;
+    background-clip: border-box;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-base);
+  }
+  .card img {
+    max-width: 100%;
+  }
+  a.card {
+    text-decoration: none;
+    color: inherit;
+  }
+  .card-body {
+    flex: 1 1 auto;
+    padding: 24px;
+  }
+
+  /* ---- Forms ---- */
+  .form-control {
+    height: 40px;
+    background-color: var(--color-neutral-50);
+    border: 1px solid var(--color-neutral-300);
+    border-radius: var(--radius-base);
+    display: block;
+    min-width: 80px;
+    width: 100%;
+    padding: 0.4rem 0.6rem;
+    line-height: 1.4;
+    appearance: none;
+    background-clip: padding-box;
+  }
+  .form-control:focus {
+    outline-offset: 1px;
+    outline-color: var(--color-primary-500);
+  }
+  .form-control:hover {
+    border-color: var(--color-neutral-400);
+  }
+  .form-control::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+  }
+  textarea.form-control {
+    height: auto;
+  }
+
+  .form-select {
+    --icon-arrow: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+    display: block;
+    min-width: 120px;
+    width: 100%;
+    height: 40px;
+    padding: 0.4rem 32px 0.4rem 0.6rem;
+    line-height: 1.4;
+    appearance: none;
+    background-color: var(--color-neutral-50);
+    background-image: var(--icon-arrow);
+    background-repeat: no-repeat;
+    background-position: right 0.6rem center;
+    background-size: 16px 12px;
+    border: 1px solid var(--color-neutral-300);
+    border-radius: var(--radius-base);
+  }
+
+  /* ---- Nav links ---- */
+  .nav-link {
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 12px;
+    text-decoration: none;
+    white-space: nowrap;
+    color: var(--color-neutral-700);
+    border-radius: var(--radius-base);
+  }
+  .nav-link svg,
+  .nav-link img {
+    width: 20px;
+    height: 20px;
+  }
+  .nav-link:hover {
+    color: #000;
+    background-color: var(--color-alpha-1);
+  }
+  .nav-link:active {
+    background-color: var(--color-neutral-300);
+  }
+
+  /* Caret used by dropdown triggers (kit .has-icon-dropdown) */
+  .caret-down::after {
+    display: inline-block;
+    vertical-align: 3px;
+    content: "";
+    border-top: 5px solid;
+    border-right: 5px solid transparent;
+    border-bottom: 0;
+    border-left: 5px solid transparent;
+  }
+
+  /* ---- Dropdown ---- */
+  .dropdown {
+    z-index: 1000;
+    position: absolute;
+    top: 99%;
+    min-width: 10rem;
+    padding: 4px;
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 400;
+    text-align: left;
+    background-color: var(--color-neutral-0);
+    background-clip: padding-box;
+    box-shadow: var(--shadow-dropdown);
+    border: 1px solid var(--color-neutral-300);
+    border-radius: var(--radius-base);
+  }
+  .dropdown-item {
+    display: block;
+    width: 100%;
+    padding: 8px 12px;
+    white-space: nowrap;
+    text-decoration: none;
+    color: var(--color-neutral-700);
+    border-radius: var(--radius-sm);
+  }
+  .dropdown-item:hover {
+    color: #000;
+    background-color: var(--color-alpha-1);
+  }
+
+  /* ---- Countdown timer ---- */
+  .timer > * {
+    display: inline-block;
+    text-align: center;
+    margin-right: 2px;
+  }
+  .timer .num {
+    padding: 7px 3px;
+    display: block;
+    background-color: #444565;
+    min-width: 44px;
+    color: #fff;
+    font-size: 22px;
+    border-radius: 6px;
+    line-height: 1.2;
+  }
+}
