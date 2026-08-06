@@ -1,8 +1,5 @@
-import Header from "@/components/layout/Header";
-import NavBar from "@/components/layout/NavBar";
-import Footer from "@/components/layout/Footer";
 import HeroSection from "@/components/home/HeroSection";
-import DealsSection from "@/components/home/DealsSection";
+import BrandsSection from "@/components/home/BrandsSection";
 import CategoryShowcase from "@/components/home/CategoryShowcase";
 import RecommendedProducts from "@/components/home/RecommendedProducts";
 import QuoteRequestBanner from "@/components/home/QuoteRequestBanner";
@@ -11,11 +8,8 @@ import { homeAndOutdoorItems, electronicsItems } from "@/lib/home-data";
 export default function HomePage() {
   return (
     <>
-      <Header />
-      <NavBar />
-
       <HeroSection />
-      <DealsSection />
+      <BrandsSection />
       <CategoryShowcase
         title={
           <>
@@ -36,8 +30,6 @@ export default function HomePage() {
       />
       <RecommendedProducts />
       <QuoteRequestBanner />
-
-      <Footer />
     </>
   );
 }

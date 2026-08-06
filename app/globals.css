@@ -216,6 +216,8 @@
     border: 1px solid var(--btn-border-color);
     border-radius: var(--radius-base);
     color: var(--btn-text-color);
+    transition: background-color 0.15s ease, border-color 0.15s ease,
+      color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
   }
   .btn svg,
   .btn img {
@@ -227,9 +229,11 @@
     background-color: var(--btn-bg-hover);
     border-color: var(--btn-border-hover-color);
     text-decoration: none;
+    transform: translateY(-1px);
   }
   .btn:active {
     box-shadow: 0 3px 6px rgba(64, 64, 64, 0.2) inset;
+    transform: translateY(0);
   }
 
   .btn-lg {
@@ -357,6 +361,7 @@
     white-space: nowrap;
     color: var(--color-neutral-700);
     border-radius: var(--radius-base);
+    transition: color 0.15s ease, background-color 0.15s ease;
   }
   .nav-link svg,
   .nav-link img {
@@ -411,6 +416,33 @@
   .dropdown-item:hover {
     color: #000;
     background-color: var(--color-alpha-1);
+  }
+
+  /* ---- Carousel (keen-slider) ----
+     Pre-hydration fallback: sizes slides via CSS until keen-slider
+     applies its inline styles, so there is no layout shift.
+     Per-view counts come from CSS vars set by <Carousel>. */
+  .carousel {
+    --carousel-pv: var(--carousel-pv-base, 2);
+  }
+  @media (min-width: 641px) {
+    .carousel {
+      --carousel-pv: var(--carousel-pv-sm, var(--carousel-pv-base, 2));
+    }
+  }
+  @media (min-width: 921px) {
+    .carousel {
+      --carousel-pv: var(--carousel-pv-md, var(--carousel-pv-sm, 3));
+    }
+  }
+  @media (min-width: 1201px) {
+    .carousel {
+      --carousel-pv: var(--carousel-pv-lg, var(--carousel-pv-md, 4));
+    }
+  }
+  .carousel .keen-slider__slide {
+    min-width: calc(100% / var(--carousel-pv));
+    max-width: calc(100% / var(--carousel-pv));
   }
 
   /* ---- Countdown timer ---- */

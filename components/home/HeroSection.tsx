@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Container from "@/components/ui/Container";
+import { Reveal } from "@/components/ui/Reveal";
+import { fadeIn } from "@/lib/animations";
 import { sidebarCategories } from "@/lib/home-data";
 
 export default function HeroSection() {
@@ -35,13 +37,15 @@ export default function HeroSection() {
                 <div className="md:col-span-9">
                   <article className="bg-primary-200 relative rounded-base overflow-hidden">
                     <div className="absolute top-10 left-10">
-                      <h2 className="mb-5 max-sm:text-lg">
-                        <span className="text-primary">New trending</span> <br />
-                        Electronic items
-                      </h2>
-                      <a href="#" className="btn btn-neutral btn-lg">
-                        Learn more
-                      </a>
+                      <Reveal delay={0.1} amount={0.4}>
+                        <h2 className="mb-5 max-sm:text-lg">
+                          <span className="text-primary">New trending</span> <br />
+                          Electronic items
+                        </h2>
+                        <a href="#" className="btn btn-neutral btn-lg">
+                          Learn more
+                        </a>
+                      </Reveal>
                     </div>
                     <Image
                       src="/images/banners/main-phone.png"
@@ -60,7 +64,11 @@ export default function HeroSection() {
                     className="rounded-base overflow-hidden bg-neutral-900 h-full bg-center bg-cover"
                     style={{ backgroundImage: "url(/images/banners/man.png)" }}
                   >
-                    <div className="bg-alpha-6 py-10 text-white text-center flex flex-col justify-between h-full">
+                    <Reveal
+                      variants={fadeIn}
+                      delay={0.25}
+                      className="bg-alpha-6 py-10 text-white text-center flex flex-col justify-between h-full"
+                    >
                       <h5 className="text-xl mb-5">
                         Get US $10 off <br /> for first order
                       </h5>
@@ -72,7 +80,7 @@ export default function HeroSection() {
                           Get offer
                         </a>
                       </div>
-                    </div>
+                    </Reveal>
                   </article>
                 </div>
               </div>

@@ -1,10 +1,12 @@
 import Container from "@/components/ui/Container";
+import { Reveal } from "@/components/ui/Reveal";
 
 export default function QuoteRequestBanner() {
   return (
     <section className="py-5">
       <Container>
-        <article
+        <Reveal amount={0.15}>
+          <article
           className="bg-primary-100 p-3 lg:p-6 rounded-base my-6 bg-cover"
           style={{ backgroundImage: "url(/images/banners/office.png)" }}
         >
@@ -36,7 +38,7 @@ export default function QuoteRequestBanner() {
                     rows={3}
                   />
                 </div>
-                <div className="mb-4 flex gap-2 max-w-[250px]">
+                <div className="mb-4 flex gap-2 max-w-62.5">
                   <input type="number" className="form-control" placeholder="Qty" />
                   <select className="form-select" defaultValue="">
                     <option value="">Litres</option>
@@ -49,7 +51,8 @@ export default function QuoteRequestBanner() {
               </form>
             </article>
           </div>
-        </article>
+          </article>
+        </Reveal>
       </Container>
     </section>
   );

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Container from "@/components/ui/Container";
+import { Reveal } from "@/components/ui/Reveal";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import type { CategoryItem } from "@/lib/home-data";
 
@@ -23,7 +24,8 @@ export default function CategoryShowcase({
   return (
     <section className="pb-5">
       <Container>
-        <div className="card overflow-hidden">
+        <Reveal amount={0.15}>
+          <div className="card overflow-hidden">
           <div className="md:flex">
             <aside
               className="lg:w-70 shrink-0 border-r bg-orange-100 bg-cover"
@@ -62,8 +64,9 @@ export default function CategoryShowcase({
                 </li>
               ))}
             </ul>
+            </div>
           </div>
-        </div>
+        </Reveal>
       </Container>
     </section>
   );
