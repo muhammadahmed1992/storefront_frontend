@@ -2,7 +2,6 @@ import HeroSection from "@/components/home/HeroSection";
 import BrandsSection from "@/components/home/BrandsSection";
 import CategoryShowcase from "@/components/home/CategoryShowcase";
 import RecommendedProducts from "@/components/home/RecommendedProducts";
-import QuoteRequestBanner from "@/components/home/QuoteRequestBanner";
 import { homeAndOutdoorItems, electronicsItems } from "@/lib/home-data";
 
 export default function HomePage() {
@@ -29,7 +28,7 @@ export default function HomePage() {
         items={electronicsItems}
       />
       <RecommendedProducts />
-      <QuoteRequestBanner />
+      
     </>
   );
 }
