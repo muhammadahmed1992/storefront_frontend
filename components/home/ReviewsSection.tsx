@@ -18,7 +18,7 @@ export default function ReviewsSection() {
 
           <Carousel
             perView={{ base: 1, sm: 2, lg: 3 }}
-            spacing={16}
+            spacing={20}
             loop
             autoplay
             autoplayInterval={7000}

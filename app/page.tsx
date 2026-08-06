@@ -30,9 +30,9 @@ export default function HomePage() {
         items={electronicsItems}
       />
       <NewArrivals />
+      <BrandsSection />
       <FeaturedProducts />
       <RecommendedProducts />
-      <BrandsSection />
       <ReviewsSection />
     </>
   );
