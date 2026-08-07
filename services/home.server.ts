@@ -1,0 +1,117 @@
+import { ENDPOINTS } from "@/services/endpoints";
+import { serverGet, serverGetList } from "@/services/serverApi";
+import type {
+  BrandListItem,
+  CampaignListItem,
+  CategoryListItem,
+  CategoryTreeNode,
+  ProductListItem,
+  StorefrontFeatures,
+  StorefrontSettings,
+} from "@/lib/api-types";
+
+export async function getStorefrontSettings(): Promise<StorefrontSettings> {
+  const { data } = await serverGet<StorefrontSettings>(
+    ENDPOINTS.STOREFRONT_SETTINGS
+  );
+  return data;
+}
+
+export async function getStorefrontFeatures(): Promise<StorefrontFeatures> {
+  const { data } = await serverGet<StorefrontFeatures>(
+    ENDPOINTS.STOREFRONT_FEATURES
+  );
+  return data;
+}
+
+export async function getCategoryTree(): Promise<CategoryTreeNode[]> {
+  const { data } = await serverGet<CategoryTreeNode[]>(
+    ENDPOINTS.CATEGORIES_TREE
+  );
+  return data;
+}
+
+export async function getCategories(
+  pageSize = 8
+): Promise<CategoryListItem[]> {
+  const { items } = await serverGetList<CategoryListItem>(
+    ENDPOINTS.CATEGORIES,
+    { pageSize, sortBy: "display_order", sortDir: "asc" }
+  );
+  return items;
+}
+
+export async function getBrands(pageSize = 12): Promise<BrandListItem[]> {
+  const { items } = await serverGetList<BrandListItem>(ENDPOINTS.BRANDS, {
+    pageSize,
+    sortBy: "name",
+    sortDir: "asc",
+  });
+  return items;
+}
+
+export async function getCampaigns(
+  pageSize = 1
+): Promise<CampaignListItem[]> {
+  try {
+    const features = await getStorefrontFeatures();
+    if (!features.enabledFeatures.includes("campaigns")) return [];
+    const { items } = await serverGetList<CampaignListItem>(
+      ENDPOINTS.STOREFRONT_CAMPAIGNS,
+      { pageSize }
+    );
+    return items;
+  } catch {
+    return [];
+  }
+}
+
+export async function getNewestProducts(
+  pageSize = 20
+): Promise<ProductListItem[]> {
+  const { items } = await serverGetList<ProductListItem>(ENDPOINTS.PRODUCTS, {
+    purchasable: true,
+    pageSize,
+    sortBy: "created_at",
+    sortDir: "desc",
+  });
+  return items;
+}
+
+export async function getPopularProducts(
+  pageSize = 10
+): Promise<ProductListItem[]> {
+  const { items } = await serverGetList<ProductListItem>(ENDPOINTS.PRODUCTS, {
+    purchasable: true,
+    pageSize,
+    sortBy: "salesCount",
+    sortDir: "desc",
+  });
+  return items;
+}
+
+export async function getProductsByCategory(
+  categoryId: number,
+  pageSize = 8
+): Promise<ProductListItem[]> {
+  const { items } = await serverGetList<ProductListItem>(ENDPOINTS.PRODUCTS, {
+    purchasable: true,
+    pageSize,
+    "filter[categoryId][eq]": categoryId,
+  });
+  return items;
+}
+
+export function rootCategories(
+  tree: CategoryTreeNode[]
+): CategoryTreeNode[] {
+  return tree.filter((node) => !node.parentId);
+}
+
+export function topNavCategories(
+  categories: CategoryListItem[]
+): CategoryListItem[] {
+  return categories.filter(
+    (c) => (c.parent_id ?? c.parentId) == null
+  );
+}

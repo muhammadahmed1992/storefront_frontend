@@ -7,21 +7,19 @@ import { AnimatePresence, motion } from "motion/react";
 import IconButton, { CountBadge } from "@/components/ui/IconButton";
 import { MenuIcon, CloseIcon, GlobeIcon } from "@/components/ui/icons";
 import { DURATION, EASE } from "@/lib/animations";
-import { mainNavLinks, sidebarCategories } from "@/lib/home-data";
 import { useUserActions } from "@/components/layout/useUserActions";
+import {
+  formatCurrencyLabel,
+  useNavigation,
+} from "@/components/layout/NavigationContext";
+import { resolveMediaUrl } from "@/lib/media";
 
-/**
- * Mobile navigation: hamburger trigger + slide-in drawer.
- * Rendered by <Header> below the `sm` breakpoint; closes on backdrop click,
- * Escape, or any navigation click. Uses the shared motion easing so the
- * animation matches the rest of the app.
- */
 export default function MobileMenu({ className = "" }: { className?: string }) {
   const [open, setOpen] = useState(false);
   const userActions = useUserActions();
+  const { categoryTree, navCategories, currencyCode } = useNavigation();
   const close = () => setOpen(false);
 
-  // While open: close on Escape and lock body scroll behind the drawer.
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -45,7 +43,6 @@ export default function MobileMenu({ className = "" }: { className?: string }) {
       <AnimatePresence>
         {open && (
           <>
-            {/* Backdrop — closes the drawer on outside click */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -88,7 +85,6 @@ export default function MobileMenu({ className = "" }: { className?: string }) {
                 </IconButton>
               </header>
 
-              {/* User actions */}
               <nav aria-label="Account" className="grid grid-cols-4 gap-1 border-b p-3">
                 {userActions.map(({ label, href, Icon, count }) => (
                   <a
@@ -106,42 +102,60 @@ export default function MobileMenu({ className = "" }: { className?: string }) {
                 ))}
               </nav>
 
-              {/* Main navigation */}
               <nav aria-label="Main" className="border-b p-3">
                 <h6 className="px-3 pb-2 text-sm text-secondary">Menu</h6>
                 <ul className="flex flex-col">
-                  {mainNavLinks.map(({ label, href }) => (
-                    <li key={label}>
+                  {navCategories.map((category) => (
+                    <li key={category.id}>
                       <Link
-                        href={href}
+                        href={
+                          category.slug
+                            ? `/categories/${category.slug}`
+                            : "/products"
+                        }
                         onClick={close}
                         className="nav-link w-full justify-start"
                       >
-                        {label}
+                        {category.name}
                       </Link>
                     </li>
                   ))}
+                  <li>
+                    <Link
+                      href="/products?sortBy=salesCount&sortDir=desc"
+                      onClick={close}
+                      className="nav-link w-full justify-start"
+                    >
+                      Bestsellers
+                    </Link>
+                  </li>
                 </ul>
               </nav>
 
-              {/* Categories */}
               <nav aria-label="Categories" className="p-3">
                 <h6 className="px-3 pb-2 text-sm text-secondary">Categories</h6>
                 <ul className="flex flex-col">
-                  {sidebarCategories.map((category) => (
-                    <li key={category.label}>
+                  {categoryTree.map((category) => (
+                    <li key={category.id}>
                       <Link
-                        href="/products"
+                        href={
+                          category.slug
+                            ? `/categories/${category.slug}`
+                            : "/products"
+                        }
                         onClick={close}
                         className="nav-link w-full justify-start"
                       >
-                        <Image
-                          src={category.icon}
-                          alt=""
-                          width={20}
-                          height={20}
-                        />
-                        {category.label}
+                        {category.imageUrl ? (
+                          <Image
+                            src={resolveMediaUrl(category.imageUrl)}
+                            alt=""
+                            width={20}
+                            height={20}
+                            className="rounded-sm object-cover"
+                          />
+                        ) : null}
+                        {category.name}
                       </Link>
                     </li>
                   ))}
@@ -149,10 +163,10 @@ export default function MobileMenu({ className = "" }: { className?: string }) {
               </nav>
 
               <footer className="mt-auto border-t p-3">
-                <a href="#" onClick={close} className="nav-link w-full justify-start">
+                <span className="nav-link w-full justify-start">
                   <GlobeIcon />
-                  Germany, € EUR
-                </a>
+                  {formatCurrencyLabel(currencyCode)}
+                </span>
               </footer>
             </motion.aside>
           </>

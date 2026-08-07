@@ -4,31 +4,32 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import Container from "@/components/ui/Container";
-import ProductCard from "@/components/ui/ProductCard";
 import IconButton from "@/components/ui/IconButton";
-import RatingStars from "@/components/ui/RatingStars";
 import QuantityStepper from "@/components/ui/QuantityStepper";
 import {
   CartIcon,
   ChevronLeftIcon,
   HeartIcon,
 } from "@/components/ui/icons";
-import { getCollection, toProductRef, type ProductCollection } from "@/lib/catalog";
+import { resolveMediaUrl } from "@/lib/media";
+import {
+  getProductDisplayPrice,
+  toCartRef,
+} from "@/lib/product-display";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   addToCart,
   clearProductDetail,
-  selectIsWishlisted,
   selectProductDetail,
-  toggleWishlist,
 } from "@/store/slices";
+import { selectCurrency } from "@/store/slices/userSlice";
+import {
+  selectIsWishlisted,
+  toggleWishlistLocal,
+} from "@/store/slices/wishlistSlice";
+import { selectIsAuthenticated } from "@/store/slices/userSlice";
 import { fetchProductById } from "@/services/thunks/productThunks";
-
-const collectionLabels: Record<ProductCollection, string> = {
-  recommended: "Recommended",
-  featured: "Featured",
-  "new-arrivals": "New arrivals",
-};
+import { toggleWishlistApi } from "@/services/thunks/wishlistThunks";
 
 function DetailSkeleton() {
   return (
@@ -45,10 +46,11 @@ function DetailSkeleton() {
   );
 }
 
-/** Product page body: /products/[slug] — data flows through the store. */
 export default function ProductDetail({ id }: { id: string }) {
   const dispatch = useAppDispatch();
   const { data: product, status, error } = useAppSelector(selectProductDetail);
+  const currencyCode = useAppSelector(selectCurrency);
+  const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const wishlisted = useAppSelector(selectIsWishlisted(id));
   const [quantity, setQuantity] = useState(1);
 
@@ -59,11 +61,9 @@ export default function ProductDetail({ id }: { id: string }) {
     };
   }, [id, dispatch]);
 
-  const related = product
-    ? getCollection(product.collection)
-        .filter((item) => item.id !== product.id)
-        .slice(0, 4)
-    : [];
+  const pricing = product
+    ? getProductDisplayPrice(product, currencyCode)
+    : null;
 
   return (
     <section className="my-5">
@@ -83,102 +83,84 @@ export default function ProductDetail({ id }: { id: string }) {
               </Link>
             </div>
           </div>
-        ) : status === "succeeded" && product ? (
-          <>
-            <div className="card grid gap-8 p-5 lg:grid-cols-2 lg:p-8">
-              <div className="overflow-hidden rounded-base bg-neutral-200">
-                <Image
-                  src={product.image}
-                  alt={product.name}
-                  width={product.imageWidth ?? 600}
-                  height={product.imageHeight ?? 600}
-                  priority
-                  className="w-full object-cover"
-                />
-              </div>
-
-              <div className="grid content-start gap-4">
-                {product.badge && (
-                  <span className="justify-self-start rounded-full bg-green-500 px-2.5 py-1 text-xs font-semibold text-white">
-                    {product.badge}
-                  </span>
-                )}
-                <h3>{product.name}</h3>
-                {product.rating && (
-                  <RatingStars
-                    rating={Number(product.rating)}
-                    value={product.rating}
-                  />
-                )}
-                <p className="text-2xl">
-                  <strong>{product.price}</strong>{" "}
-                  {product.oldPrice && (
-                    <del className="text-lg text-secondary">
-                      {product.oldPrice}
-                    </del>
-                  )}
-                </p>
-                <p className="text-secondary">
-                  Part of our {collectionLabels[product.collection].toLowerCase()}{" "}
-                  selection. Quality-checked by the Brandname team, shipped from
-                  our own warehouse, and covered by a 30-day free return policy.
-                </p>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <QuantityStepper
-                    value={quantity}
-                    onChange={setQuantity}
-                    label={`quantity of ${product.name}`}
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      dispatch(
-                        addToCart({ ...toProductRef(product), quantity })
-                      )
-                    }
-                    className="btn btn-primary btn-lg"
-                  >
-                    <CartIcon />
-                    Add to cart
-                  </button>
-                  <IconButton
-                    label={
-                      wishlisted
-                        ? `Remove ${product.name} from wishlist`
-                        : `Save ${product.name} for later`
-                    }
-                    aria-pressed={wishlisted}
-                    onClick={() => dispatch(toggleWishlist(toProductRef(product)))}
-                    className="rounded-full"
-                  >
-                    <HeartIcon
-                      className={
-                        wishlisted ? "fill-red-500 text-red-500" : undefined
-                      }
-                    />
-                  </IconButton>
-                </div>
-
-                <ul className="mt-2 grid gap-1 border-t pt-4 text-sm text-secondary">
-                  <li>Free shipping on orders over $50</li>
-                  <li>30-day returns, no questions asked</li>
-                  <li>Ships within 1–2 business days</li>
-                </ul>
-              </div>
+        ) : status === "succeeded" && product && pricing ? (
+          <div className="card grid gap-8 p-5 lg:grid-cols-2 lg:p-8">
+            <div className="overflow-hidden rounded-base bg-neutral-200">
+              <Image
+                src={resolveMediaUrl(product.primaryImageUrl)}
+                alt={product.name}
+                width={600}
+                height={600}
+                priority
+                className="w-full object-cover"
+              />
             </div>
 
-            {related.length > 0 && (
-              <div className="mt-8">
-                <h4 className="mb-4">More like this</h4>
-                <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-                  {related.map((item) => (
-                    <ProductCard key={item.id} product={item} />
-                  ))}
-                </div>
+            <div className="grid content-start gap-4">
+              <h3>{product.name}</h3>
+              {product.brandName && (
+                <p className="text-secondary">{product.brandName}</p>
+              )}
+              <p className="text-2xl">
+                <strong>{pricing.price}</strong>{" "}
+                {pricing.oldPrice && (
+                  <del className="text-lg text-secondary">{pricing.oldPrice}</del>
+                )}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <QuantityStepper
+                  value={quantity}
+                  onChange={setQuantity}
+                  label={`quantity of ${product.name}`}
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    dispatch(
+                      addToCart({
+                        ...toCartRef(product, currencyCode),
+                        quantity,
+                      })
+                    )
+                  }
+                  disabled={!product.isPurchasable}
+                  className="btn btn-primary btn-lg disabled:opacity-50"
+                >
+                  <CartIcon />
+                  Add to cart
+                </button>
+                <IconButton
+                  label={
+                    wishlisted
+                      ? `Remove ${product.name} from wishlist`
+                      : `Save ${product.name} for later`
+                  }
+                  aria-pressed={wishlisted}
+                  onClick={() => {
+                    const ref = toCartRef(product, currencyCode);
+                    if (isAuthenticated) {
+                      dispatch(
+                        toggleWishlistApi({
+                          productId: product.id,
+                          variantId: ref.variantId,
+                        })
+                      );
+                    } else {
+                      dispatch(toggleWishlistLocal(ref));
+                    }
+                  }}
+                  className="rounded-full"
+                >
+                  <HeartIcon
+                    className={
+                      wishlisted ? "fill-red-500 text-red-500" : undefined
+                    }
+                  />
+                </IconButton>
               </div>
-            )}
-          </>
+            </div>
+          </div>
         ) : (
           <DetailSkeleton />
         )}

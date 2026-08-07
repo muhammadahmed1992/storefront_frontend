@@ -1,17 +1,27 @@
 import Container from "@/components/ui/Container";
 import ProductCard from "@/components/ui/ProductCard";
 import { Reveal, RevealGroup, RevealItem } from "@/components/ui/Reveal";
-import { getCollection } from "@/lib/catalog";
+import type { ProductListItem } from "@/lib/api-types";
 
-/* Catalog-tagged copy of the list, so every card links to its detail page. */
-const featuredProducts = getCollection("featured");
+interface FeaturedProductsProps {
+  products: ProductListItem[];
+}
 
-/**
- * Curated picks with a stronger hierarchy: one hero product
- * at half width, the rest in a 2×2 grid beside it.
- */
-export default function FeaturedProducts() {
-  const [hero, ...rest] = featuredProducts;
+export default function FeaturedProducts({ products }: FeaturedProductsProps) {
+  if (products.length === 0) {
+    return (
+      <section className="py-5">
+        <Container>
+          <header className="mb-6">
+            <h4>Featured Products</h4>
+            <p className="text-secondary">No featured products available yet.</p>
+          </header>
+        </Container>
+      </section>
+    );
+  }
+
+  const [hero, ...rest] = products;
 
   return (
     <section className="py-5">

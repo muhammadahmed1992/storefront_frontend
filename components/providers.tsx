@@ -3,15 +3,34 @@
 import type { ReactNode } from "react";
 import { MotionConfig } from "motion/react";
 import StoreProvider from "@/store/StoreProvider";
+import AppInitializer from "@/components/providers/AppInitializer";
+import { NavigationProvider } from "@/components/layout/NavigationContext";
+import type { CategoryListItem, CategoryTreeNode } from "@/lib/api-types";
 
-/**
- * App-wide providers: Redux store + animation config that honors
- * the user's OS-level "reduce motion" preference.
- */
-export default function Providers({ children }: { children: ReactNode }) {
+interface ProvidersProps {
+  children: ReactNode;
+  categoryTree?: CategoryTreeNode[];
+  navCategories?: CategoryListItem[];
+  currencyCode?: string;
+}
+
+export default function Providers({
+  children,
+  categoryTree = [],
+  navCategories = [],
+  currencyCode = "EUR",
+}: ProvidersProps) {
   return (
     <StoreProvider>
-      <MotionConfig reducedMotion="user">{children}</MotionConfig>
+      <NavigationProvider
+        categoryTree={categoryTree}
+        navCategories={navCategories}
+        currencyCode={currencyCode}
+      >
+        <AppInitializer initialCurrency={currencyCode}>
+          <MotionConfig reducedMotion="user">{children}</MotionConfig>
+        </AppInitializer>
+      </NavigationProvider>
     </StoreProvider>
   );
 }

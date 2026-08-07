@@ -10,14 +10,13 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { selectAllProducts } from "@/store/slices";
 import { fetchProducts } from "@/services/thunks/productThunks";
 
-/** Search page body: /search?q=… — the header form submits here. */
 export default function SearchResults() {
   const dispatch = useAppDispatch();
   const query = useSearchParams().get("q")?.trim() ?? "";
   const { data: products, status, error } = useAppSelector(selectAllProducts);
 
   useEffect(() => {
-    dispatch(fetchProducts({ search: query }));
+    dispatch(fetchProducts({ search: query, pageSize: 40 }));
   }, [query, dispatch]);
 
   return (

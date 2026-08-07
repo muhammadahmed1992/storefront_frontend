@@ -3,9 +3,12 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useAppDispatch } from "@/store/hooks";
-import { fetchCurrentUser } from "@/services/thunks/userThunks";
+import { login } from "@/services/thunks/userThunks";
+import {
+  fetchWishlistCount,
+  fetchWishlistProductIds,
+} from "@/services/thunks/wishlistThunks";
 
-/** Demo sign-in: loads the mock profile from /api/user, then goes home. */
 export default function SignInForm() {
   const dispatch = useAppDispatch();
   const router = useRouter();
@@ -16,8 +19,15 @@ export default function SignInForm() {
     event.preventDefault();
     setSubmitting(true);
     setError(null);
-    const result = await dispatch(fetchCurrentUser());
-    if (fetchCurrentUser.fulfilled.match(result)) {
+
+    const form = new FormData(event.currentTarget);
+    const email = String(form.get("email") ?? "");
+    const password = String(form.get("password") ?? "");
+
+    const result = await dispatch(login({ email, password }));
+    if (login.fulfilled.match(result)) {
+      dispatch(fetchWishlistProductIds());
+      dispatch(fetchWishlistCount());
       router.push("/");
     } else {
       setSubmitting(false);

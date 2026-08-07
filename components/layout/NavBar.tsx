@@ -1,19 +1,33 @@
+"use client";
+
 import Link from "next/link";
 import Container from "@/components/ui/Container";
 import CategoryMenu from "@/components/layout/CategoryMenu";
 import { GlobeIcon } from "@/components/ui/icons";
-import { mainNavLinks } from "@/lib/home-data";
+import {
+  formatCurrencyLabel,
+  useNavigation,
+} from "@/components/layout/NavigationContext";
 
 export default function NavBar() {
+  const { navCategories, currencyCode } = useNavigation();
+
   return (
     <nav className="py-1 bg-white border-b max-sm:hidden">
       <Container>
         <ul className="flex flex-wrap items-center gap-0.5">
           <CategoryMenu />
-          {mainNavLinks.map(({ label, href }) => (
-            <li key={label}>
-              <Link className="nav-link" href={href}>
-                {label}
+          {navCategories.map((category) => (
+            <li key={category.id}>
+              <Link
+                className="nav-link"
+                href={
+                  category.slug
+                    ? `/categories/${category.slug}`
+                    : "/products"
+                }
+              >
+                {category.name}
               </Link>
             </li>
           ))}
@@ -22,20 +36,19 @@ export default function NavBar() {
               More
             </a>
             <nav className="dropdown lg:min-w-50 hidden group-hover:block">
-              <a className="dropdown-item" href="#">Example link 1</a>
-              <a className="dropdown-item" href="#">Example link 2</a>
-              <a className="dropdown-item" href="#">Get Ecomerce UI</a>
+              <Link className="dropdown-item" href="/products">
+                All products
+              </Link>
+              <Link className="dropdown-item" href="/brands">
+                All brands
+              </Link>
             </nav>
           </li>
           <li className="ml-auto relative group">
             <a className="nav-link caret-down" href="#">
               <GlobeIcon />
-              Germany, € EUR
+              {formatCurrencyLabel(currencyCode)}
             </a>
-            <nav className="dropdown right-0 lg:min-w-50 hidden group-hover:block">
-              <a className="dropdown-item" href="#">USA, $ USD</a>
-              <a className="dropdown-item" href="#">Russia, ₽ RUB</a>
-            </nav>
           </li>
         </ul>
       </Container>

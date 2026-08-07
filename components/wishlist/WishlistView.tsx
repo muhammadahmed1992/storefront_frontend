@@ -1,13 +1,16 @@
 "use client";
 
+import Image from "next/image";
+import Link from "next/link";
 import Container from "@/components/ui/Container";
 import EmptyState from "@/components/ui/EmptyState";
-import ProductCard from "@/components/ui/ProductCard";
 import { CartIcon, HeartIcon } from "@/components/ui/icons";
+import { resolveMediaUrl } from "@/lib/media";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { addToCart, selectWishlistItems } from "@/store/slices";
+import { removeFromWishlist } from "@/store/slices/wishlistSlice";
 
-/** Wishlist page body: /wishlist — everything saved via the heart buttons. */
+/** Wishlist page — guest items from local Redux until full API list integration. */
 export default function WishlistView() {
   const dispatch = useAppDispatch();
   const items = useAppSelector(selectWishlistItems);
@@ -47,7 +50,43 @@ export default function WishlistView() {
         ) : (
           <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
             {items.map((item) => (
-              <ProductCard key={item.id} product={item} />
+              <div key={item.id} className="card p-4 grid gap-3">
+                <Link href={`/products/${item.id}`}>
+                  <Image
+                    src={resolveMediaUrl(item.image)}
+                    alt={item.name}
+                    width={200}
+                    height={200}
+                    className="w-full h-40 object-cover rounded-base"
+                  />
+                </Link>
+                <Link
+                  href={`/products/${item.id}`}
+                  className="font-semibold no-underline text-inherit hover:text-primary"
+                >
+                  {item.name}
+                </Link>
+                <p>
+                  <strong>{item.price}</strong>
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => dispatch(addToCart(item))}
+                    className="btn btn-primary flex-1"
+                  >
+                    Add to cart
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => dispatch(removeFromWishlist(item.id))}
+                    className="btn btn-default"
+                    aria-label={`Remove ${item.name}`}
+                  >
+                    <HeartIcon className="fill-red-500 text-red-500" />
+                  </button>
+                </div>
+              </div>
             ))}
           </div>
         )}

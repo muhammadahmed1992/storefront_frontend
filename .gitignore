@@ -19,6 +19,10 @@
 
 # production
 /build
+/dist
+
+# legacy SPA tooling (removed)
+/frontend-compiler
 
 # misc
 .DS_Store
@@ -35,6 +39,9 @@ yarn-error.log*
 
 # vercel
 .vercel
+
+# vite
+.vite
 
 # typescript
 *.tsbuildinfo

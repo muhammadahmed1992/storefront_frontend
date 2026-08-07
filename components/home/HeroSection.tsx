@@ -3,30 +3,60 @@ import Link from "next/link";
 import Container from "@/components/ui/Container";
 import { Reveal } from "@/components/ui/Reveal";
 import { fadeIn } from "@/lib/animations";
-import { sidebarCategories } from "@/lib/home-data";
+import { resolveMediaUrl } from "@/lib/media";
+import type { CampaignListItem, CategoryTreeNode } from "@/lib/api-types";
 
-export default function HeroSection() {
+interface HeroSectionProps {
+  campaign?: CampaignListItem | null;
+  categoryTree?: CategoryTreeNode[];
+}
+
+export default function HeroSection({
+  campaign = null,
+  categoryTree = [],
+}: HeroSectionProps) {
+  const title = campaign?.title ?? "New trending Electronic items";
+  const subtitle =
+    campaign?.description?.trim() || campaign?.title || "Discover our latest collection";
+  const heroImage = campaign?.imageUrl
+    ? resolveMediaUrl(campaign.imageUrl)
+    : "/images/banners/main-phone.png";
+  const ctaHref = campaign?.slug
+    ? `/campaigns/${campaign.slug}`
+    : "/products";
+
   return (
     <section className="my-5">
       <Container>
         <main className="card p-3">
           <div className="lg:flex gap-3">
-            {/* Category sidebar */}
             <aside className="lg:w-65 shrink-0">
               <nav className="flex flex-col max-lg:hidden">
-                {sidebarCategories.map((category) => (
+                {categoryTree.map((category) => (
                   <Link
-                    key={category.label}
-                    href="/products"
+                    key={category.id}
+                    href={
+                      category.slug
+                        ? `/categories/${category.slug}`
+                        : "/products"
+                    }
                     className="nav-link w-full justify-start"
                   >
-                    <Image
-                      src={category.icon}
-                      alt=""
-                      width={20}
-                      height={20}
-                    />
-                    {category.label}
+                    {category.imageUrl ? (
+                      <Image
+                        src={resolveMediaUrl(category.imageUrl)}
+                        alt=""
+                        width={20}
+                        height={20}
+                        className="rounded-sm object-cover"
+                      />
+                    ) : (
+                      <span
+                        aria-hidden
+                        className="inline-block h-5 w-5 rounded-sm bg-neutral-200"
+                      />
+                    )}
+                    {category.name}
                   </Link>
                 ))}
               </nav>
@@ -34,23 +64,34 @@ export default function HeroSection() {
 
             <div className="lg:flex-1 min-w-0">
               <div className="grid gap-3 md:grid-cols-12">
-                {/* Main banner */}
                 <div className="md:col-span-9">
                   <article className="bg-primary-200 relative rounded-base overflow-hidden">
-                    <div className="absolute top-4 left-4 sm:top-10 sm:left-10">
+                    <div className="absolute top-4 left-4 sm:top-10 sm:left-10 z-10">
                       <Reveal delay={0.1} amount={0.4}>
                         <h2 className="mb-3 sm:mb-5 max-sm:text-lg">
-                          <span className="text-primary">New trending</span> <br />
-                          Electronic items
+                          {campaign ? (
+                            <span className="text-primary">{title}</span>
+                          ) : (
+                            <>
+                              <span className="text-primary">New trending</span>{" "}
+                              <br />
+                              Electronic items
+                            </>
+                          )}
                         </h2>
-                        <a href="#" className="btn btn-neutral btn-lg">
-                          Learn more
-                        </a>
+                        {campaign && (
+                          <p className="mb-4 max-w-md text-secondary">
+                            {subtitle}
+                          </p>
+                        )}
+                        <Link href={ctaHref} className="btn btn-neutral btn-lg">
+                          {campaign ? "Shop offer" : "Learn more"}
+                        </Link>
                       </Reveal>
                     </div>
                     <Image
-                      src="/images/banners/main-phone.png"
-                      alt="Ecommerce banner"
+                      src={heroImage}
+                      alt={title}
                       width={800}
                       height={421}
                       priority
@@ -59,7 +100,6 @@ export default function HeroSection() {
                   </article>
                 </div>
 
-                {/* Side offer banner */}
                 <div className="md:col-span-3">
                   <article
                     className="rounded-base overflow-hidden bg-neutral-900 h-full bg-center bg-cover"
@@ -74,12 +114,12 @@ export default function HeroSection() {
                         Get US $10 off <br /> for first order
                       </h5>
                       <div>
-                        <a
-                          href="#"
+                        <Link
+                          href="/products"
                           className="btn btn-outline border-white text-white rounded-full"
                         >
                           Get offer
-                        </a>
+                        </Link>
                       </div>
                     </Reveal>
                   </article>

@@ -1,23 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Container from "@/components/ui/Container";
 import ProductCard from "@/components/ui/ProductCard";
-import { parsePrice } from "@/lib/format";
-import type { ProductCollection } from "@/lib/catalog";
+import { getDefaultVariant } from "@/lib/product-display";
+import type { ProductListItem } from "@/lib/api-types";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { selectAllProducts } from "@/store/slices";
 import { fetchProducts } from "@/services/thunks/productThunks";
-
-type CollectionFilter = ProductCollection | "all";
-
-const COLLECTION_TABS: { value: CollectionFilter; label: string }[] = [
-  { value: "all", label: "All products" },
-  { value: "recommended", label: "Recommended" },
-  { value: "featured", label: "Featured" },
-  { value: "new-arrivals", label: "New arrivals" },
-];
 
 const SORT_OPTIONS = [
   { value: "default", label: "Sort: Featured" },
@@ -47,49 +38,50 @@ function ListingSkeleton() {
   );
 }
 
-/** Catalog page: /products, optionally pre-filtered via ?collection=… */
+function sortProducts(products: ProductListItem[], sort: SortValue) {
+  switch (sort) {
+    case "price-asc":
+      return [...products].sort((a, b) => {
+        const pa = getDefaultVariant(a)?.finalPrice ?? 0;
+        const pb = getDefaultVariant(b)?.finalPrice ?? 0;
+        return pa - pb;
+      });
+    case "price-desc":
+      return [...products].sort((a, b) => {
+        const pa = getDefaultVariant(a)?.finalPrice ?? 0;
+        const pb = getDefaultVariant(b)?.finalPrice ?? 0;
+        return pb - pa;
+      });
+    case "name":
+      return [...products].sort((a, b) => a.name.localeCompare(b.name));
+    default:
+      return products;
+  }
+}
+
+/** Catalog page: /products */
 export default function ProductsListing() {
   const dispatch = useAppDispatch();
-  const router = useRouter();
+  const searchParams = useSearchParams();
+  const sortBy = searchParams.get("sortBy");
+  const sortDir = searchParams.get("sortDir");
   const { data: products, status, error } = useAppSelector(selectAllProducts);
-
-  // The URL is the single source of truth for the filter (shareable links);
-  // the tabs below navigate to update it.
-  const urlCollection = useSearchParams().get("collection");
-  const collection: CollectionFilter = COLLECTION_TABS.some(
-    (tab) => tab.value === urlCollection
-  )
-    ? (urlCollection as CollectionFilter)
-    : "all";
-
   const [sort, setSort] = useState<SortValue>("default");
 
-  // Always refetch on mount: the `all` slot is shared with /search results.
   useEffect(() => {
-    dispatch(fetchProducts());
-  }, [dispatch]);
+    dispatch(
+      fetchProducts({
+        sortBy: sortBy ?? "created_at",
+        sortDir: (sortDir as "asc" | "desc") ?? "desc",
+        pageSize: 40,
+      })
+    );
+  }, [dispatch, sortBy, sortDir]);
 
-  const visible = useMemo(() => {
-    const filtered =
-      collection === "all"
-        ? products
-        : products.filter((product) => product.collection === collection);
-
-    switch (sort) {
-      case "price-asc":
-        return [...filtered].sort(
-          (a, b) => parsePrice(a.price) - parsePrice(b.price)
-        );
-      case "price-desc":
-        return [...filtered].sort(
-          (a, b) => parsePrice(b.price) - parsePrice(a.price)
-        );
-      case "name":
-        return [...filtered].sort((a, b) => a.name.localeCompare(b.name));
-      default:
-        return filtered;
-    }
-  }, [products, collection, sort]);
+  const visible = useMemo(
+    () => sortProducts(products, sort),
+    [products, sort]
+  );
 
   return (
     <section className="my-5">
@@ -104,27 +96,6 @@ export default function ProductsListing() {
         </header>
 
         <div className="mb-6 flex flex-wrap items-center gap-2">
-          {COLLECTION_TABS.map((tab) => (
-            <button
-              key={tab.value}
-              type="button"
-              aria-pressed={collection === tab.value}
-              onClick={() =>
-                router.replace(
-                  tab.value === "all"
-                    ? "/products"
-                    : `/products?collection=${tab.value}`,
-                  { scroll: false }
-                )
-              }
-              className={`btn ${
-                collection === tab.value ? "btn-primary" : "btn-default"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-
           <select
             aria-label="Sort products"
             value={sort}
@@ -147,7 +118,9 @@ export default function ProductsListing() {
             <button
               type="button"
               className="btn btn-default"
-              onClick={() => dispatch(fetchProducts())}
+              onClick={() =>
+                dispatch(fetchProducts({ sortBy: "created_at", sortDir: "desc" }))
+              }
             >
               Try again
             </button>

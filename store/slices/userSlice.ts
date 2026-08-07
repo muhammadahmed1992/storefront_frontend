@@ -1,50 +1,77 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import {
-  addAsyncCases,
   initialAsyncState,
   type AsyncState,
 } from "@/store/asyncState";
 import {
   fetchCurrentUser,
-  type UserProfile,
+  fetchStorefrontSettings,
+  login,
+  logout,
 } from "@/services/thunks/userThunks";
+import type { AuthUser } from "@/lib/api-types";
 import type { RootState } from "@/store";
 
 interface UserState {
-  profile: AsyncState<UserProfile | null>;
-  locale: string;
+  profile: AsyncState<AuthUser | null>;
   currency: string;
+  isAuthenticated: boolean;
 }
 
 const initialState: UserState = {
-  profile: initialAsyncState<UserProfile | null>(null),
-  locale: "de-DE",
+  profile: initialAsyncState<AuthUser | null>(null),
   currency: "EUR",
+  isAuthenticated: false,
 };
 
 const userSlice = createSlice({
   name: "user",
   initialState,
   reducers: {
-    setLocale(state, action: PayloadAction<string>) {
-      state.locale = action.payload;
-    },
     setCurrency(state, action: PayloadAction<string>) {
       state.currency = action.payload;
     },
     signOut(state) {
-      state.profile = initialAsyncState<UserProfile | null>(null);
+      state.profile = initialAsyncState<AuthUser | null>(null);
+      state.isAuthenticated = false;
     },
   },
   extraReducers: (builder) => {
-    addAsyncCases(builder, fetchCurrentUser, (s) => s.profile);
+    builder
+      .addCase(fetchCurrentUser.pending, (state) => {
+        state.profile.status = "loading";
+        state.profile.error = null;
+      })
+      .addCase(fetchCurrentUser.fulfilled, (state, action) => {
+        state.profile.status = "succeeded";
+        state.profile.data = action.payload;
+        state.isAuthenticated = true;
+      })
+      .addCase(fetchCurrentUser.rejected, (state, action) => {
+        state.profile.status = "failed";
+        state.profile.error =
+          action.payload ?? action.error.message ?? "Request failed";
+        state.isAuthenticated = false;
+      })
+      .addCase(fetchStorefrontSettings.fulfilled, (state, action) => {
+        state.currency = action.payload.currencyCode;
+      })
+      .addCase(login.fulfilled, (state, action) => {
+        state.profile.data = action.payload.user;
+        state.profile.status = "succeeded";
+        state.isAuthenticated = true;
+      })
+      .addCase(logout.fulfilled, (state) => {
+        state.profile = initialAsyncState<AuthUser | null>(null);
+        state.isAuthenticated = false;
+      });
   },
 });
 
-export const { setLocale, setCurrency, signOut } = userSlice.actions;
+export const { setCurrency, signOut } = userSlice.actions;
 export default userSlice.reducer;
 
-/* ---- Selectors ---- */
 export const selectUserProfile = (state: RootState) => state.user.profile;
-export const selectLocale = (state: RootState) => state.user.locale;
 export const selectCurrency = (state: RootState) => state.user.currency;
+export const selectIsAuthenticated = (state: RootState) =>
+  state.user.isAuthenticated;

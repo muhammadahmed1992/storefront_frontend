@@ -1,10 +1,16 @@
 import axios, { type AxiosResponse } from "axios";
+import type { PaginationMeta } from "@/lib/api-types";
 
-/** Envelope every API route returns: { success, data, message }. */
+/** NestJS TransformInterceptor envelope. */
 export interface ApiEnvelope<T> {
-  success: boolean;
+  statusCode: number;
+  message: string;
   data: T;
-  message?: string;
+  meta: {
+    page: unknown;
+    pagination: PaginationMeta | null;
+    validationObject: unknown;
+  };
 }
 
 /** Normalized error shape used across thunks and interceptors. */
@@ -13,17 +19,27 @@ export interface ApiError {
   status?: number;
 }
 
-/** Unwrap the standard envelope from an axios response. */
+/** Unwrap the `data` field from a NestJS API response. */
 export function unwrap<T>(response: AxiosResponse<ApiEnvelope<T>>): T {
   return response.data.data;
+}
+
+/** Unwrap a paginated list — items in `data`, pagination in `meta.pagination`. */
+export function unwrapPaginated<T>(
+  response: AxiosResponse<ApiEnvelope<T[]>>
+): { items: T[]; pagination: PaginationMeta | null } {
+  return {
+    items: response.data.data,
+    pagination: response.data.meta?.pagination ?? null,
+  };
 }
 
 /** Convert any thrown value into a predictable ApiError. */
 export function normalizeApiError(error: unknown): ApiError {
   if (axios.isAxiosError(error)) {
-    const envelope = error.response?.data as ApiEnvelope<unknown> | undefined;
+    const body = error.response?.data as ApiEnvelope<unknown> | undefined;
     return {
-      message: envelope?.message ?? error.message ?? "Request failed",
+      message: body?.message ?? error.message ?? "Request failed",
       status: error.response?.status,
     };
   }
@@ -35,7 +51,7 @@ export function getErrorMessage(error: unknown): string {
   return normalizeApiError(error).message;
 }
 
-/** Build a query string, skipping empty values: buildQuery({search: "x"}) → "?search=x" */
+/** Build a query string, skipping empty values. */
 export function buildQuery(
   params: Record<string, string | number | boolean | null | undefined>
 ): string {
