@@ -26,7 +26,7 @@ export default async function HomePage() {
   let brands: Awaited<ReturnType<typeof getBrands>> = [];
   let newestProducts: Awaited<ReturnType<typeof getNewestProducts>> = [];
   let popularProducts: Awaited<ReturnType<typeof getPopularProducts>> = [];
-  let showcaseProducts: [
+  const showcaseProducts: [
     Awaited<ReturnType<typeof getProductsByCategory>>,
     Awaited<ReturnType<typeof getProductsByCategory>>,
   ] = [[], []];

@@ -23,4 +23,5 @@ export {
   Plus as PlusIcon,
   Trash2 as TrashIcon,
   CircleCheck as CheckCircleIcon,
+  Zap as DealIcon,
 } from "lucide-react";

@@ -85,7 +85,7 @@ export default function MobileMenu({ className = "" }: { className?: string }) {
                 </IconButton>
               </header>
 
-              <nav aria-label="Account" className="grid grid-cols-4 gap-1 border-b p-3">
+              <nav aria-label="Account" className="grid grid-cols-3 gap-1 border-b p-3">
                 {userActions.map(({ label, href, Icon, count }) => (
                   <a
                     key={label}
@@ -122,7 +122,7 @@ export default function MobileMenu({ className = "" }: { className?: string }) {
                   ))}
                   <li>
                     <Link
-                      href="/products?sortBy=salesCount&sortDir=desc"
+                      href="/products?sort=salesCount:desc"
                       onClick={close}
                       className="nav-link w-full justify-start"
                     >

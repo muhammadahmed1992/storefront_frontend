@@ -4,12 +4,13 @@ import Image from "next/image";
 import Link from "next/link";
 import IconButton from "@/components/ui/IconButton";
 import { CartIcon, CloseIcon } from "@/components/ui/icons";
-import { formatUsd } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   removeFromCart,
   selectCartLines,
   selectCartSubtotal,
+  selectCurrency,
 } from "@/store/slices";
 
 /**
@@ -22,6 +23,7 @@ export default function CartDropdown() {
   const dispatch = useAppDispatch();
   const lines = useAppSelector(selectCartLines);
   const subtotal = useAppSelector(selectCartSubtotal);
+  const currencyCode = useAppSelector(selectCurrency);
 
   return (
     <div className="dropdown right-0 hidden w-80 p-4 group-hover:block group-focus-within:block">
@@ -65,7 +67,7 @@ export default function CartDropdown() {
 
           <div className="mt-3 flex items-center justify-between border-t pt-3">
             <span className="text-secondary">Subtotal</span>
-            <strong>{formatUsd(subtotal)}</strong>
+            <strong>{formatMoney(subtotal, currencyCode)}</strong>
           </div>
         </>
       )}

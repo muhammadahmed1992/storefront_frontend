@@ -11,23 +11,30 @@ import {
   fetchProducts,
   fetchRecommendedProducts,
 } from "@/services/thunks/productThunks";
-import type { ProductListItem } from "@/lib/api-types";
+import type {
+  PaginationMeta,
+  ProductDetailItem,
+  ProductListItem,
+} from "@/lib/api-types";
 import type { RootState } from "@/store";
 
 interface ProductsState {
   all: AsyncState<ProductListItem[]>;
+  /** meta.pagination of the last fetchProducts call. */
+  allPagination: PaginationMeta | null;
   recommended: AsyncState<ProductListItem[]>;
   featured: AsyncState<ProductListItem[]>;
   newArrivals: AsyncState<ProductListItem[]>;
-  detail: AsyncState<ProductListItem | null>;
+  detail: AsyncState<ProductDetailItem | null>;
 }
 
 const initialState: ProductsState = {
   all: initialAsyncState<ProductListItem[]>([]),
+  allPagination: null,
   recommended: initialAsyncState<ProductListItem[]>([]),
   featured: initialAsyncState<ProductListItem[]>([]),
   newArrivals: initialAsyncState<ProductListItem[]>([]),
-  detail: initialAsyncState<ProductListItem | null>(null),
+  detail: initialAsyncState<ProductDetailItem | null>(null),
 };
 
 const productSlice = createSlice({
@@ -35,11 +42,25 @@ const productSlice = createSlice({
   initialState,
   reducers: {
     clearProductDetail(state) {
-      state.detail = initialAsyncState<ProductListItem | null>(null);
+      state.detail = initialAsyncState<ProductDetailItem | null>(null);
     },
   },
   extraReducers: (builder) => {
-    addAsyncCases(builder, fetchProducts, (s) => s.all);
+    builder
+      .addCase(fetchProducts.pending, (state) => {
+        state.all.status = "loading";
+        state.all.error = null;
+      })
+      .addCase(fetchProducts.fulfilled, (state, action) => {
+        state.all.status = "succeeded";
+        state.all.data = action.payload.items;
+        state.allPagination = action.payload.pagination;
+      })
+      .addCase(fetchProducts.rejected, (state, action) => {
+        state.all.status = "failed";
+        state.all.error =
+          action.payload ?? action.error.message ?? "Request failed";
+      });
     addAsyncCases(builder, fetchRecommendedProducts, (s) => s.recommended);
     addAsyncCases(builder, fetchFeaturedProducts, (s) => s.featured);
     addAsyncCases(builder, fetchNewArrivals, (s) => s.newArrivals);
@@ -51,6 +72,8 @@ export const { clearProductDetail } = productSlice.actions;
 export default productSlice.reducer;
 
 export const selectAllProducts = (state: RootState) => state.products.all;
+export const selectProductsPagination = (state: RootState) =>
+  state.products.allPagination;
 export const selectRecommended = (state: RootState) =>
   state.products.recommended;
 export const selectFeatured = (state: RootState) => state.products.featured;

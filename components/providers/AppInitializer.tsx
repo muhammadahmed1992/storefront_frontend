@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from "react";
 import { useAppDispatch } from "@/store/hooks";
 import {
   fetchCurrentUser,
+  fetchStorefrontFeatures,
   fetchStorefrontSettings,
 } from "@/services/thunks/userThunks";
 import {
@@ -29,6 +30,7 @@ export default function AppInitializer({
       dispatch(setCurrency(initialCurrency));
     }
     dispatch(fetchStorefrontSettings());
+    dispatch(fetchStorefrontFeatures());
 
     dispatch(fetchCurrentUser()).then((result) => {
       if (fetchCurrentUser.fulfilled.match(result)) {

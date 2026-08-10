@@ -8,7 +8,11 @@ import {
   unwrapPaginated,
   type ApiEnvelope,
 } from "@/services/helpers";
-import type { ProductListItem } from "@/lib/api-types";
+import type {
+  PaginationMeta,
+  ProductDetailItem,
+  ProductListItem,
+} from "@/lib/api-types";
 
 export interface ProductQueryParams {
   pageSize?: number;
@@ -18,6 +22,7 @@ export interface ProductQueryParams {
   purchasable?: boolean;
   search?: string;
   categoryId?: number;
+  brandId?: number;
 }
 
 function productsUrl(params: ProductQueryParams = {}): string {
@@ -29,6 +34,7 @@ function productsUrl(params: ProductQueryParams = {}): string {
     purchasable = true,
     search,
     categoryId,
+    brandId,
   } = params;
 
   const query: Record<string, string | number | boolean> = {
@@ -40,6 +46,7 @@ function productsUrl(params: ProductQueryParams = {}): string {
   if (sortDir) query.sortDir = sortDir;
   if (search) query.search = search;
   if (categoryId != null) query["filter[categoryId][eq]"] = categoryId;
+  if (brandId != null) query["filter[brandId][eq]"] = brandId;
 
   return ENDPOINTS.PRODUCTS + buildQuery(query);
 }
@@ -51,13 +58,21 @@ async function fetchProductList(params: ProductQueryParams) {
   return unwrapPaginated(response).items;
 }
 
+export interface PaginatedProducts {
+  items: ProductListItem[];
+  pagination: PaginationMeta | null;
+}
+
 export const fetchProducts = createAsyncThunk<
-  ProductListItem[],
+  PaginatedProducts,
   ProductQueryParams | undefined,
   { rejectValue: string }
 >("products/fetchAll", async (args, { rejectWithValue }) => {
   try {
-    return await fetchProductList(args ?? {});
+    const response = await apiClient.get<ApiEnvelope<ProductListItem[]>>(
+      productsUrl(args ?? {})
+    );
+    return unwrapPaginated(response);
   } catch (error) {
     return rejectWithValue(getErrorMessage(error));
   }
@@ -112,12 +127,12 @@ export const fetchRecommendedProducts = createAsyncThunk<
 });
 
 export const fetchProductById = createAsyncThunk<
-  ProductListItem,
+  ProductDetailItem,
   string,
   { rejectValue: string }
 >("products/fetchById", async (id, { rejectWithValue }) => {
   try {
-    const response = await apiClient.get<ApiEnvelope<ProductListItem>>(
+    const response = await apiClient.get<ApiEnvelope<ProductDetailItem>>(
       ENDPOINTS.PRODUCT_DETAIL(id)
     );
     return unwrap(response);

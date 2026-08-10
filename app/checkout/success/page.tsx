@@ -33,15 +33,15 @@ export default async function CheckoutSuccessPage({
             ) : (
               "Your order has been placed. "
             )}
-            You will receive a confirmation email with tracking details as soon
-            as it ships.
+            Please keep the total ready in cash — you pay when the courier
+            arrives.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Link href="/account/orders" className="btn btn-primary">
-              View my orders
-            </Link>
-            <Link href="/products" className="btn btn-default">
+            <Link href="/products" className="btn btn-primary">
               Continue shopping
+            </Link>
+            <Link href="/" className="btn btn-default">
+              Back to home
             </Link>
           </div>
         </div>

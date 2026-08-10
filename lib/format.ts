@@ -1,1 +1,1 @@
-export { formatMoney, formatUsd, parsePrice } from "@/lib/product-display";
+export { formatMoney, parsePrice } from "@/lib/product-display";

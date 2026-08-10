@@ -6,6 +6,8 @@ export interface ProductRef {
   id: string;
   productId?: number;
   variantId?: number;
+  /** Display-only variant SKU. */
+  sku?: string;
   name: string;
   price: string;
   oldPrice?: string;

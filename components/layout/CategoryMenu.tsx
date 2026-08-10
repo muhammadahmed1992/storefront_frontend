@@ -44,11 +44,9 @@ export default function CategoryMenu() {
     };
   }, [open]);
 
-  useEffect(() => {
-    if (activeIndex >= roots.length) setActiveIndex(0);
-  }, [roots.length, activeIndex]);
-
-  const activeGroup: CategoryTreeNode | undefined = roots[activeIndex];
+  // Clamp instead of resetting state when the tree shrinks.
+  const currentIndex = activeIndex < roots.length ? activeIndex : 0;
+  const activeGroup: CategoryTreeNode | undefined = roots[currentIndex];
 
   return (
     <li
@@ -86,7 +84,7 @@ export default function CategoryMenu() {
                     onMouseEnter={() => setActiveIndex(index)}
                     onFocus={() => setActiveIndex(index)}
                     className={`dropdown-item flex items-center gap-2 ${
-                      index === activeIndex
+                      index === currentIndex
                         ? "bg-alpha-1 text-neutral-1000"
                         : ""
                     }`.trim()}

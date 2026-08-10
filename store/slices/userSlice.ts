@@ -5,6 +5,7 @@ import {
 } from "@/store/asyncState";
 import {
   fetchCurrentUser,
+  fetchStorefrontFeatures,
   fetchStorefrontSettings,
   login,
   logout,
@@ -16,12 +17,15 @@ interface UserState {
   profile: AsyncState<AuthUser | null>;
   currency: string;
   isAuthenticated: boolean;
+  /** Tenant feature flags; null until loaded (treated as "all enabled"). */
+  features: string[] | null;
 }
 
 const initialState: UserState = {
   profile: initialAsyncState<AuthUser | null>(null),
   currency: "EUR",
   isAuthenticated: false,
+  features: null,
 };
 
 const userSlice = createSlice({
@@ -56,6 +60,9 @@ const userSlice = createSlice({
       .addCase(fetchStorefrontSettings.fulfilled, (state, action) => {
         state.currency = action.payload.currencyCode;
       })
+      .addCase(fetchStorefrontFeatures.fulfilled, (state, action) => {
+        state.features = action.payload;
+      })
       .addCase(login.fulfilled, (state, action) => {
         state.profile.data = action.payload.user;
         state.profile.status = "succeeded";
@@ -75,3 +82,12 @@ export const selectUserProfile = (state: RootState) => state.user.profile;
 export const selectCurrency = (state: RootState) => state.user.currency;
 export const selectIsAuthenticated = (state: RootState) =>
   state.user.isAuthenticated;
+
+/**
+ * Feature flag check ("campaigns" | "promotions" | "discounts" | …).
+ * Before flags load (or when the backend is down) everything is treated
+ * as enabled so core shopping UI never disappears by accident.
+ */
+export const selectFeatureEnabled =
+  (feature: string) => (state: RootState) =>
+    state.user.features === null || state.user.features.includes(feature);

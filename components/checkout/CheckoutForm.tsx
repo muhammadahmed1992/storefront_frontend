@@ -1,18 +1,28 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import Container from "@/components/ui/Container";
 import EmptyState from "@/components/ui/EmptyState";
+import PromoCodeBox from "@/components/cart/PromoCodeBox";
 import { CartIcon } from "@/components/ui/icons";
-import { formatUsd, parsePrice } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
+import { getErrorMessage } from "@/services/helpers";
+import { createOrder, previewOrder } from "@/services/orders";
+import type { OrderItemInput, OrderPreview } from "@/lib/api-types";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   clearCart,
   selectCartLines,
-  selectCartSubtotal,
+  selectCurrency,
+  selectPromoCode,
 } from "@/store/slices";
+
+const DELIVERY_TYPES = [
+  { value: "standard", label: "Standard delivery" },
+  { value: "express", label: "Express delivery" },
+] as const;
 
 function Field({
   label,
@@ -20,29 +30,131 @@ function Field({
 }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label className="grid gap-1">
-      <span className="text-sm text-secondary">{label}</span>
+      <span className="text-sm text-secondary">
+        {label}
+        {!inputProps.required && " (optional)"}
+      </span>
       <input className="form-control" {...inputProps} />
     </label>
   );
 }
 
-/** Checkout page body: /checkout — mock order flow ending in /checkout/success. */
+function TotalsRow({
+  label,
+  value,
+  negative = false,
+}: {
+  label: string;
+  value: string;
+  negative?: boolean;
+}) {
+  return (
+    <div className="flex justify-between">
+      <dt className="text-secondary">{label}</dt>
+      <dd className={negative ? "text-green-600" : undefined}>
+        {negative && "−"}
+        {value}
+      </dd>
+    </div>
+  );
+}
+
+/**
+ * Checkout page body: /checkout.
+ * Totals come from POST /orders/preview; placing the order does
+ * POST /orders with the previewed total as expectedTotal. COD only.
+ */
 export default function CheckoutForm() {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const lines = useAppSelector(selectCartLines);
-  const subtotal = useAppSelector(selectCartSubtotal);
-  const [placing, setPlacing] = useState(false);
-  const freeShipping = subtotal >= 50;
-  const shipping = freeShipping ? 0 : 6.9;
+  const currencyCode = useAppSelector(selectCurrency);
+  const promoCode = useAppSelector(selectPromoCode);
 
-  const placeOrder = (event: FormEvent<HTMLFormElement>) => {
+  const [deliveryType, setDeliveryType] = useState<string>("standard");
+  const [previewResult, setPreviewResult] = useState<{
+    key: string;
+    preview?: OrderPreview;
+    error?: string;
+  } | null>(null);
+  const [placing, setPlacing] = useState(false);
+  const [placeError, setPlaceError] = useState<string | null>(null);
+
+  const items: OrderItemInput[] = lines
+    .filter((line) => line.productId != null)
+    .map((line) => ({
+      productId: line.productId as number,
+      variantId: line.variantId,
+      quantity: line.quantity,
+    }));
+  const itemsKey = JSON.stringify(items);
+  const previewKey = `${itemsKey}|${promoCode ?? ""}|${deliveryType}`;
+
+  useEffect(() => {
+    const parsedItems = JSON.parse(itemsKey) as OrderItemInput[];
+    if (parsedItems.length === 0) return;
+    let cancelled = false;
+    const key = `${itemsKey}|${promoCode ?? ""}|${deliveryType}`;
+    previewOrder({
+      items: parsedItems,
+      promoCode: promoCode ?? undefined,
+      deliveryType,
+    })
+      .then((result) => {
+        if (!cancelled) setPreviewResult({ key, preview: result });
+      })
+      .catch((error) => {
+        if (!cancelled) setPreviewResult({ key, error: getErrorMessage(error) });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [itemsKey, promoCode, deliveryType]);
+
+  // Loading/error/success are derived: a result only counts for the request
+  // that produced it, so stale previews never show for the current cart.
+  const current = previewResult?.key === previewKey ? previewResult : null;
+  const preview = current?.preview ?? null;
+  const previewError = current?.error ?? null;
+  const previewStatus: "loading" | "succeeded" | "failed" = current
+    ? current.error
+      ? "failed"
+      : "succeeded"
+    : "loading";
+
+  const placeOrder = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!preview) return;
+
+    const form = new FormData(event.currentTarget);
+    const optional = (name: string) => {
+      const value = String(form.get(name) ?? "").trim();
+      return value || undefined;
+    };
+
     setPlacing(true);
-    // Demo flow: a real implementation would POST the order here.
-    const orderId = `ORD-${Math.floor(10000 + Math.random() * 90000)}`;
-    dispatch(clearCart());
-    router.push(`/checkout/success?order=${orderId}`);
+    setPlaceError(null);
+    try {
+      const order = await createOrder({
+        items,
+        promoCode: promoCode ?? undefined,
+        deliveryType,
+        phone: String(form.get("phone") ?? "").trim(),
+        address: String(form.get("address") ?? "").trim(),
+        city: optional("city"),
+        country: optional("country"),
+        postalCode: optional("postalCode"),
+        notes: optional("notes"),
+        paymentMethod: "cod",
+        expectedTotal: preview.total,
+      });
+      dispatch(clearCart());
+      const reference = order.orderNumber ?? String(order.id);
+      router.push(`/checkout/success?order=${encodeURIComponent(reference)}`);
+    } catch (error) {
+      setPlaceError(getErrorMessage(error));
+      setPlacing(false);
+    }
   };
 
   return (
@@ -70,66 +182,86 @@ export default function CheckoutForm() {
           >
             <div className="grid gap-6">
               <fieldset className="card grid gap-4 p-5">
-                <legend className="sr-only">Contact</legend>
-                <h5>Contact</h5>
-                <Field
-                  label="Email address"
-                  type="email"
-                  name="email"
-                  autoComplete="email"
-                  required
-                />
-              </fieldset>
-
-              <fieldset className="card grid gap-4 p-5">
-                <legend className="sr-only">Shipping address</legend>
-                <h5>Shipping address</h5>
+                <legend className="sr-only">Delivery details</legend>
+                <h5>Delivery details</h5>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="First name" name="firstName" autoComplete="given-name" required />
-                  <Field label="Last name" name="lastName" autoComplete="family-name" required />
-                </div>
-                <Field label="Street address" name="address" autoComplete="street-address" required />
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <Field label="City" name="city" autoComplete="address-level2" required />
-                  <Field label="Postal code" name="zip" autoComplete="postal-code" required />
+                  <Field
+                    label="Phone number"
+                    type="tel"
+                    name="phone"
+                    autoComplete="tel"
+                    required
+                  />
                   <label className="grid gap-1">
-                    <span className="text-sm text-secondary">Country</span>
-                    <select name="country" className="form-select" defaultValue="Germany" required>
-                      <option>Germany</option>
-                      <option>Austria</option>
-                      <option>Netherlands</option>
-                      <option>Portugal</option>
-                      <option>United States</option>
+                    <span className="text-sm text-secondary">Delivery type</span>
+                    <select
+                      name="deliveryType"
+                      value={deliveryType}
+                      onChange={(event) => setDeliveryType(event.target.value)}
+                      className="form-select"
+                    >
+                      {DELIVERY_TYPES.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
                     </select>
                   </label>
                 </div>
+                <Field
+                  label="Street address"
+                  name="address"
+                  autoComplete="street-address"
+                  required
+                />
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <Field label="City" name="city" autoComplete="address-level2" />
+                  <Field
+                    label="Postal code"
+                    name="postalCode"
+                    autoComplete="postal-code"
+                  />
+                  <Field
+                    label="Country"
+                    name="country"
+                    autoComplete="country-name"
+                  />
+                </div>
+                <label className="grid gap-1">
+                  <span className="text-sm text-secondary">
+                    Order notes (optional)
+                  </span>
+                  <textarea
+                    name="notes"
+                    rows={3}
+                    placeholder="Anything the courier should know?"
+                    className="form-control h-auto py-2"
+                  />
+                </label>
               </fieldset>
 
-              <fieldset className="card grid gap-4 p-5">
+              <fieldset className="card grid gap-3 p-5">
                 <legend className="sr-only">Payment</legend>
                 <h5>Payment</h5>
                 <label className="flex items-center gap-3">
-                  <input type="radio" name="payment" value="card" defaultChecked />
-                  Credit or debit card
-                </label>
-                <div className="grid gap-4 sm:grid-cols-[1fr_120px_120px]">
-                  <Field label="Card number" name="cardNumber" inputMode="numeric" placeholder="1234 5678 9012 3456" required />
-                  <Field label="Expiry" name="cardExpiry" placeholder="MM/YY" required />
-                  <Field label="CVC" name="cardCvc" inputMode="numeric" placeholder="123" required />
-                </div>
-                <label className="flex items-center gap-3">
-                  <input type="radio" name="payment" value="cod" />
+                  <input
+                    type="radio"
+                    name="payment"
+                    value="cod"
+                    defaultChecked
+                    readOnly
+                  />
                   Cash on delivery
                 </label>
                 <p className="text-sm text-secondary">
-                  Demo checkout — no payment is processed and no card data is
-                  stored.
+                  Pay in cash when your order arrives. Online payment is not
+                  available yet.
                 </p>
               </fieldset>
             </div>
 
-            <aside className="card p-5">
-              <h5 className="mb-4">Your order</h5>
+            <aside className="card grid gap-4 p-5">
+              <h5>Your order</h5>
               <ul className="grid gap-3">
                 {lines.map((line) => (
                   <li key={line.id} className="flex items-center gap-3">
@@ -148,34 +280,66 @@ export default function CheckoutForm() {
                         {line.quantity} × {line.price}
                       </span>
                     </span>
-                    <strong className="text-sm">
-                      {formatUsd(parsePrice(line.price) * line.quantity)}
-                    </strong>
                   </li>
                 ))}
               </ul>
-              <dl className="mt-4 grid gap-2 border-t pt-4">
-                <div className="flex justify-between">
-                  <dt className="text-secondary">Subtotal</dt>
-                  <dd>{formatUsd(subtotal)}</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-secondary">Shipping</dt>
-                  <dd>{freeShipping ? "Free" : formatUsd(shipping)}</dd>
-                </div>
-                <div className="flex justify-between border-t pt-2 text-lg">
-                  <dt>Total</dt>
-                  <dd>
-                    <strong>{formatUsd(subtotal + shipping)}</strong>
-                  </dd>
-                </div>
-              </dl>
+
+              <PromoCodeBox items={items} />
+
+              <div className="border-t pt-4">
+                {previewStatus === "loading" ? (
+                  <div aria-busy className="grid gap-2 animate-pulse">
+                    <div className="h-4 w-full rounded-full bg-neutral-200" />
+                    <div className="h-4 w-2/3 rounded-full bg-neutral-200" />
+                    <div className="h-6 w-1/2 rounded-full bg-neutral-200" />
+                  </div>
+                ) : previewStatus === "failed" ? (
+                  <p className="text-sm text-red-600">
+                    Could not calculate totals: {previewError}
+                  </p>
+                ) : preview ? (
+                  <dl className="grid gap-2">
+                    <TotalsRow
+                      label="Subtotal"
+                      value={formatMoney(preview.subtotal, currencyCode)}
+                    />
+                    {preview.discount > 0 && (
+                      <TotalsRow
+                        label="Discount"
+                        value={formatMoney(preview.discount, currencyCode)}
+                        negative
+                      />
+                    )}
+                    <TotalsRow
+                      label="Delivery"
+                      value={
+                        preview.deliveryFee > 0
+                          ? formatMoney(preview.deliveryFee, currencyCode)
+                          : "Free"
+                      }
+                    />
+                    <div className="flex justify-between border-t pt-2 text-lg">
+                      <dt>Total</dt>
+                      <dd>
+                        <strong>
+                          {formatMoney(preview.total, currencyCode)}
+                        </strong>
+                      </dd>
+                    </div>
+                  </dl>
+                ) : null}
+              </div>
+
+              {placeError && (
+                <p className="text-sm text-red-600">{placeError}</p>
+              )}
+
               <button
                 type="submit"
-                disabled={placing}
-                className="btn btn-primary btn-lg mt-4 w-full disabled:opacity-60"
+                disabled={placing || previewStatus !== "succeeded"}
+                className="btn btn-primary btn-lg w-full disabled:opacity-60"
               >
-                {placing ? "Placing order…" : "Place order"}
+                {placing ? "Placing order…" : "Place order (COD)"}
               </button>
             </aside>
           </form>

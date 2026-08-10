@@ -3,17 +3,23 @@
 import Image from "next/image";
 import Link from "next/link";
 import IconButton from "@/components/ui/IconButton";
-import { CartIcon, HeartIcon } from "@/components/ui/icons";
+import RatingStars from "@/components/ui/RatingStars";
+import { CartIcon, DealIcon, HeartIcon } from "@/components/ui/icons";
 import type { ProductListItem } from "@/lib/api-types";
 import { resolveMediaUrl } from "@/lib/media";
 import {
+  getDefaultVariant,
   getProductDisplayPrice,
   getProductHref,
   toCartRef,
+  toWishlistRef,
 } from "@/lib/product-display";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { addToCart } from "@/store/slices";
-import { selectCurrency } from "@/store/slices/userSlice";
+import {
+  selectCurrency,
+  selectFeatureEnabled,
+} from "@/store/slices/userSlice";
 import {
   selectIsWishlisted,
   toggleWishlistLocal,
@@ -36,21 +42,27 @@ export default function ProductCard({
   const currencyCode = useAppSelector(selectCurrency);
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const wishlisted = useAppSelector(selectIsWishlisted(product.id));
-  const { price, oldPrice } = getProductDisplayPrice(product, currencyCode);
+  const showDiscounts = useAppSelector(selectFeatureEnabled("discounts"));
+  const { price, oldPrice } = getProductDisplayPrice(
+    product,
+    currencyCode,
+    showDiscounts
+  );
   const href = getProductHref(product);
   const imageSrc = resolveMediaUrl(product.primaryImageUrl);
 
+  const variant = getDefaultVariant(product);
+  const stock = variant?.stockQuantity ?? 0;
+  const discountPercent =
+    showDiscounts && oldPrice ? variant?.discountPercent : null;
+  const rating = product.averageRating ?? null;
+  const sold = product.salesCount ?? null;
+
   const handleWishlist = () => {
-    const ref = toCartRef(product, currencyCode);
     if (isAuthenticated) {
-      dispatch(
-        toggleWishlistApi({
-          productId: product.id,
-          variantId: ref.variantId,
-        })
-      );
+      dispatch(toggleWishlistApi({ productId: product.id }));
     } else {
-      dispatch(toggleWishlistLocal(ref));
+      dispatch(toggleWishlistLocal(toWishlistRef(product, currencyCode)));
     }
   };
 
@@ -81,8 +93,12 @@ export default function ProductCard({
         />
       </IconButton>
 
-      {large ? (
-        <div className="relative flex-1 min-h-90 bg-neutral-200 overflow-hidden">
+      <div
+        className={`relative overflow-hidden bg-neutral-200 ${
+          large ? "flex-1 min-h-90" : ""
+        }`.trim()}
+      >
+        {large ? (
           <Image
             src={imageSrc}
             alt={product.name}
@@ -90,9 +106,7 @@ export default function ProductCard({
             sizes="(min-width: 1201px) 50vw, 100vw"
             className="object-cover transition-transform duration-300 ease-out group-hover:scale-105"
           />
-        </div>
-      ) : (
-        <div className="bg-neutral-200 overflow-hidden">
+        ) : (
           <Image
             src={imageSrc}
             alt={product.name}
@@ -100,31 +114,74 @@ export default function ProductCard({
             height={500}
             className="w-full h-55 transition-transform duration-300 ease-out group-hover:scale-105 object-cover"
           />
-        </div>
-      )}
+        )}
 
-      <div className="p-4 grid gap-2 justify-items-start">
-        <div className={large ? "text-xl" : undefined}>
-          <strong>{price}</strong>{" "}
-          {oldPrice && <del className="text-secondary">{oldPrice}</del>}
-        </div>
-        <p className={`text-secondary ${large ? "text-lg" : ""}`.trim()}>
-          {product.name}
-        </p>
-        {cta && <span className="btn btn-default mt-1">{cta}</span>}
-        <button
-          type="button"
+        {/* Floating add-to-cart, AliExpress style. */}
+        <IconButton
+          label={`Add ${product.name} to cart`}
+          disabled={!product.isPurchasable}
           onClick={() =>
             dispatch(
               addToCart({ ...toCartRef(product, currencyCode), quantity: 1 })
             )
           }
-          disabled={!product.isPurchasable}
-          className="btn btn-primary z-20 mt-1 w-full disabled:opacity-50"
+          className="absolute bottom-3 right-3 z-20 h-10 w-10 rounded-full bg-white shadow-card disabled:opacity-50"
         >
           <CartIcon />
-          Add to cart
-        </button>
+        </IconButton>
+
+        {discountPercent != null && (
+          <span className="absolute bottom-0 left-0 z-10 flex items-center gap-1 rounded-tr-base bg-red-600 px-2 py-1 text-xs font-bold uppercase tracking-wide text-white">
+            Deal · −{discountPercent}%
+          </span>
+        )}
+      </div>
+
+      <div className="p-4 grid content-start gap-1.5 justify-items-start">
+        <p className={`text-neutral-1000 line-clamp-2 ${large ? "text-lg" : "text-sm"}`.trim()}>
+          {product.brandName && (
+            <span className="mr-1.5 inline-block rounded-sm bg-primary-100 px-1.5 py-0.5 align-middle text-xs font-semibold text-primary-700">
+              {product.brandName}
+            </span>
+          )}
+          {product.name}
+        </p>
+
+        <div className={large ? "text-2xl" : "text-xl"}>
+          <strong className={oldPrice ? "text-red-600" : undefined}>
+            {price}
+          </strong>{" "}
+          {oldPrice && (
+            <del className="text-sm font-normal text-secondary">{oldPrice}</del>
+          )}
+        </div>
+
+        {(rating != null || sold != null) && (
+          <p className="flex flex-wrap items-center gap-x-2 text-sm text-secondary">
+            {rating != null && (
+              <RatingStars rating={rating} value={rating.toFixed(1)} />
+            )}
+            {rating != null && sold != null && <span aria-hidden>|</span>}
+            {sold != null && <span>{sold.toLocaleString("en-US")} sold</span>}
+          </p>
+        )}
+
+        {discountPercent != null && (
+          <p className="flex items-center gap-1 text-sm font-semibold text-red-600">
+            <DealIcon aria-hidden className="h-4 w-4 fill-red-600" />
+            Save {discountPercent}% right now
+          </p>
+        )}
+
+        {!product.isPurchasable || stock === 0 ? (
+          <p className="text-sm font-semibold text-red-600">Out of stock</p>
+        ) : stock <= 5 ? (
+          <p className="text-sm font-semibold text-orange-600">
+            Only {stock} left
+          </p>
+        ) : null}
+
+        {cta && <span className="btn btn-default mt-1">{cta}</span>}
       </div>
     </div>
   );

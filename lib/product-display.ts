@@ -1,4 +1,5 @@
 import type { ProductListItem, ProductVariant } from "@/lib/api-types";
+import { resolveMediaUrl } from "@/lib/media";
 
 const CURRENCY_SYMBOLS: Record<string, string> = {
   PKR: "Rs.",
@@ -25,28 +26,24 @@ export function formatMoney(amount: number, currencyCode = "EUR"): string {
   return `${symbol}${formatted}`;
 }
 
-/** @deprecated Use formatMoney with settings currencyCode. */
-export function formatUsd(amount: number): string {
-  return formatMoney(amount, "USD");
-}
-
 export function getDefaultVariant(product: ProductListItem): ProductVariant | undefined {
   const active = product.variants.filter((v) => v.isActive);
   const inStock = active.filter((v) => v.stockQuantity > 0);
   return inStock[0] ?? active[0] ?? product.variants[0];
 }
 
-export function getProductDisplayPrice(
-  product: ProductListItem,
-  currencyCode: string
+export function getVariantDisplayPrice(
+  variant: ProductVariant | undefined,
+  showMrp: boolean,
+  currencyCode: string,
+  showDiscounts = true
 ): { price: string; oldPrice?: string } {
-  const variant = getDefaultVariant(product);
   if (!variant) return { price: formatMoney(0, currencyCode) };
 
   const finalPrice = variant.finalPrice ?? variant.price;
   const reference = variant.price;
 
-  if (product.showMrp && reference > finalPrice && reference > 0) {
+  if (showDiscounts && showMrp && reference > finalPrice && reference > 0) {
     return {
       price: formatMoney(finalPrice, currencyCode),
       oldPrice: formatMoney(reference, currencyCode),
@@ -54,6 +51,19 @@ export function getProductDisplayPrice(
   }
 
   return { price: formatMoney(finalPrice, currencyCode) };
+}
+
+export function getProductDisplayPrice(
+  product: ProductListItem,
+  currencyCode: string,
+  showDiscounts = true
+): { price: string; oldPrice?: string } {
+  return getVariantDisplayPrice(
+    getDefaultVariant(product),
+    product.showMrp,
+    currencyCode,
+    showDiscounts
+  );
 }
 
 export function getProductHref(product: ProductListItem): string {
@@ -66,16 +76,29 @@ export function getProductHref(product: ProductListItem): string {
   return `/products/${product.id}`;
 }
 
-export function toCartRef(product: ProductListItem, currencyCode: string) {
-  const variant = getDefaultVariant(product);
-  const { price, oldPrice } = getProductDisplayPrice(product, currencyCode);
+export function toCartRef(
+  product: ProductListItem,
+  currencyCode: string,
+  variant: ProductVariant | undefined = getDefaultVariant(product)
+) {
+  const { price, oldPrice } = getVariantDisplayPrice(
+    variant,
+    product.showMrp,
+    currencyCode
+  );
   return {
-    id: String(product.id),
+    id: variant ? `${product.id}-${variant.id}` : String(product.id),
     productId: product.id,
     variantId: variant?.id,
+    sku: variant?.sku,
     name: product.name,
     price,
     oldPrice,
-    image: product.primaryImageUrl ?? "",
+    image: resolveMediaUrl(product.primaryImageUrl),
   };
+}
+
+/** Wishlist snapshot — keyed by product id (wishlists are product-level). */
+export function toWishlistRef(product: ProductListItem, currencyCode: string) {
+  return { ...toCartRef(product, currencyCode), id: String(product.id) };
 }

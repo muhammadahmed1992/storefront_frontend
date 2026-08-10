@@ -2,7 +2,6 @@
 
 import { CountBadge } from "@/components/ui/IconButton";
 import CartDropdown from "@/components/layout/CartDropdown";
-import OrdersDropdown from "@/components/layout/OrdersDropdown";
 import {
   useUserActions,
   type UserAction,
@@ -41,7 +40,6 @@ export default function HeaderActions() {
         <div key={action.id} className="group relative">
           <ActionLink action={action} />
           {action.id === "cart" && <CartDropdown />}
-          {action.id === "orders" && <OrdersDropdown />}
         </div>
       ))}
     </div>

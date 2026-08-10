@@ -6,7 +6,12 @@ import {
   unwrap,
   type ApiEnvelope,
 } from "@/services/helpers";
-import type { AuthUser, LoginResponse, StorefrontSettings } from "@/lib/api-types";
+import type {
+  AuthUser,
+  LoginResponse,
+  StorefrontFeatures,
+  StorefrontSettings,
+} from "@/lib/api-types";
 
 export type { AuthUser as UserProfile };
 
@@ -20,6 +25,21 @@ export const fetchStorefrontSettings = createAsyncThunk<
       ENDPOINTS.STOREFRONT_SETTINGS
     );
     return unwrap(response);
+  } catch (error) {
+    return rejectWithValue(getErrorMessage(error));
+  }
+});
+
+export const fetchStorefrontFeatures = createAsyncThunk<
+  string[],
+  void,
+  { rejectValue: string }
+>("user/fetchFeatures", async (_, { rejectWithValue }) => {
+  try {
+    const response = await apiClient.get<ApiEnvelope<StorefrontFeatures>>(
+      ENDPOINTS.STOREFRONT_FEATURES
+    );
+    return unwrap(response).enabledFeatures ?? [];
   } catch (error) {
     return rejectWithValue(getErrorMessage(error));
   }

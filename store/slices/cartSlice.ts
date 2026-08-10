@@ -8,12 +8,15 @@ export interface CartLine extends ProductRef {
 }
 
 interface CartState {
-  /** Lines keyed by product id for O(1) lookups and updates. */
+  /** Lines keyed by product/variant ref id for O(1) lookups and updates. */
   lines: Record<string, CartLine>;
+  /** Promo code validated via POST /promotions/validate; sent with checkout. */
+  promoCode: string | null;
 }
 
 const initialState: CartState = {
   lines: {},
+  promoCode: null,
 };
 
 const cartSlice = createSlice({
@@ -49,12 +52,21 @@ const cartSlice = createSlice({
     },
     clearCart(state) {
       state.lines = {};
+      state.promoCode = null;
+    },
+    setPromoCode(state, action: PayloadAction<string | null>) {
+      state.promoCode = action.payload;
     },
   },
 });
 
-export const { addToCart, removeFromCart, setQuantity, clearCart } =
-  cartSlice.actions;
+export const {
+  addToCart,
+  removeFromCart,
+  setQuantity,
+  clearCart,
+  setPromoCode,
+} = cartSlice.actions;
 export default cartSlice.reducer;
 
 /* ---- Selectors ---- */
@@ -71,6 +83,8 @@ export const selectCartCount = createSelector([selectCartLineMap], (lines) =>
 
 export const selectIsInCart = (id: string) => (state: RootState) =>
   Boolean(state.cart.lines[id]);
+
+export const selectPromoCode = (state: RootState) => state.cart.promoCode;
 
 /** Cart subtotal in currency units — drives the header dropdown and cart page. */
 export const selectCartSubtotal = createSelector([selectCartLineMap], (lines) =>

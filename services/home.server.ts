@@ -66,6 +66,39 @@ export async function getCampaigns(
   }
 }
 
+export async function getCampaignBySlug(
+  slug: string
+): Promise<CampaignListItem> {
+  const { data } = await serverGet<CampaignListItem>(
+    ENDPOINTS.STOREFRONT_CAMPAIGN_DETAIL(slug)
+  );
+  return data;
+}
+
+export async function getCampaignProducts(
+  slug: string,
+  pageSize = 24
+): Promise<ProductListItem[]> {
+  const { items } = await serverGetList<ProductListItem>(
+    ENDPOINTS.STOREFRONT_CAMPAIGN_PRODUCTS(slug),
+    { pageSize }
+  );
+  return items;
+}
+
+/** Depth-first search of the category tree for a slug. */
+export function findCategoryBySlug(
+  tree: CategoryTreeNode[],
+  slug: string
+): CategoryTreeNode | null {
+  for (const node of tree) {
+    if (node.slug === slug) return node;
+    const child = findCategoryBySlug(node.children ?? [], slug);
+    if (child) return child;
+  }
+  return null;
+}
+
 export async function getNewestProducts(
   pageSize = 20
 ): Promise<ProductListItem[]> {

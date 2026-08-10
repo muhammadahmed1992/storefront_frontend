@@ -1,23 +1,38 @@
 "use client";
 
 import { useEffect } from "react";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Container from "@/components/ui/Container";
 import EmptyState from "@/components/ui/EmptyState";
+import Pagination from "@/components/ui/Pagination";
 import ProductCard from "@/components/ui/ProductCard";
 import { SearchIcon } from "@/components/ui/icons";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { selectAllProducts } from "@/store/slices";
+import {
+  selectAllProducts,
+  selectProductsPagination,
+} from "@/store/slices";
 import { fetchProducts } from "@/services/thunks/productThunks";
 
 export default function SearchResults() {
   const dispatch = useAppDispatch();
-  const query = useSearchParams().get("q")?.trim() ?? "";
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const query = searchParams.get("q")?.trim() ?? "";
+  const page = Math.max(1, Number(searchParams.get("page")) || 1);
   const { data: products, status, error } = useAppSelector(selectAllProducts);
+  const pagination = useAppSelector(selectProductsPagination);
 
   useEffect(() => {
-    dispatch(fetchProducts({ search: query, pageSize: 40 }));
-  }, [query, dispatch]);
+    dispatch(fetchProducts({ search: query, page, pageSize: 24 }));
+  }, [query, page, dispatch]);
+
+  const goToPage = (value: number) => {
+    const next = new URLSearchParams(searchParams.toString());
+    next.set("page", String(value));
+    router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+  };
 
   return (
     <section className="my-5">
@@ -53,11 +68,16 @@ export default function SearchResults() {
             ctaHref="/products"
           />
         ) : status === "succeeded" ? (
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-            {products.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+              {products.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+            {pagination && (
+              <Pagination pagination={pagination} onPageChange={goToPage} />
+            )}
+          </>
         ) : (
           <div
             aria-busy

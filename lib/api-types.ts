@@ -69,6 +69,10 @@ export interface ProductListItem {
   isPurchasable: boolean;
   showMrp: boolean;
   primaryImageUrl: string | null;
+  /** Aggregates rendered on cards when the backend includes them. */
+  averageRating?: number | null;
+  reviewCount?: number | null;
+  salesCount?: number | null;
   variants: ProductVariant[];
 }
 
@@ -93,6 +97,108 @@ export interface CampaignListItem {
   discountValue: string;
   validUntil: string | Date;
   status: string;
+}
+
+export interface ProductImage {
+  id: number;
+  url: string;
+  isPrimary?: boolean;
+  displayOrder?: number | null;
+}
+
+export interface ProductAttribute {
+  id: number;
+  name: string;
+  value: string;
+}
+
+export interface ProductIngredient {
+  id: number;
+  name: string;
+}
+
+/** Full product returned by GET /products/:id. */
+export interface ProductDetailItem extends ProductListItem {
+  description?: string | null;
+  shortDescription?: string | null;
+  images?: ProductImage[];
+  attributes?: ProductAttribute[];
+  ingredients?: ProductIngredient[];
+}
+
+export interface ReviewItem {
+  id: number;
+  productId: number;
+  userId?: number;
+  rating: number;
+  title: string | null;
+  comment: string | null;
+  userName?: string | null;
+  status?: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface ReviewStats {
+  averageRating: number;
+  totalReviews: number;
+  /** Count per star value, keyed "1"–"5". */
+  distribution?: Record<string, number>;
+}
+
+export interface WishlistEntry {
+  id: number;
+  productId: number;
+  variantId: number | null;
+  createdAt?: string;
+  product?: ProductListItem | null;
+}
+
+export interface OrderItemInput {
+  productId: number;
+  variantId?: number;
+  quantity: number;
+}
+
+export interface OrderPreviewPayload {
+  items: OrderItemInput[];
+  promoCode?: string;
+  deliveryType?: string;
+}
+
+/** Totals computed by POST /orders/preview — rendered as-is, never recomputed. */
+export interface OrderPreview {
+  subtotal: number;
+  discount: number;
+  deliveryFee: number;
+  total: number;
+  currencyCode?: string;
+}
+
+export interface CreateOrderPayload extends OrderPreviewPayload {
+  phone: string;
+  address: string;
+  city?: string;
+  country?: string;
+  postalCode?: string;
+  notes?: string;
+  paymentMethod: "cod";
+  expectedTotal: number;
+}
+
+export interface OrderCreated {
+  id: number;
+  orderNumber?: string;
+  status?: string;
+  total?: number;
+}
+
+export interface PromotionValidation {
+  valid: boolean;
+  promoCode?: string;
+  discount?: number;
+  discountType?: string;
+  message?: string;
 }
 
 export interface AuthUser {

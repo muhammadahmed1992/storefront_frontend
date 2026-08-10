@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  OrdersIcon,
   HeartIcon,
   CartIcon,
   UserIcon,
@@ -14,11 +13,6 @@ import {
   selectUserProfile,
 } from "@/store/slices/userSlice";
 import { getDisplayName } from "@/services/thunks/userThunks";
-import { recentOrders } from "@/lib/home-data";
-
-const activeOrderCount = recentOrders.filter(
-  (order) => order.status !== "Delivered"
-).length;
 
 export function useUserActions() {
   const cartCount = useAppSelector(selectCartCount);
@@ -31,16 +25,9 @@ export function useUserActions() {
       ? getDisplayName(profile.data).split(" ")[0] ?? "Account"
       : "Sign in";
 
-  const accountHref = isAuthenticated ? "/account/orders" : "/signin";
+  const accountHref = isAuthenticated ? "/account" : "/signin";
 
   return [
-    {
-      id: "orders",
-      label: "Orders",
-      href: "/account/orders",
-      Icon: OrdersIcon,
-      count: activeOrderCount,
-    },
     {
       id: "saved",
       label: "Saved",

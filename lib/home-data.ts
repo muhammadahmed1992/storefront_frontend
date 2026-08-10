@@ -41,64 +41,6 @@ export interface FooterColumn {
   links: string[];
 }
 
-export type OrderStatus = "Delivered" | "In transit" | "Processing";
-
-export interface OrderItem {
-  name: string;
-  price: string;
-  quantity: number;
-  image: string;
-}
-
-/** Order shown in the header dropdown and the account orders pages. */
-export interface OrderSummary {
-  id: string;
-  placedOn: string;
-  status: OrderStatus;
-  total: string;
-  image: string;
-  itemCount: number;
-  items: OrderItem[];
-}
-
-export const recentOrders: OrderSummary[] = [
-  {
-    id: "ORD-24051",
-    placedOn: "Jul 28, 2026",
-    status: "In transit",
-    total: "$218.00",
-    image: "/images/product-tech/8.png",
-    itemCount: 2,
-    items: [
-      { name: "True wireless earbuds with case", price: "$99.00", quantity: 1, image: "/images/product-tech/8.png" },
-      { name: "Cloud white wireless headphones", price: "$119.00", quantity: 1, image: "/images/product-tech/10.png" },
-    ],
-  },
-  {
-    id: "ORD-23984",
-    placedOn: "Jul 12, 2026",
-    status: "Delivered",
-    total: "$45.00",
-    image: "/images/product-cloth/7.png",
-    itemCount: 1,
-    items: [
-      { name: "Sunny knitted sweater", price: "$45.00", quantity: 1, image: "/images/product-cloth/7.png" },
-    ],
-  },
-  {
-    id: "ORD-23867",
-    placedOn: "Jun 30, 2026",
-    status: "Delivered",
-    total: "$108.00",
-    image: "/images/product-tech/7.png",
-    itemCount: 2,
-    items: [
-      { name: "Smart home speaker mini", price: "$79.00", quantity: 1, image: "/images/product-tech/7.png" },
-      { name: "Classic blue polo shirt", price: "$29.00", quantity: 1, image: "/images/product-cloth/4.png" },
-    ],
-  },
-];
-
 export interface FeaturedCategoryItem {
   name: string;
   image: string;

@@ -1,22 +1,23 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { Brand } from "@/lib/brands-data";
+import { resolveMediaUrl } from "@/lib/media";
+import type { BrandListItem } from "@/lib/api-types";
 
 interface BrandCardProps {
-  brand: Brand;
-  /** Show category and product count under the logo (used on /brands). */
+  brand: BrandListItem;
+  /** Show the name and description under the logo (used on /brands). */
   showMeta?: boolean;
 }
 
+/** Brand tile linking to the catalog filtered by this brand. */
 export default function BrandCard({ brand, showMeta = false }: BrandCardProps) {
   return (
     <Link
-      href={`/brands#${brand.slug}`}
-      id={showMeta ? brand.slug : undefined}
-      className="card group items-center justify-center p-4 scroll-mt-24 transition-[border-color,box-shadow,transform] duration-200 hover:border-primary-300 hover:shadow-card hover:-translate-y-1"
+      href={`/products?brandId=${brand.id}`}
+      className="card group items-center justify-center p-4 transition-[border-color,box-shadow,transform] duration-200 hover:border-primary-300 hover:shadow-card hover:-translate-y-1"
     >
       <Image
-        src={brand.logo}
+        src={resolveMediaUrl(brand.logoUrl ?? brand.logo_url)}
         alt={`${brand.name} logo`}
         width={150}
         height={48}
@@ -25,9 +26,11 @@ export default function BrandCard({ brand, showMeta = false }: BrandCardProps) {
       {showMeta && (
         <div className="mt-3 text-center">
           <p className="font-semibold">{brand.name}</p>
-          <p className="text-sm text-secondary">
-            {brand.category} · {brand.productCount} products
-          </p>
+          {brand.description && (
+            <p className="text-sm text-secondary line-clamp-2">
+              {brand.description}
+            </p>
+          )}
         </div>
       )}
     </Link>

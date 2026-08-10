@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAppDispatch } from "@/store/hooks";
 import { login } from "@/services/thunks/userThunks";
 import {
@@ -12,8 +13,15 @@ import {
 export default function SignInForm() {
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const notice = searchParams.get("verified")
+    ? "Email verified — you can sign in now."
+    : searchParams.get("reset")
+      ? "Password reset — sign in with your new password."
+      : null;
 
   const signIn = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -37,6 +45,7 @@ export default function SignInForm() {
 
   return (
     <form onSubmit={signIn} className="grid gap-4">
+      {notice && <p className="text-sm text-green-600">{notice}</p>}
       <label className="grid gap-1">
         <span className="text-sm text-secondary">Email address</span>
         <input
@@ -58,6 +67,11 @@ export default function SignInForm() {
           className="form-control"
         />
       </label>
+      <p className="text-right text-sm">
+        <Link href="/forgot-password" className="text-primary">
+          Forgot password?
+        </Link>
+      </p>
       {error && <p className="text-sm text-red-600">{error}</p>}
       <button
         type="submit"

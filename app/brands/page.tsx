@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Container from "@/components/ui/Container";
 import BrandsDirectory from "@/components/brands/BrandsDirectory";
-import { brands } from "@/lib/brands-data";
 
 export const metadata: Metadata = {
   title: "All brands — Brandname",
@@ -15,7 +14,7 @@ export default function BrandsPage() {
         <header className="mb-6">
           <h3>All brands</h3>
           <p className="text-secondary">
-            {brands.length} official brand stores on Brandname
+            Official brand stores on Brandname
           </p>
         </header>
         <BrandsDirectory />
