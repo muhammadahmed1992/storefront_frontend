@@ -4,11 +4,12 @@ import MediaImage from "@/components/ui/MediaImage";
 import Link from "next/link";
 import Container from "@/components/ui/Container";
 import Carousel from "@/components/ui/Carousel";
+import CampaignCountdown from "@/components/home/CampaignCountdown";
 import { Reveal } from "@/components/ui/Reveal";
 import {
   campaignDetailHref,
   formatCampaignDiscountLabel,
-  formatCampaignValidUntil,
+  parseCampaignEndDate,
 } from "@/lib/campaign-display";
 import { resolveMediaUrl } from "@/lib/media";
 import type { CampaignListItem, CategoryTreeNode } from "@/lib/api-types";
@@ -30,9 +31,9 @@ function HeroCampaignBanner({
   currencyCode,
   priority = false,
 }: HeroCampaignBannerProps) {
+  const isCampaign = Boolean(campaign);
   const title = campaign?.title?.trim() || "New trending Electronic items";
-  const subtitle =
-    campaign?.description?.trim() || campaign?.title?.trim() || null;
+  const subtitle = campaign?.description?.trim() || null;
   const heroImage = campaign?.imageUrl
     ? resolveMediaUrl(campaign.imageUrl)
     : "/images/banners/main-phone.png";
@@ -40,50 +41,80 @@ function HeroCampaignBanner({
   const discountLabel = campaign
     ? formatCampaignDiscountLabel(campaign, currencyCode)
     : null;
-  const validUntilLabel = campaign
-    ? formatCampaignValidUntil(campaign.validUntil)
-    : null;
+  const endsAt = campaign ? parseCampaignEndDate(campaign.validUntil) : null;
 
   return (
-    <article className="bg-primary-200 relative rounded-base overflow-hidden">
-      <div className="absolute top-4 left-4 sm:top-10 sm:left-10 z-10">
-        <Reveal delay={0.1} amount={0.4}>
-          {campaign && discountLabel && (
-            <p className="mb-2 inline-block rounded-full bg-primary px-3 py-1 text-sm font-medium text-white">
-              {discountLabel}
-            </p>
-          )}
-          <h2 className="mb-3 sm:mb-5 max-sm:text-lg">
-            {campaign ? (
-              <span className="text-primary">{title}</span>
-            ) : (
-              <>
-                <span className="text-primary">New trending</span> <br />
-                Electronic items
-              </>
-            )}
-          </h2>
-          {campaign && subtitle && (
-            <p className="mb-2 max-w-md text-secondary">{subtitle}</p>
-          )}
-          {campaign && validUntilLabel && (
-            <p className="mb-4 text-sm text-secondary">
-              Offer ends {validUntilLabel}
-            </p>
-          )}
-          <Link href={ctaHref} className="btn btn-neutral btn-lg">
-            {campaign ? "Shop offer" : "Learn more"}
-          </Link>
-        </Reveal>
-      </div>
+    <article className="relative overflow-hidden rounded-base bg-primary-200">
       <MediaImage
         src={heroImage}
         alt={title}
         width={800}
         height={421}
         priority={priority}
-        className="w-full max-sm:h-50 max-sm:object-cover lg:h-90 rounded-base"
+        className="w-full max-sm:h-50 object-cover lg:h-90 rounded-base"
       />
+
+      {isCampaign && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/75 via-black/45 to-black/10 sm:via-black/35"
+        />
+      )}
+
+      <div
+        className={`absolute inset-0 z-10 flex items-end p-4 sm:items-center sm:p-8 lg:p-10 ${
+          isCampaign ? "text-white" : "text-neutral-1000"
+        }`.trim()}
+      >
+        <Reveal delay={0.1} amount={0.4} className="w-full max-w-lg lg:max-w-xl">
+          <div className="flex flex-col gap-3 sm:gap-4">
+            {isCampaign && discountLabel && (
+              <p className="inline-flex w-fit items-center rounded-full bg-primary px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white sm:text-sm">
+                {discountLabel}
+              </p>
+            )}
+
+            <div className="space-y-2 sm:space-y-3">
+              <h2 className="text-2xl font-bold leading-tight sm:text-3xl lg:text-4xl">
+                {isCampaign ? (
+                  title
+                ) : (
+                  <>
+                    <span className="text-primary">New trending</span>
+                    <br />
+                    Electronic items
+                  </>
+                )}
+              </h2>
+
+              {subtitle && (
+                <p
+                  className={`max-w-md text-sm leading-relaxed sm:text-base ${
+                    isCampaign ? "text-white/85" : "text-secondary"
+                  }`.trim()}
+                >
+                  {subtitle}
+                </p>
+              )}
+            </div>
+
+            {isCampaign && endsAt && (
+              <CampaignCountdown validUntil={endsAt} className="pt-1" />
+            )}
+
+            <div className="pt-1 sm:pt-2">
+              <Link
+                href={ctaHref}
+                className={`btn btn-lg inline-flex w-fit min-w-36 justify-center shadow-card ${
+                  isCampaign ? "btn-primary" : "btn-neutral"
+                }`.trim()}
+              >
+                {isCampaign ? "Shop offer" : "Learn more"}
+              </Link>
+            </div>
+          </div>
+        </Reveal>
+      </div>
     </article>
   );
 }
