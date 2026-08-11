@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Image from "next/image";
+import MediaImage from "@/components/ui/MediaImage";
 import Link from "next/link";
 import Container from "@/components/ui/Container";
 import IconButton from "@/components/ui/IconButton";
@@ -142,7 +142,7 @@ function DetailBody({ product }: { product: ProductDetailItem }) {
                 −{variant.discountPercent}%
               </span>
             )}
-            <Image
+            <MediaImage
               src={resolveMediaUrl(mainImage)}
               alt={product.name}
               width={600}
@@ -164,7 +164,7 @@ function DetailBody({ product }: { product: ProductDetailItem }) {
                     url === mainImage ? "border-primary" : "border-transparent"
                   }`}
                 >
-                  <Image
+                  <MediaImage
                     src={resolveMediaUrl(url)}
                     alt=""
                     width={64}

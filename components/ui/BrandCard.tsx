@@ -1,4 +1,4 @@
-import Image from "next/image";
+import MediaImage from "@/components/ui/MediaImage";
 import Link from "next/link";
 import { resolveMediaUrl } from "@/lib/media";
 import type { BrandListItem } from "@/lib/api-types";
@@ -16,7 +16,7 @@ export default function BrandCard({ brand, showMeta = false }: BrandCardProps) {
       href={`/products?brandId=${brand.id}`}
       className="card group items-center justify-center p-4 transition-[border-color,box-shadow,transform] duration-200 hover:border-primary-300 hover:shadow-card hover:-translate-y-1"
     >
-      <Image
+      <MediaImage
         src={resolveMediaUrl(brand.logoUrl ?? brand.logo_url)}
         alt={`${brand.name} logo`}
         width={150}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import MediaImage from "@/components/ui/MediaImage";
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
@@ -147,7 +148,7 @@ export default function MobileMenu({ className = "" }: { className?: string }) {
                         className="nav-link w-full justify-start"
                       >
                         {category.imageUrl ? (
-                          <Image
+                          <MediaImage
                             src={resolveMediaUrl(category.imageUrl)}
                             alt=""
                             width={20}

@@ -13,6 +13,7 @@ import {
   getNewestProducts,
   getPopularProducts,
   getProductsByCategory,
+  getStorefrontReviews,
   getStorefrontSettings,
   rootCategories,
   topNavCategories,
@@ -26,13 +27,14 @@ export default async function HomePage() {
   let brands: Awaited<ReturnType<typeof getBrands>> = [];
   let newestProducts: Awaited<ReturnType<typeof getNewestProducts>> = [];
   let popularProducts: Awaited<ReturnType<typeof getPopularProducts>> = [];
+  let reviews: Awaited<ReturnType<typeof getStorefrontReviews>> = [];
   const showcaseProducts: [
     Awaited<ReturnType<typeof getProductsByCategory>>,
     Awaited<ReturnType<typeof getProductsByCategory>>,
   ] = [[], []];
 
   try {
-    const [settings, tree, categories, campaignList, brandList, newest, popular] =
+    const [settings, tree, categories, campaignList, brandList, newest, popular, reviewList] =
       await Promise.all([
         getStorefrontSettings(),
         getCategoryTree(),
@@ -41,6 +43,7 @@ export default async function HomePage() {
         getBrands(12),
         getNewestProducts(20),
         getPopularProducts(10),
+        getStorefrontReviews(9),
       ]);
 
     currencyCode = settings.currencyCode;
@@ -49,6 +52,7 @@ export default async function HomePage() {
     brands = brandList;
     newestProducts = newest;
     popularProducts = popular;
+    reviews = reviewList;
 
     const roots = topNavCategories(categories).slice(0, 2);
     showcaseCategories = roots;
@@ -71,6 +75,7 @@ export default async function HomePage() {
       <HeroSection
         campaign={campaigns[0] ?? null}
         categoryTree={categoryTree}
+        currencyCode={currencyCode}
       />
       {showcaseCategories[0] && (
         <CategoryShowcase
@@ -90,7 +95,7 @@ export default async function HomePage() {
       <BrandsSection brands={brands} />
       <FeaturedProducts products={featuredProducts} />
       <RecommendedProducts products={popularProducts} />
-      <ReviewsSection />
+      <ReviewsSection reviews={reviews} />
     </>
   );
 }

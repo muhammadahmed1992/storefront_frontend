@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import MediaImage from "@/components/ui/MediaImage";
 import Link from "next/link";
 import Container from "@/components/ui/Container";
 import ProductCard from "@/components/ui/ProductCard";
@@ -57,7 +57,7 @@ export default async function CampaignPage({
       <Container>
         <div className="card relative mb-6 overflow-hidden bg-primary-200">
           {campaign.imageUrl && (
-            <Image
+            <MediaImage
               src={resolveMediaUrl(campaign.imageUrl)}
               alt={campaign.title}
               width={1200}

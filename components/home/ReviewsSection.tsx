@@ -2,9 +2,17 @@ import Container from "@/components/ui/Container";
 import Carousel from "@/components/ui/Carousel";
 import ReviewCard from "@/components/ui/ReviewCard";
 import { Reveal } from "@/components/ui/Reveal";
-import { reviews } from "@/lib/home-data";
+import type { StorefrontReviewItem } from "@/lib/api-types";
 
-export default function ReviewsSection() {
+interface ReviewsSectionProps {
+  reviews?: StorefrontReviewItem[];
+}
+
+export default function ReviewsSection({ reviews = [] }: ReviewsSectionProps) {
+  if (reviews.length === 0) {
+    return null;
+  }
+
   return (
     <section className="my-5 py-8 bg-white border-y">
       <Container>
@@ -25,7 +33,7 @@ export default function ReviewsSection() {
             ariaLabel="Customer reviews"
           >
             {reviews.map((review) => (
-              <ReviewCard key={review.name} review={review} />
+              <ReviewCard key={review.id} review={review} />
             ))}
           </Carousel>
         </Reveal>

@@ -126,6 +126,19 @@ export interface ProductDetailItem extends ProductListItem {
   ingredients?: ProductIngredient[];
 }
 
+export interface StorefrontReviewItem {
+  id: number;
+  productId: number;
+  userId: number | null;
+  displayName: string;
+  rating: number;
+  comment: string;
+  verifiedPurchase: boolean;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+/** @deprecated Use StorefrontReviewItem — legacy product-review shape. */
 export interface ReviewItem {
   id: number;
   productId: number;

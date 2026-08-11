@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import MediaImage from "@/components/ui/MediaImage";
 import Container from "@/components/ui/Container";
 import { Reveal, RevealGroup, RevealItem } from "@/components/ui/Reveal";
 import { ArrowRightIcon } from "@/components/ui/icons";
@@ -46,7 +46,7 @@ export default function BrandsSection({ brands }: BrandsSectionProps) {
                     }
                     className="card group items-center justify-center p-4 transition-[border-color,box-shadow,transform] duration-200 hover:border-primary-300 hover:shadow-card hover:-translate-y-1"
                   >
-                    <Image
+                    <MediaImage
                       src={resolveMediaUrl(brand.logoUrl ?? brand.logo_url)}
                       alt={`${brand.name} logo`}
                       width={150}

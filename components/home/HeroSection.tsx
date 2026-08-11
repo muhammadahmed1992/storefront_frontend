@@ -1,29 +1,45 @@
-import Image from "next/image";
+"use client";
+import MediaImage from "@/components/ui/MediaImage";
 import Link from "next/link";
 import Container from "@/components/ui/Container";
 import { Reveal } from "@/components/ui/Reveal";
 import { fadeIn } from "@/lib/animations";
+import {
+  campaignDetailHref,
+  formatCampaignDiscountLabel,
+  formatCampaignValidUntil,
+} from "@/lib/campaign-display";
 import { resolveMediaUrl } from "@/lib/media";
 import type { CampaignListItem, CategoryTreeNode } from "@/lib/api-types";
+import { useEffect } from "react";
 
 interface HeroSectionProps {
   campaign?: CampaignListItem | null;
   categoryTree?: CategoryTreeNode[];
+  currencyCode?: string;
 }
 
 export default function HeroSection({
   campaign = null,
   categoryTree = [],
+  currencyCode = "EUR",
 }: HeroSectionProps) {
-  const title = campaign?.title ?? "New trending Electronic items";
+  const title = campaign?.title?.trim() || "New trending Electronic items";
   const subtitle =
-    campaign?.description?.trim() || campaign?.title || "Discover our latest collection";
+    campaign?.description?.trim() || campaign?.title?.trim() || null;
   const heroImage = campaign?.imageUrl
     ? resolveMediaUrl(campaign.imageUrl)
     : "/images/banners/main-phone.png";
-  const ctaHref = campaign?.slug
-    ? `/campaigns/${campaign.slug}`
-    : "/products";
+  const ctaHref = campaign ? campaignDetailHref(campaign.slug) : "/products";
+  const discountLabel = campaign
+    ? formatCampaignDiscountLabel(campaign, currencyCode)
+    : null;
+  const validUntilLabel = campaign
+    ? formatCampaignValidUntil(campaign.validUntil)
+    : null;
+    useEffect(() => {
+      console.log(campaign);
+    }, [campaign]);
 
   return (
     <section className="my-5">
@@ -43,7 +59,7 @@ export default function HeroSection({
                     className="nav-link w-full justify-start"
                   >
                     {category.imageUrl ? (
-                      <Image
+                      <MediaImage
                         src={resolveMediaUrl(category.imageUrl)}
                         alt=""
                         width={20}
@@ -68,6 +84,11 @@ export default function HeroSection({
                   <article className="bg-primary-200 relative rounded-base overflow-hidden">
                     <div className="absolute top-4 left-4 sm:top-10 sm:left-10 z-10">
                       <Reveal delay={0.1} amount={0.4}>
+                        {campaign && discountLabel && (
+                          <p className="mb-2 inline-block rounded-full bg-primary px-3 py-1 text-sm font-medium text-white">
+                            {discountLabel}
+                          </p>
+                        )}
                         <h2 className="mb-3 sm:mb-5 max-sm:text-lg">
                           {campaign ? (
                             <span className="text-primary">{title}</span>
@@ -79,9 +100,14 @@ export default function HeroSection({
                             </>
                           )}
                         </h2>
-                        {campaign && (
-                          <p className="mb-4 max-w-md text-secondary">
+                        {campaign && subtitle && (
+                          <p className="mb-2 max-w-md text-secondary">
                             {subtitle}
+                          </p>
+                        )}
+                        {campaign && validUntilLabel && (
+                          <p className="mb-4 text-sm text-secondary">
+                            Offer ends {validUntilLabel}
                           </p>
                         )}
                         <Link href={ctaHref} className="btn btn-neutral btn-lg">
@@ -89,7 +115,7 @@ export default function HeroSection({
                         </Link>
                       </Reveal>
                     </div>
-                    <Image
+                    <MediaImage
                       src={heroImage}
                       alt={title}
                       width={800}

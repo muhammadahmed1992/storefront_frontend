@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import MediaImage from "@/components/ui/MediaImage";
 import Link from "next/link";
 import IconButton from "@/components/ui/IconButton";
 import RatingStars from "@/components/ui/RatingStars";
@@ -99,7 +99,7 @@ export default function ProductCard({
         }`.trim()}
       >
         {large ? (
-          <Image
+          <MediaImage
             src={imageSrc}
             alt={product.name}
             fill
@@ -107,7 +107,7 @@ export default function ProductCard({
             className="object-cover transition-transform duration-300 ease-out group-hover:scale-105"
           />
         ) : (
-          <Image
+          <MediaImage
             src={imageSrc}
             alt={product.name}
             width={500}

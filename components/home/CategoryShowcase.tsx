@@ -1,4 +1,4 @@
-import Image from "next/image";
+import MediaImage from "@/components/ui/MediaImage";
 import Link from "next/link";
 import Container from "@/components/ui/Container";
 import { Reveal } from "@/components/ui/Reveal";
@@ -77,7 +77,7 @@ export default function CategoryShowcase({
                           <p className="hover:text-primary hover:underline">
                             {product.name}
                           </p>
-                          <Image
+                          <MediaImage
                             src={resolveMediaUrl(product.primaryImageUrl)}
                             alt={product.name}
                             width={80}

@@ -8,6 +8,7 @@ import type {
   ProductListItem,
   StorefrontFeatures,
   StorefrontSettings,
+  StorefrontReviewItem,
 } from "@/lib/api-types";
 
 export async function getStorefrontSettings(): Promise<StorefrontSettings> {
@@ -59,6 +60,20 @@ export async function getCampaigns(
     const { items } = await serverGetList<CampaignListItem>(
       ENDPOINTS.STOREFRONT_CAMPAIGNS,
       { pageSize }
+    );
+    return items;
+  } catch {
+    return [];
+  }
+}
+
+export async function getStorefrontReviews(
+  pageSize = 9
+): Promise<StorefrontReviewItem[]> {
+  try {
+    const { items } = await serverGetList<StorefrontReviewItem>(
+      ENDPOINTS.STOREFRONT_REVIEWS,
+      { page: 1, limit: pageSize, sortBy: "newest" }
     );
     return items;
   } catch {

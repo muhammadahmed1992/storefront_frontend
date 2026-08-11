@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
+import MediaImage from "@/components/ui/MediaImage";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -90,7 +90,7 @@ export default function CategoryMenu() {
                     }`.trim()}
                   >
                     {group.imageUrl ? (
-                      <Image
+                      <MediaImage
                         src={resolveMediaUrl(group.imageUrl)}
                         alt=""
                         width={20}

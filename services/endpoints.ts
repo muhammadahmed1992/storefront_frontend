@@ -15,6 +15,7 @@ export const ENDPOINTS = {
     `/storefront/campaigns/${slug}`,
   STOREFRONT_CAMPAIGN_PRODUCTS: (slug: string) =>
     `/storefront/campaigns/${slug}/products`,
+  STOREFRONT_REVIEWS: "/storefront/reviews",
   ORDERS_PREVIEW: "/orders/preview",
   ORDERS: "/orders",
   PROMOTIONS_VALIDATE: "/promotions/validate",
