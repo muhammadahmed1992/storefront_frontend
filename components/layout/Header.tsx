@@ -3,6 +3,7 @@ import Link from "next/link";
 import Container from "@/components/ui/Container";
 import MobileMenu from "@/components/layout/MobileMenu";
 import HeaderActions from "@/components/layout/HeaderActions";
+import HeaderCurrency from "@/components/layout/HeaderCurrency";
 
 export default function Header() {
   return (
@@ -47,8 +48,11 @@ export default function Header() {
               </form>
             </div>
 
-            {/* Action links with live cart/wishlist counts */}
-            <HeaderActions />
+            {/* Currency + action links with live cart/wishlist counts */}
+            <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+              <HeaderCurrency />
+              <HeaderActions />
+            </div>
           </div>
         </Container>
       </section>

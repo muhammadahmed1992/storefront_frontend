@@ -61,7 +61,8 @@ export default function CategoryMenu() {
   return (
     <li
       ref={rootRef}
-      className="relative"
+      data-category-menu
+      className="relative shrink-0"
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={close}
     >
