@@ -5,29 +5,47 @@ import {
   useContext,
   type ReactNode,
 } from "react";
-import type { CategoryListItem, CategoryTreeNode } from "@/lib/api-types";
+import type {
+  BrandListItem,
+  CategoryListItem,
+  CategoryTreeNode,
+} from "@/lib/api-types";
 
 interface NavigationContextValue {
   categoryTree: CategoryTreeNode[];
   navCategories: CategoryListItem[];
+  /** Flat category id → brand ids from GET /categories (not on tree endpoint). */
+  categoryBrandIds: Record<number, number[]>;
+  /** Shared brand list for resolving categoryBrandIds without per-hover requests. */
+  brands: BrandListItem[];
   currencyCode: string;
 }
 
 const NavigationContext = createContext<NavigationContextValue>({
   categoryTree: [],
   navCategories: [],
+  categoryBrandIds: {},
+  brands: [],
   currencyCode: "EUR",
 });
 
 export function NavigationProvider({
   categoryTree,
   navCategories,
+  categoryBrandIds = {},
+  brands = [],
   currencyCode,
   children,
 }: NavigationContextValue & { children: ReactNode }) {
   return (
     <NavigationContext.Provider
-      value={{ categoryTree, navCategories, currencyCode }}
+      value={{
+        categoryTree,
+        navCategories,
+        categoryBrandIds,
+        brands,
+        currencyCode,
+      }}
     >
       {children}
     </NavigationContext.Provider>

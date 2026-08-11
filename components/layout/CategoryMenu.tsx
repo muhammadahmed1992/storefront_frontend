@@ -1,26 +1,37 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import MediaImage from "@/components/ui/MediaImage";
-import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import {
-  MenuIcon,
-  ChevronRightIcon,
-  ArrowRightIcon,
-} from "@/components/ui/icons";
+import { MenuIcon } from "@/components/ui/icons";
+import CategoryMenuPanel from "@/components/layout/category-menu/CategoryMenuPanel";
+import CategoryMenuRootList from "@/components/layout/category-menu/CategoryMenuRootList";
 import { DURATION, EASE } from "@/lib/animations";
 import { useNavigation } from "@/components/layout/NavigationContext";
-import { resolveMediaUrl } from "@/lib/media";
+import { getCategoryMenuLayout } from "@/lib/category-menu";
 import type { CategoryTreeNode } from "@/lib/api-types";
 
-function categoryHref(slug: string | null): string {
-  return slug ? `/categories/${slug}` : "/products";
+function dropdownWidthClass(
+  category: CategoryTreeNode,
+  categoryBrandIds: Record<number, number[]>,
+  brands: ReturnType<typeof useNavigation>["brands"]
+): string {
+  const layout = getCategoryMenuLayout(category, categoryBrandIds, brands);
+
+  if (layout.hasChildren && layout.hasImage) {
+    return "w-auto min-w-220 max-w-[min(99vw,90rem)]";
+  }
+  if (layout.hasChildren || layout.hasBrands) {
+    return "w-auto min-w-180 max-w-[min(98vw,65rem)]";
+  }
+  if (layout.hasImage) {
+    return "w-auto min-w-200 max-w-[min(99vw,80rem)]";
+  }
+  return "w-auto min-w-150 max-w-[min(97vw,44rem)]";
 }
 
-/** Mega menu driven by GET /categories/tree — first render matches backend data. */
+/** Mega menu driven by GET /categories/tree — layout adapts to available data. */
 export default function CategoryMenu() {
-  const { categoryTree } = useNavigation();
+  const { categoryTree, categoryBrandIds, brands } = useNavigation();
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const rootRef = useRef<HTMLLIElement>(null);
@@ -44,7 +55,6 @@ export default function CategoryMenu() {
     };
   }, [open]);
 
-  // Clamp instead of resetting state when the tree shrinks.
   const currentIndex = activeIndex < roots.length ? activeIndex : 0;
   const activeGroup: CategoryTreeNode | undefined = roots[currentIndex];
 
@@ -73,75 +83,25 @@ export default function CategoryMenu() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: DURATION / 2, ease: EASE }}
-            className="dropdown left-0 flex w-130 lg:w-160 overflow-hidden p-0"
+            className={`dropdown left-0 flex overflow-hidden p-0 ${dropdownWidthClass(
+              activeGroup,
+              categoryBrandIds,
+              brands
+            )}`}
           >
-            <ul className="w-55 lg:w-65 shrink-0 border-r bg-neutral-50 p-1">
-              {roots.map((group, index) => (
-                <li key={group.id}>
-                  <Link
-                    href={categoryHref(group.slug)}
-                    onClick={close}
-                    onMouseEnter={() => setActiveIndex(index)}
-                    onFocus={() => setActiveIndex(index)}
-                    className={`dropdown-item flex items-center gap-2 ${
-                      index === currentIndex
-                        ? "bg-alpha-1 text-neutral-1000"
-                        : ""
-                    }`.trim()}
-                  >
-                    {group.imageUrl ? (
-                      <MediaImage
-                        src={resolveMediaUrl(group.imageUrl)}
-                        alt=""
-                        width={20}
-                        height={20}
-                        className="rounded-sm object-cover"
-                      />
-                    ) : null}
-                    <span className="truncate">{group.name}</span>
-                    <ChevronRightIcon
-                      aria-hidden
-                      className="ml-auto h-4 w-4 text-muted"
-                    />
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <CategoryMenuRootList
+              roots={roots}
+              activeIndex={currentIndex}
+              onSelect={setActiveIndex}
+              onNavigate={close}
+            />
 
-            <div className="flex-1 p-4">
-              <header className="mb-4 flex items-center gap-3 border-b px-3 pb-4">
-                <h5>{activeGroup.name}</h5>
-              </header>
-
-              {activeGroup.children.length > 0 ? (
-                <ul className="mb-4 grid grid-cols-2 gap-x-2">
-                  {activeGroup.children.map((subcategory) => (
-                    <li key={subcategory.id}>
-                      <Link
-                        href={categoryHref(subcategory.slug)}
-                        onClick={close}
-                        className="dropdown-item text-secondary hover:text-neutral-1000"
-                      >
-                        {subcategory.name}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="px-3 text-sm text-secondary">
-                  No subcategories listed.
-                </p>
-              )}
-
-              <Link
-                href={categoryHref(activeGroup.slug)}
-                onClick={close}
-                className="nav-link mt-1 text-primary hover:text-primary-600"
-              >
-                View all {activeGroup.name.toLowerCase()}
-                <ArrowRightIcon className="h-4 w-4" />
-              </Link>
-            </div>
+            <CategoryMenuPanel
+              category={activeGroup}
+              categoryBrandIds={categoryBrandIds}
+              brands={brands}
+              onNavigate={close}
+            />
           </motion.div>
         )}
       </AnimatePresence>
