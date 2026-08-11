@@ -23,6 +23,8 @@ interface CarouselProps {
   autoplay?: boolean;
   autoplayInterval?: number;
   loop?: boolean;
+  /** Navigation UI — defaults to side arrows for product carousels. */
+  controls?: "arrows" | "dots";
   className?: string;
   ariaLabel?: string;
 }
@@ -66,9 +68,11 @@ export default function Carousel({
   autoplay = false,
   autoplayInterval = 6000,
   loop = false,
+  controls = "arrows",
   className = "",
   ariaLabel = "carousel",
 }: CarouselProps) {
+  const slideCount = Children.count(children);
   const [current, setCurrent] = useState(0);
   const [maxIdx, setMaxIdx] = useState(0);
   const [loaded, setLoaded] = useState(false);
@@ -120,7 +124,7 @@ export default function Carousel({
         ))}
       </div>
 
-      {loaded && (
+      {loaded && controls === "arrows" && (
         <>
           <button
             type="button"
@@ -141,6 +145,30 @@ export default function Carousel({
             <ChevronRightIcon aria-hidden />
           </button>
         </>
+      )}
+
+      {loaded && controls === "dots" && slideCount > 1 && (
+        <div
+          className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 gap-1.5 sm:bottom-4"
+          role="tablist"
+          aria-label="Slide pagination"
+        >
+          {Array.from({ length: slideCount }, (_, index) => (
+            <button
+              key={index}
+              type="button"
+              role="tab"
+              aria-label={`Go to slide ${index + 1}`}
+              aria-selected={current === index}
+              onClick={() => instanceRef.current?.moveToIdx(index)}
+              className={`h-2 rounded-full transition-all duration-200 ${
+                current === index
+                  ? "w-6 bg-primary"
+                  : "w-2 bg-neutral-400/80 hover:bg-neutral-500"
+              }`.trim()}
+            />
+          ))}
+        </div>
       )}
     </div>
   );

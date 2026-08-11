@@ -141,6 +141,7 @@ export default function HeroSection({
                   loop
                   autoplay
                   autoplayInterval={7000}
+                  controls="dots"
                   ariaLabel="Featured campaigns"
                   className="hero-campaign-carousel"
                 >
