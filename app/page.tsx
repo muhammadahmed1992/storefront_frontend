@@ -39,7 +39,7 @@ export default async function HomePage() {
         getStorefrontSettings(),
         getCategoryTree(),
         getCategories(8),
-        getCampaigns(1),
+        getCampaigns(6),
         getBrands(12),
         getNewestProducts(20),
         getPopularProducts(10),
@@ -73,7 +73,7 @@ export default async function HomePage() {
   return (
     <>
       <HeroSection
-        campaign={campaigns[0] ?? null}
+        campaigns={campaigns}
         categoryTree={categoryTree}
         currencyCode={currencyCode}
       />

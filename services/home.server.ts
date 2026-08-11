@@ -52,7 +52,7 @@ export async function getBrands(pageSize = 12): Promise<BrandListItem[]> {
 }
 
 export async function getCampaigns(
-  pageSize = 1
+  pageSize = 6
 ): Promise<CampaignListItem[]> {
   try {
     const features = await getStorefrontFeatures();
