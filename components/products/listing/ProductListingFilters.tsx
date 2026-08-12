@@ -13,6 +13,7 @@ interface ProductListingFiltersProps {
   onApply: (updates: ProductListingParamUpdates, resetPage?: boolean) => void;
   categoryTree: CategoryTreeNode[];
   brands: BrandListItem[];
+  catalogPriceMax?: number | null;
   className?: string;
 }
 
@@ -245,37 +246,38 @@ export default function ProductListingFilters({
   onApply,
   categoryTree,
   brands,
+  catalogPriceMax = null,
   className = "",
 }: ProductListingFiltersProps) {
+  const PRICE_MIN = 0;
+  const priceMax = catalogPriceMax ?? 100;
+
   const [minDraft, setMinDraft] = useState("");
   const [maxDraft, setMaxDraft] = useState("");
-  const [sliderMin, setSliderMin] = useState(0);
-  const [sliderMax, setSliderMax] = useState(10000);
+  const [sliderMin, setSliderMin] = useState(PRICE_MIN);
+  const [sliderMax, setSliderMax] = useState(priceMax);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined
   );
-
-  const PRICE_MIN = 0;
-  const PRICE_MAX = 20000;
 
   useEffect(() => {
     setMinDraft(params.minPrice != null ? String(params.minPrice) : "");
     setMaxDraft(params.maxPrice != null ? String(params.maxPrice) : "");
     setSliderMin(params.minPrice ?? PRICE_MIN);
-    setSliderMax(params.maxPrice ?? PRICE_MAX);
-  }, [params.minPrice, params.maxPrice]);
+    setSliderMax(params.maxPrice ?? priceMax);
+  }, [params.minPrice, params.maxPrice, priceMax]);
 
   const applyPriceRange = useCallback(
     (min: number | undefined, max: number | undefined) => {
       onApply(
         {
           minPrice: min,
-          maxPrice: max === PRICE_MAX ? undefined : max,
+          maxPrice: max != null && max >= priceMax ? undefined : max,
         },
         true
       );
     },
-    [onApply, PRICE_MAX]
+    [onApply, priceMax]
   );
 
   const debouncedApply = useCallback(
@@ -294,10 +296,10 @@ export default function ProductListingFilters({
     setSliderMin(min);
     setSliderMax(max);
     setMinDraft(min > PRICE_MIN ? String(min) : "");
-    setMaxDraft(max < PRICE_MAX ? String(max) : "");
+    setMaxDraft(max < priceMax ? String(max) : "");
     debouncedApply(
       min > PRICE_MIN ? min : undefined,
-      max < PRICE_MAX ? max : undefined
+      max < priceMax ? max : undefined
     );
   };
 
@@ -305,7 +307,8 @@ export default function ProductListingFilters({
     setMinDraft(value);
     const parsed = value.trim() ? Number(value) : undefined;
     if (parsed !== undefined && Number.isFinite(parsed) && parsed >= PRICE_MIN) {
-      const clampedMin = Math.min(parsed, sliderMax - 10);
+      const step = Math.max(1, Math.round(priceMax / 100));
+      const clampedMin = Math.min(parsed, sliderMax - step);
       setSliderMin(clampedMin);
       debouncedApply(clampedMin > PRICE_MIN ? clampedMin : undefined, params.maxPrice);
     } else if (!value.trim()) {
@@ -317,12 +320,16 @@ export default function ProductListingFilters({
   const handleMaxInputChange = (value: string) => {
     setMaxDraft(value);
     const parsed = value.trim() ? Number(value) : undefined;
-    if (parsed !== undefined && Number.isFinite(parsed) && parsed <= PRICE_MAX) {
-      const clampedMax = Math.max(parsed, sliderMin + 10);
+    if (parsed !== undefined && Number.isFinite(parsed) && parsed <= priceMax) {
+      const step = Math.max(1, Math.round(priceMax / 100));
+      const clampedMax = Math.max(parsed, sliderMin + step);
       setSliderMax(clampedMax);
-      debouncedApply(params.minPrice, clampedMax < PRICE_MAX ? clampedMax : undefined);
+      debouncedApply(
+        params.minPrice,
+        clampedMax < priceMax ? clampedMax : undefined
+      );
     } else if (!value.trim()) {
-      setSliderMax(PRICE_MAX);
+      setSliderMax(priceMax);
       debouncedApply(params.minPrice, undefined);
     }
   };
@@ -379,10 +386,10 @@ export default function ProductListingFilters({
         <div className="space-y-4">
           <DualRangeSlider
             min={PRICE_MIN}
-            max={PRICE_MAX}
+            max={priceMax}
             valueMin={sliderMin}
             valueMax={sliderMax}
-            step={10}
+            step={Math.max(1, Math.round(priceMax / 100))}
             onChange={handleSliderChange}
           />
 
@@ -405,9 +412,9 @@ export default function ProductListingFilters({
               <input
                 type="number"
                 min={sliderMin}
-                max={PRICE_MAX}
+                max={priceMax}
                 inputMode="numeric"
-                placeholder={String(PRICE_MAX)}
+                placeholder={String(priceMax)}
                 value={maxDraft}
                 onChange={(e) => handleMaxInputChange(e.target.value)}
                 className="form-control text-sm"

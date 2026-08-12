@@ -32,6 +32,15 @@ export function getDefaultVariant(product: ProductListItem): ProductVariant | un
   return inStock[0] ?? active[0] ?? product.variants[0];
 }
 
+/** Effective listing price — matches backend min variant price used for sort/filter. */
+export function getProductListingPrice(product: ProductListItem): number {
+  const activeVariants = product.variants.filter((v) => v.isActive);
+  const variants = activeVariants.length > 0 ? activeVariants : product.variants;
+  if (variants.length === 0) return 0;
+
+  return Math.min(...variants.map((v) => v.finalPrice ?? v.price));
+}
+
 export function getVariantDisplayPrice(
   variant: ProductVariant | undefined,
   showMrp: boolean,

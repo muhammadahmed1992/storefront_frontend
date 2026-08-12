@@ -13,19 +13,27 @@ import ProductListingSkeleton from "@/components/products/listing/ProductListing
 import ProductListingSort from "@/components/products/listing/ProductListingSort";
 import { apiClient } from "@/services/apiClient";
 import { ENDPOINTS } from "@/services/endpoints";
-import { unwrap, type ApiEnvelope } from "@/services/helpers";
+import {
+  buildQuery,
+  unwrap,
+  unwrapPaginated,
+  type ApiEnvelope,
+} from "@/services/helpers";
 import type {
   BrandListItem,
   CategoryListItem,
   CategoryTreeNode,
+  ProductListItem,
 } from "@/lib/api-types";
 import {
   countActiveListingFilters,
   parseProductListingParams,
   productListingParamsToFetchParams,
   productListingParamsToSearchParams,
+  roundCatalogPriceMax,
   type ProductListingParamUpdates,
 } from "@/lib/product-listing";
+import { getProductListingPrice } from "@/lib/product-display";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   selectAllBrands,
@@ -59,6 +67,7 @@ export default function ProductsListing() {
   const { categoryTree, brands: navBrands } = useNavigation();
 
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [catalogPriceMax, setCatalogPriceMax] = useState<number | null>(null);
   const [fetchedCategory, setFetchedCategory] = useState<{
     id: number;
     name: string;
@@ -83,6 +92,36 @@ export default function ProductsListing() {
   useEffect(() => {
     if (brandsState.status === "idle") dispatch(fetchBrands());
   }, [dispatch, brandsState.status]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const url =
+      ENDPOINTS.PRODUCTS +
+      buildQuery({
+        page: 1,
+        pageSize: 1,
+        purchasable: true,
+        sortBy: "price",
+        sortDir: "desc",
+      });
+
+    apiClient
+      .get<ApiEnvelope<ProductListItem[]>>(url)
+      .then((response) => {
+        if (cancelled) return;
+        const [topProduct] = unwrapPaginated(response).items;
+        if (!topProduct) return;
+        setCatalogPriceMax(roundCatalogPriceMax(getProductListingPrice(topProduct)));
+      })
+      .catch(() => {
+        // Slider falls back to a sensible default until data is available.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!params.categoryId) {
@@ -212,12 +251,13 @@ export default function ProductsListing() {
         </div>
 
         <div className="flex items-start gap-6 lg:gap-8">
-          <aside className="sticky top-4 hidden w-65 shrink-0 border-r lg:block">
+          <aside className="hidden w-65 shrink-0 border-r lg:block">
             <ProductListingFilters
               params={params}
               onApply={applyParams}
               categoryTree={categoryTree}
               brands={brandOptions}
+              catalogPriceMax={catalogPriceMax}
             />
             {activeFilterCount > 0 && (
               <div className="border-t p-4">
@@ -314,6 +354,7 @@ export default function ProductsListing() {
         onApply={applyParams}
         categoryTree={categoryTree}
         brands={brandOptions}
+        catalogPriceMax={catalogPriceMax}
       />
     </section>
   );

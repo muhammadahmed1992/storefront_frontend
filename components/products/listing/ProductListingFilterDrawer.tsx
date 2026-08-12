@@ -19,6 +19,7 @@ interface ProductListingFilterDrawerProps {
   onApply: (updates: ProductListingParamUpdates, resetPage?: boolean) => void;
   categoryTree: CategoryTreeNode[];
   brands: BrandListItem[];
+  catalogPriceMax?: number | null;
 }
 
 /** Mobile filter sheet — reuses the same filter panel as the desktop sidebar. */
@@ -29,6 +30,7 @@ export default function ProductListingFilterDrawer({
   onApply,
   categoryTree,
   brands,
+  catalogPriceMax = null,
 }: ProductListingFilterDrawerProps) {
   useEffect(() => {
     if (!open) return;
@@ -85,6 +87,7 @@ export default function ProductListingFilterDrawer({
                 onApply={handleApply}
                 categoryTree={categoryTree}
                 brands={brands}
+                catalogPriceMax={catalogPriceMax}
               />
             </div>
 

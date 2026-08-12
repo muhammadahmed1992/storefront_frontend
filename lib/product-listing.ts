@@ -143,3 +143,9 @@ export function formatSortLabel(sortBy: string, sortDir: "asc" | "desc"): string
   );
   return match?.label ?? "Sort";
 }
+
+/** Round catalog max price up to a sensible slider step. */
+export function roundCatalogPriceMax(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) return 100;
+  return Math.ceil(value / 10) * 10;
+}
