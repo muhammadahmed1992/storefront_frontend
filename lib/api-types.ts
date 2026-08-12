@@ -52,6 +52,8 @@ export interface ProductVariant {
   sellingPrice: number;
   finalPrice: number;
   discountPercent: number | null;
+  discountEnabled?: boolean;
+  discount_enabled?: boolean;
   stockQuantity: number;
   isActive: boolean;
 }

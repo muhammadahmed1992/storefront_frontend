@@ -40,12 +40,12 @@ export default function FeaturedProducts({ products }: FeaturedProductsProps) {
           stagger={0.1}
         >
           <RevealItem className="grid">
-            <ProductCard product={hero} large cta="View product" />
+            <ProductCard product={hero} variant="featured" />
           </RevealItem>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {rest.map((product) => (
               <RevealItem key={product.id} className="grid">
-                <ProductCard product={product} cta="View product" />
+                <ProductCard product={product} />
               </RevealItem>
             ))}
           </div>

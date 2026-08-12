@@ -1,10 +1,9 @@
-import MediaImage from "@/components/ui/MediaImage";
 import Link from "next/link";
 import Container from "@/components/ui/Container";
+import ProductCard from "@/components/ui/ProductCard";
 import { Reveal } from "@/components/ui/Reveal";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { resolveMediaUrl } from "@/lib/media";
-import { formatMoney, getDefaultVariant } from "@/lib/product-display";
 import type { CategoryListItem, ProductListItem } from "@/lib/api-types";
 
 interface CategoryShowcaseProps {
@@ -46,51 +45,22 @@ export default function CategoryShowcase({
                 </header>
               </aside>
 
-              <ul className="flex flex-wrap flex-1">
+              <ul className="grid flex-1 grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                 {products.length === 0 ? (
-                  <li className="p-6 text-secondary">
+                  <li className="col-span-full p-6 text-secondary">
                     No products in this category yet.
                   </li>
                 ) : (
-                  products.map((product) => {
-                    const variant = getDefaultVariant(product);
-                    const price = variant
-                      ? formatMoney(
-                          variant.finalPrice ?? variant.price,
-                          currencyCode
-                        )
-                      : formatMoney(0, currencyCode);
-
-                    return (
-                      <li
-                        key={product.id}
-                        className="w-1/2 md:w-1/3 lg:w-1/4 border-r border-b"
-                      >
-                        <Link
-                          href={
-                            product.slug
-                              ? `/products/${product.id}`
-                              : "/products"
-                          }
-                          className="p-4 block no-underline text-inherit"
-                        >
-                          <p className="hover:text-primary hover:underline">
-                            {product.name}
-                          </p>
-                          <MediaImage
-                            src={resolveMediaUrl(product.primaryImageUrl)}
-                            alt={product.name}
-                            width={80}
-                            height={80}
-                            className="w-20 h-20 float-right mb-2 object-cover"
-                          />
-                          <p className="text-secondary">
-                            From <br /> {price}
-                          </p>
-                        </Link>
-                      </li>
-                    );
-                  })
+                  products.map((product) => (
+                    <li key={product.id} className="min-w-0 border-r border-b">
+                      <ProductCard
+                        product={product}
+                        variant="compact"
+                        currencyCode={currencyCode}
+                        className="h-full rounded-none border-0 shadow-none hover:shadow-none"
+                      />
+                    </li>
+                  ))
                 )}
               </ul>
             </div>

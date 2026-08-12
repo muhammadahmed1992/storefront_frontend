@@ -33,7 +33,11 @@ export default function RecommendedProducts({
               ariaLabel="Recommended items"
             >
               {products.map((product) => (
-                <ProductCard key={product.id} product={product} />
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  variant="compact"
+                />
               ))}
             </Carousel>
           )}

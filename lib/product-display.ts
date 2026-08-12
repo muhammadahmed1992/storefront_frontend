@@ -43,11 +43,19 @@ export function getVariantDisplayPrice(
   const finalPrice = variant.finalPrice ?? variant.price;
   const reference = variant.price;
 
-  if (showDiscounts && showMrp && reference > finalPrice && reference > 0) {
-    return {
-      price: formatMoney(finalPrice, currencyCode),
-      oldPrice: formatMoney(reference, currencyCode),
-    };
+  if (showDiscounts && reference > finalPrice && reference > 0) {
+    const hasDiscountLabel =
+      showMrp ||
+      (variant.discountPercent != null && variant.discountPercent > 0) ||
+      variant.discountEnabled === true ||
+      variant.discount_enabled === true;
+
+    if (hasDiscountLabel) {
+      return {
+        price: formatMoney(finalPrice, currencyCode),
+        oldPrice: formatMoney(reference, currencyCode),
+      };
+    }
   }
 
   return { price: formatMoney(finalPrice, currencyCode) };
@@ -74,6 +82,35 @@ export function getProductHref(product: ProductListItem): string {
     return `/${encodeURIComponent(brand)}/${encodeURIComponent(slug)}/${encodeURIComponent(sku)}`;
   }
   return `/products/${product.id}`;
+}
+
+/** Rounded discount % for card badges — only when backend reports a real discount. */
+export function getVariantDiscountPercent(
+  variant: ProductVariant | undefined,
+  showDiscounts = true
+): number | null {
+  if (!variant || !showDiscounts) return null;
+
+  const enabled =
+    variant.discountEnabled ??
+    variant.discount_enabled ??
+    (variant.discountPercent != null && variant.discountPercent > 0);
+
+  if (
+    !enabled ||
+    variant.discountPercent == null ||
+    variant.discountPercent <= 0
+  ) {
+    return null;
+  }
+
+  return Math.round(variant.discountPercent);
+}
+
+export function isProductPurchasable(product: ProductListItem): boolean {
+  if (!product.isPurchasable) return false;
+  const variant = getDefaultVariant(product);
+  return Boolean(variant?.isActive && (variant.stockQuantity ?? 0) > 0);
 }
 
 export function toCartRef(
