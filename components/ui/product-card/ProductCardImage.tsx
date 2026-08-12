@@ -27,6 +27,7 @@ export default function ProductCardImage({
     >
       <ProductCardBadges discountPercent={discountPercent} />
 
+    <div className="w-full flex justify-end">
       <IconButton
         label={
           wishlisted
@@ -39,7 +40,7 @@ export default function ProductCardImage({
           event.stopPropagation();
           onWishlistClick();
         }}
-        className={`absolute right-2.5 top-2.5 z-20 ${layout.wishlistClass} rounded-full border border-neutral-200/90 bg-white/95 p-0 shadow-sm backdrop-blur-sm transition-[opacity,border-color,box-shadow] duration-150 hover:border-primary-300 hover:bg-white hover:shadow-card focus-visible:opacity-100 ${
+        className={`absolute right-1 top-2.5 z-20 ${layout.wishlistClass} rounded-full border border-neutral-200/90 bg-white/95 p-0 shadow-sm backdrop-blur-sm transition-[opacity,border-color,box-shadow] duration-150 hover:border-primary-300 hover:bg-white hover:shadow-card focus-visible:opacity-100 ${
           wishlisted
             ? "opacity-100"
             : "opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100"
@@ -51,6 +52,8 @@ export default function ProductCardImage({
           }`.trim()}
         />
       </IconButton>
+    </div>
+
 
       <div
         className={`flex h-full w-full items-center justify-center ${layout.imagePadding}`.trim()}

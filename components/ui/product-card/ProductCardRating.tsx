@@ -16,7 +16,7 @@ export default function ProductCardRating({
 
   return (
     <div
-      className={`${layout.ratingClass} flex min-h-[1.125rem] items-center gap-1.5`}
+      className={`${layout.ratingClass} flex items-center gap-1.5`}
       aria-hidden={!hasRating}
     >
       <RatingStars

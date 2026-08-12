@@ -1,8 +1,7 @@
-import Link from "next/link";
 import Container from "@/components/ui/Container";
 import ProductCard from "@/components/ui/ProductCard";
+import SectionActionLink from "@/components/ui/SectionActionLink";
 import { Reveal, RevealGroup, RevealItem } from "@/components/ui/Reveal";
-import { ArrowRightIcon } from "@/components/ui/icons";
 import type { ProductListItem } from "@/lib/api-types";
 
 interface NewArrivalsProps {
@@ -21,13 +20,9 @@ export default function NewArrivals({ products }: NewArrivalsProps) {
                 Fresh drops added to the catalog this week
               </p>
             </div>
-            <Link
-              href="/products?sortBy=created_at&sortDir=desc"
-              className="btn btn-default"
-            >
+            <SectionActionLink href="/products?sortBy=created_at&sortDir=desc">
               View all
-              <ArrowRightIcon />
-            </Link>
+            </SectionActionLink>
           </header>
         </Reveal>
 

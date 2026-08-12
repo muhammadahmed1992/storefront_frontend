@@ -349,6 +349,33 @@
     border-radius: var(--radius-base);
   }
 
+  /* ---- Section header actions (View all / Show more) ---- */
+  .section-action {
+    min-height: auto;
+    padding: 0;
+    font-size: 0.9rem;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--color-primary-600);
+    text-decoration: none;
+    background: none;
+    border: none;
+    box-shadow: none;
+    transition: color 0.15s ease;
+  }
+
+  .section-action:hover {
+    color: var(--color-primary-700);
+    text-decoration: underline;
+    transform: none;
+  }
+
+  .section-action svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+
   /* ---- Nav links ---- */
   .nav-link {
     min-height: 38px;
@@ -443,6 +470,53 @@
   .carousel .keen-slider__slide {
     min-width: calc(100% / var(--carousel-pv));
     max-width: calc(100% / var(--carousel-pv));
+  }
+
+  /* ---- Brand marquee (home) ---- */
+  .brand-marquee-shell::before,
+  .brand-marquee-shell::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 1;
+    width: 3rem;
+    pointer-events: none;
+  }
+
+  .brand-marquee-shell::before {
+    left: 0;
+    background: linear-gradient(
+      to right,
+      var(--color-neutral-50),
+      transparent
+    );
+  }
+
+  .brand-marquee-shell::after {
+    right: 0;
+    background: linear-gradient(to left, var(--color-neutral-50), transparent);
+  }
+
+  .brand-marquee__track {
+    animation: brand-marquee-scroll var(--brand-marquee-duration, 32s) linear
+      infinite;
+  }
+
+  @keyframes brand-marquee-scroll {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .brand-marquee__track {
+      animation: none;
+    }
+
+    .brand-marquee {
+      overflow-x: auto;
+    }
   }
 
   /* ---- Countdown timer ---- */

@@ -9,7 +9,6 @@ export interface ProductCardLayout {
   bodyGap: string;
   metaClass: string;
   nameClass: string;
-  nameMinHeight: string;
   ratingClass: string;
   priceClass: string;
   oldPriceClass: string;
@@ -27,7 +26,6 @@ export const PRODUCT_CARD_LAYOUT: Record<ProductCardVariant, ProductCardLayout> 
       bodyGap: "gap-2",
       metaClass: "text-[11px] leading-tight",
       nameClass: "text-sm font-medium leading-snug",
-      nameMinHeight: "min-h-[2.5rem]",
       ratingClass: "text-xs [&_svg]:h-3.5 [&_svg]:w-3.5",
       priceClass: "text-base tracking-tight",
       oldPriceClass: "text-xs font-normal",
@@ -42,7 +40,6 @@ export const PRODUCT_CARD_LAYOUT: Record<ProductCardVariant, ProductCardLayout> 
       bodyGap: "gap-1.5",
       metaClass: "text-[10px] leading-tight",
       nameClass: "text-xs font-medium leading-snug",
-      nameMinHeight: "min-h-[2.25rem]",
       ratingClass: "text-[10px] [&_svg]:h-3 [&_svg]:w-3",
       priceClass: "text-sm tracking-tight",
       oldPriceClass: "text-[11px] font-normal",
@@ -51,13 +48,12 @@ export const PRODUCT_CARD_LAYOUT: Record<ProductCardVariant, ProductCardLayout> 
       wishlistClass: "h-7 w-7",
     },
     featured: {
-      imageAspect: "aspect-[4/5] min-h-72 lg:min-h-80",
+      imageAspect: "aspect-[4/5]",
       imagePadding: "p-6 lg:p-8",
       bodyPadding: "p-4 lg:p-5 pt-3.5",
       bodyGap: "gap-2.5",
       metaClass: "text-xs leading-tight",
       nameClass: "text-base font-semibold leading-snug lg:text-lg",
-      nameMinHeight: "min-h-[3rem] lg:min-h-[3.5rem]",
       ratingClass: "text-sm [&_svg]:h-4 [&_svg]:w-4",
       priceClass: "text-xl tracking-tight lg:text-2xl",
       oldPriceClass: "text-sm font-normal",

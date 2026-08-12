@@ -58,7 +58,7 @@ export default function ProductCard({
 
   return (
     <article
-      className={`card group relative flex h-full flex-col overflow-hidden transition-[border-color,box-shadow] duration-200 hover:border-primary-300 hover:shadow-card ${className}`.trim()}
+      className={`card group relative flex h-fit min-h-0 flex-col overflow-hidden transition-[border-color,box-shadow] duration-200 hover:border-primary-300 hover:shadow-card ${className}`.trim()}
     >
       <Link
         href={href}
@@ -76,7 +76,7 @@ export default function ProductCard({
       />
 
       <div
-        className={`relative flex flex-1 flex-col ${layout.bodyPadding} ${layout.bodyGap}`.trim()}
+        className={`relative flex w-full flex-col ${layout.bodyPadding} ${layout.bodyGap}`.trim()}
       >
         <ProductCardMeta
           brandName={brandName}
@@ -85,7 +85,7 @@ export default function ProductCard({
         />
 
         <h3
-          className={`${layout.nameClass} ${layout.nameMinHeight} line-clamp-2 text-neutral-1000`}
+          className={`${layout.nameClass} line-clamp-2 text-neutral-1000`}
           title={product.name}
         >
           {product.name}

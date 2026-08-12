@@ -1,8 +1,7 @@
-import Link from "next/link";
 import Container from "@/components/ui/Container";
 import ProductCard from "@/components/ui/ProductCard";
+import SectionActionLink from "@/components/ui/SectionActionLink";
 import { Reveal } from "@/components/ui/Reveal";
-import { ArrowRightIcon } from "@/components/ui/icons";
 import { resolveMediaUrl } from "@/lib/media";
 import type { CategoryListItem, ProductListItem } from "@/lib/api-types";
 
@@ -38,10 +37,9 @@ export default function CategoryShowcase({
               >
                 <header className="p-6">
                   <h4 className="mb-4">{category.name}</h4>
-                  <Link href={categoryHref} className="btn btn-default">
+                  <SectionActionLink href={categoryHref}>
                     Explore all
-                    <ArrowRightIcon />
-                  </Link>
+                  </SectionActionLink>
                 </header>
               </aside>
 
@@ -57,7 +55,7 @@ export default function CategoryShowcase({
                         product={product}
                         variant="compact"
                         currencyCode={currencyCode}
-                        className="h-full rounded-none border-0 shadow-none hover:shadow-none"
+                        className="h-fit rounded-none border-0 shadow-none hover:shadow-none"
                       />
                     </li>
                   ))

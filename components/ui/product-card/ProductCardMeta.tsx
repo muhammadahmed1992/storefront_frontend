@@ -19,7 +19,7 @@ export default function ProductCardMeta({
       title={[brandName, categoryName].filter(Boolean).join(" · ")}
     >
       {brandName && (
-        <span className="font-medium uppercase tracking-wide text-neutral-700">
+        <span className="bg-neutral-200 px-1 py-1.5 rounded-full font-bold uppercase tracking-wide">
           {brandName}
         </span>
       )}

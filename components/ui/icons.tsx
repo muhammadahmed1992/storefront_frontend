@@ -12,6 +12,7 @@ export {
   Package as OrdersIcon,
   Heart as HeartIcon,
   ShoppingCart as CartIcon,
+  ShoppingBag as ShoppingBagIcon,
   CircleUserRound as UserIcon,
   ArrowRight as ArrowRightIcon,
   ChevronLeft as ChevronLeftIcon,
