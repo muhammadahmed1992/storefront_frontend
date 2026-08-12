@@ -360,26 +360,30 @@ export default function ProductListingFilters({
       </CollapsibleSection>
 
       <CollapsibleSection title="Brands" defaultExpanded>
-        <ul className="flex flex-col gap-1">
-          {brands.map((brand) => (
-            <li key={brand.id}>
-              <label className="flex cursor-pointer items-center gap-2 rounded py-1.5 px-2 hover:bg-neutral-50">
-                <input
-                  type="checkbox"
-                  checked={params.brandId === brand.id}
-                  onChange={(e) => {
-                    onApply(
-                      { brandId: e.target.checked ? brand.id : undefined },
-                      true
-                    );
-                  }}
-                  className="h-4 w-4 rounded border-neutral-300 text-primary accent-primary"
-                />
-                <span className="text-sm">{brand.name}</span>
-              </label>
-            </li>
-          ))}
-        </ul>
+        {brands.length > 0 ? (
+          <ul className="flex flex-col gap-1">
+            {brands.map((brand) => (
+              <li key={brand.id}>
+                <label className="flex cursor-pointer items-center gap-2 rounded py-1.5 px-2 hover:bg-neutral-50">
+                  <input
+                    type="checkbox"
+                    checked={params.brandId === brand.id}
+                    onChange={(e) => {
+                      onApply(
+                        { brandId: e.target.checked ? brand.id : undefined },
+                        true
+                      );
+                    }}
+                    className="h-4 w-4 rounded border-neutral-300 text-primary accent-primary"
+                  />
+                  <span className="text-sm">{brand.name}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-secondary">No brands available.</p>
+        )}
       </CollapsibleSection>
 
       <CollapsibleSection title="Price" defaultExpanded>

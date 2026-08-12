@@ -7,6 +7,7 @@ import Pagination from "@/components/ui/Pagination";
 import ProductCard from "@/components/ui/ProductCard";
 import { FilterIcon, SearchIcon } from "@/components/ui/icons";
 import { useNavigation } from "@/components/layout/NavigationContext";
+import { brandsForListingFilters } from "@/lib/category-menu";
 import ProductListingFilterDrawer from "@/components/products/listing/ProductListingFilterDrawer";
 import ProductListingFilters from "@/components/products/listing/ProductListingFilters";
 import ProductListingSkeleton from "@/components/products/listing/ProductListingSkeleton";
@@ -70,7 +71,7 @@ export default function ProductsListing({
   const dispatch = useAppDispatch();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { categoryTree, brands: navBrands } = useNavigation();
+  const { categoryTree, brands: navBrands, categoryBrandIds } = useNavigation();
   const brandsState = useAppSelector(selectAllBrands);
   const { data: products, status, error } = useAppSelector(selectAllProducts);
   const pagination = useAppSelector(selectProductsPagination);
@@ -99,6 +100,16 @@ export default function ProductsListing({
   const categoryOptions = useMemo(
     () => flattenCategoryTree(categoryTree),
     [categoryTree]
+  );
+
+  const filterBrands = useMemo(
+    () =>
+      brandsForListingFilters(
+        params.categoryId,
+        categoryBrandIds,
+        brandOptions
+      ),
+    [params.categoryId, categoryBrandIds, brandOptions]
   );
 
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -416,7 +427,7 @@ export default function ProductsListing({
               params={params}
               onApply={applyParams}
               categoryTree={categoryTree}
-              brands={brandOptions}
+              brands={filterBrands}
               catalogPriceMax={catalogPriceMax}
             />
             {activeFilterCount > 0 && (
@@ -518,7 +529,7 @@ export default function ProductsListing({
         params={params}
         onApply={applyParams}
         categoryTree={categoryTree}
-        brands={brandOptions}
+        brands={filterBrands}
         catalogPriceMax={catalogPriceMax}
       />
     </section>

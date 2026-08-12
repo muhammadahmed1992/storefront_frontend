@@ -40,6 +40,16 @@ export function brandsForCategory(
     .filter((brand): brand is BrandListItem => Boolean(brand));
 }
 
+/** Brands shown in listing filters — scoped when a category is active. */
+export function brandsForListingFilters(
+  categoryId: number | undefined,
+  categoryBrandIds: Record<number, number[]>,
+  brands: BrandListItem[]
+): BrandListItem[] {
+  if (categoryId == null) return brands;
+  return brandsForCategory(categoryId, categoryBrandIds, brands);
+}
+
 export interface CategoryMenuLayoutFlags {
   hasChildren: boolean;
   hasImage: boolean;
