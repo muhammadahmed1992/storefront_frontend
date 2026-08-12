@@ -44,11 +44,22 @@ export async function getCategories(
 
 export async function getBrands(pageSize = 12): Promise<BrandListItem[]> {
   const { items } = await serverGetList<BrandListItem>(ENDPOINTS.BRANDS, {
-    pageSize,
+    pageSize: Math.min(pageSize, 100),
     sortBy: "name",
     sortDir: "asc",
   });
   return items;
+}
+
+/** Resolve a brand by slug via catalog search (exact match). */
+export async function findBrandBySlug(
+  slug: string
+): Promise<BrandListItem | null> {
+  const { items } = await serverGetList<BrandListItem>(ENDPOINTS.BRANDS, {
+    search: slug,
+    pageSize: 10,
+  });
+  return items.find((brand) => brand.slug === slug) ?? null;
 }
 
 export async function getCampaigns(

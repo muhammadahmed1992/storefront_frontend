@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Container from "@/components/ui/Container";
 import ProductsListing from "@/components/products/ProductsListing";
-import { getBrands } from "@/services/home.server";
+import { findBrandBySlug } from "@/services/home.server";
 
 export const metadata: Metadata = {
   title: "Brand — Brandname",
@@ -20,8 +20,7 @@ export default async function BrandPage({
 
   let brandName: string | null = null;
   try {
-    const brands = await getBrands(200);
-    brandName = brands.find((brand) => brand.slug === decoded)?.name ?? null;
+    brandName = (await findBrandBySlug(decoded))?.name ?? null;
   } catch {
     // Backend unavailable — fall through to the friendly card below.
   }
