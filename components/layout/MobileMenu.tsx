@@ -1,24 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import MediaImage from "@/components/ui/MediaImage";
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import IconButton, { CountBadge } from "@/components/ui/IconButton";
+import IconButton from "@/components/ui/IconButton";
 import { MenuIcon, CloseIcon, GlobeIcon } from "@/components/ui/icons";
 import { DURATION, EASE } from "@/lib/animations";
-import { useUserActions } from "@/components/layout/useUserActions";
-import {
-  formatCurrencyLabel,
-  useNavigation,
-} from "@/components/layout/NavigationContext";
-import { resolveMediaUrl } from "@/lib/media";
+import { formatCurrencyLabel, useNavigation } from "@/components/layout/NavigationContext";
 
 export default function MobileMenu({ className = "" }: { className?: string }) {
   const [open, setOpen] = useState(false);
-  const userActions = useUserActions();
-  const { categoryTree, navCategories, currencyCode } = useNavigation();
+  const { navCategories, currencyCode } = useNavigation();
   const close = () => setOpen(false);
 
   useEffect(() => {
@@ -86,22 +79,6 @@ export default function MobileMenu({ className = "" }: { className?: string }) {
                 </IconButton>
               </header>
 
-              <nav aria-label="Account" className="grid grid-cols-3 gap-1 border-b p-3">
-                {userActions.map(({ label, href, Icon, count }) => (
-                  <a
-                    key={label}
-                    href={href}
-                    onClick={close}
-                    className="flex flex-col items-center gap-1 rounded-base p-2 text-center no-underline text-neutral-700 hover:bg-alpha-1 hover:text-neutral-1000"
-                  >
-                    <span className="relative">
-                      <Icon />
-                      <CountBadge count={count} />
-                    </span>
-                    <span className="text-xs">{label}</span>
-                  </a>
-                ))}
-              </nav>
 
               <nav aria-label="Main" className="border-b p-3">
                 <h6 className="px-3 pb-2 text-sm text-secondary">Menu</h6>
@@ -130,36 +107,6 @@ export default function MobileMenu({ className = "" }: { className?: string }) {
                       Bestsellers
                     </Link>
                   </li>
-                </ul>
-              </nav>
-
-              <nav aria-label="Categories" className="p-3">
-                <h6 className="px-3 pb-2 text-sm text-secondary">Categories</h6>
-                <ul className="flex flex-col">
-                  {categoryTree.map((category) => (
-                    <li key={category.id}>
-                      <Link
-                        href={
-                          category.slug
-                            ? `/categories/${category.slug}`
-                            : "/products"
-                        }
-                        onClick={close}
-                        className="nav-link w-full justify-start"
-                      >
-                        {category.imageUrl ? (
-                          <MediaImage
-                            src={resolveMediaUrl(category.imageUrl)}
-                            alt=""
-                            width={20}
-                            height={20}
-                            className="rounded-sm object-cover"
-                          />
-                        ) : null}
-                        {category.name}
-                      </Link>
-                    </li>
-                  ))}
                 </ul>
               </nav>
 
