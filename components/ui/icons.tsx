@@ -17,6 +17,7 @@ export {
   ChevronLeft as ChevronLeftIcon,
   ChevronRight as ChevronRightIcon,
   Star as StarIcon,
+  StarHalf as StarHalfIcon,
   Globe as GlobeIcon,
   Search as SearchIcon,
   Minus as MinusIcon,
