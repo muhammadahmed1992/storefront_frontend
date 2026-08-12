@@ -5,6 +5,7 @@ import {
   type AsyncState,
 } from "@/store/asyncState";
 import {
+  fetchCampaignProducts,
   fetchFeaturedProducts,
   fetchNewArrivals,
   fetchProductById,
@@ -57,6 +58,20 @@ const productSlice = createSlice({
         state.allPagination = action.payload.pagination;
       })
       .addCase(fetchProducts.rejected, (state, action) => {
+        state.all.status = "failed";
+        state.all.error =
+          action.payload ?? action.error.message ?? "Request failed";
+      })
+      .addCase(fetchCampaignProducts.pending, (state) => {
+        state.all.status = "loading";
+        state.all.error = null;
+      })
+      .addCase(fetchCampaignProducts.fulfilled, (state, action) => {
+        state.all.status = "succeeded";
+        state.all.data = action.payload.items;
+        state.allPagination = action.payload.pagination;
+      })
+      .addCase(fetchCampaignProducts.rejected, (state, action) => {
         state.all.status = "failed";
         state.all.error =
           action.payload ?? action.error.message ?? "Request failed";

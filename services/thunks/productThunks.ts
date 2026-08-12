@@ -28,7 +28,9 @@ export interface ProductQueryParams {
   onSale?: boolean;
 }
 
-function productsUrl(params: ProductQueryParams = {}): string {
+function buildProductListQuery(
+  params: ProductQueryParams = {}
+): Record<string, string | number | boolean> {
   const {
     pageSize = 20,
     page = 1,
@@ -57,7 +59,18 @@ function productsUrl(params: ProductQueryParams = {}): string {
   if (maxPrice != null) query["filter[maxPrice][lte]"] = maxPrice;
   if (onSale) query["filter[onSale][eq]"] = true;
 
-  return ENDPOINTS.PRODUCTS + buildQuery(query);
+  return query;
+}
+
+function productsUrl(params: ProductQueryParams = {}): string {
+  return ENDPOINTS.PRODUCTS + buildQuery(buildProductListQuery(params));
+}
+
+function campaignProductsUrl(slug: string, params: ProductQueryParams = {}): string {
+  return (
+    ENDPOINTS.STOREFRONT_CAMPAIGN_PRODUCTS(slug) +
+    buildQuery(buildProductListQuery(params))
+  );
 }
 
 async function fetchProductList(params: ProductQueryParams) {
@@ -80,6 +93,25 @@ export const fetchProducts = createAsyncThunk<
   try {
     const response = await apiClient.get<ApiEnvelope<ProductListItem[]>>(
       productsUrl(args ?? {})
+    );
+    return unwrapPaginated(response);
+  } catch (error) {
+    return rejectWithValue(getErrorMessage(error));
+  }
+});
+
+export interface CampaignProductsQuery extends ProductQueryParams {
+  slug: string;
+}
+
+export const fetchCampaignProducts = createAsyncThunk<
+  PaginatedProducts,
+  CampaignProductsQuery,
+  { rejectValue: string }
+>("products/fetchCampaign", async ({ slug, ...params }, { rejectWithValue }) => {
+  try {
+    const response = await apiClient.get<ApiEnvelope<ProductListItem[]>>(
+      campaignProductsUrl(slug, params)
     );
     return unwrapPaginated(response);
   } catch (error) {

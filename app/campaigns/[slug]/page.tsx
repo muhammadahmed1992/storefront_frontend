@@ -1,14 +1,12 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import MediaImage from "@/components/ui/MediaImage";
 import Link from "next/link";
 import Container from "@/components/ui/Container";
-import ProductCard from "@/components/ui/ProductCard";
+import ProductsListing from "@/components/products/ProductsListing";
 import { resolveMediaUrl } from "@/lib/media";
-import type { CampaignListItem, ProductListItem } from "@/lib/api-types";
-import {
-  getCampaignBySlug,
-  getCampaignProducts,
-} from "@/services/home.server";
+import type { CampaignListItem } from "@/lib/api-types";
+import { getCampaignBySlug } from "@/services/home.server";
 
 export const metadata: Metadata = {
   title: "Campaign — Brandname",
@@ -24,10 +22,8 @@ export default async function CampaignPage({
   const decoded = decodeURIComponent(slug);
 
   let campaign: CampaignListItem | null = null;
-  let products: ProductListItem[] = [];
   try {
     campaign = await getCampaignBySlug(decoded);
-    products = await getCampaignProducts(decoded);
   } catch {
     // Backend unavailable — the friendly card below covers it.
   }
@@ -75,19 +71,14 @@ export default async function CampaignPage({
             )}
           </div>
         </div>
-
-        {products.length === 0 ? (
-          <div className="card p-10 text-center text-secondary">
-            No products in this campaign yet.
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-            {products.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        )}
       </Container>
+
+      <Suspense>
+        <ProductsListing
+          campaignSlug={decoded}
+          listingTitle={campaign.title}
+        />
+      </Suspense>
     </section>
   );
 }

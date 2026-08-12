@@ -41,17 +41,30 @@ import {
   selectProductsPagination,
 } from "@/store/slices";
 import { fetchBrands } from "@/services/thunks/brandThunks";
-import { fetchProducts } from "@/services/thunks/productThunks";
+import {
+  fetchCampaignProducts,
+  fetchProducts,
+} from "@/services/thunks/productThunks";
+
+interface ProductsListingProps {
+  /** When set, loads from GET /storefront/campaigns/:slug/products. */
+  campaignSlug?: string;
+  /** Default heading when no category/brand filter is active. */
+  listingTitle?: string;
+}
 
 function flattenTree(nodes: CategoryTreeNode[]): CategoryTreeNode[] {
   return nodes.flatMap((node) => [node, ...flattenTree(node.children ?? [])]);
 }
 
 /**
- * Catalog page: /products with sidebar filters, sort, and pagination.
- * All listing state is URL-driven and maps to GET /products query params.
+ * Catalog listing with sidebar filters, sort, and pagination.
+ * Supports the main catalog (/products) and campaign product listings.
  */
-export default function ProductsListing() {
+export default function ProductsListing({
+  campaignSlug,
+  listingTitle = "All products",
+}: ProductsListingProps = {}) {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const pathname = usePathname();
@@ -86,8 +99,13 @@ export default function ProductsListing() {
   const activeFilterCount = countActiveListingFilters(params);
 
   useEffect(() => {
-    dispatch(fetchProducts(productListingParamsToFetchParams(params)));
-  }, [dispatch, params]);
+    const fetchParams = productListingParamsToFetchParams(params);
+    if (campaignSlug) {
+      dispatch(fetchCampaignProducts({ slug: campaignSlug, ...fetchParams }));
+      return;
+    }
+    dispatch(fetchProducts(fetchParams));
+  }, [dispatch, params, campaignSlug]);
 
   useEffect(() => {
     if (brandsState.status === "idle") dispatch(fetchBrands());
@@ -96,15 +114,17 @@ export default function ProductsListing() {
   useEffect(() => {
     let cancelled = false;
 
-    const url =
-      ENDPOINTS.PRODUCTS +
-      buildQuery({
-        page: 1,
-        pageSize: 1,
-        purchasable: true,
-        sortBy: "price",
-        sortDir: "desc",
-      });
+    const priceQuery = buildQuery({
+      page: 1,
+      pageSize: 1,
+      purchasable: true,
+      sortBy: "price",
+      sortDir: "desc",
+    });
+
+    const url = campaignSlug
+      ? ENDPOINTS.STOREFRONT_CAMPAIGN_PRODUCTS(campaignSlug) + priceQuery
+      : ENDPOINTS.PRODUCTS + priceQuery;
 
     apiClient
       .get<ApiEnvelope<ProductListItem[]>>(url)
@@ -121,7 +141,7 @@ export default function ProductsListing() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [campaignSlug]);
 
   useEffect(() => {
     if (!params.categoryId) {
@@ -214,7 +234,7 @@ export default function ProductsListing() {
     );
   };
 
-  const title = activeCategoryName ?? activeBrandName ?? "All products";
+  const title = activeCategoryName ?? activeBrandName ?? listingTitle;
   const productCount =
     status === "succeeded" ? pagination?.total ?? products.length : null;
 
@@ -293,11 +313,16 @@ export default function ProductsListing() {
                 <button
                   type="button"
                   className="btn btn-default"
-                  onClick={() =>
-                    dispatch(
-                      fetchProducts(productListingParamsToFetchParams(params))
-                    )
-                  }
+                  onClick={() => {
+                    const fetchParams = productListingParamsToFetchParams(params);
+                    if (campaignSlug) {
+                      dispatch(
+                        fetchCampaignProducts({ slug: campaignSlug, ...fetchParams })
+                      );
+                      return;
+                    }
+                    dispatch(fetchProducts(fetchParams));
+                  }}
                 >
                   Try again
                 </button>
