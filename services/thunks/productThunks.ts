@@ -23,6 +23,9 @@ export interface ProductQueryParams {
   search?: string;
   categoryId?: number;
   brandId?: number;
+  minPrice?: number;
+  maxPrice?: number;
+  onSale?: boolean;
 }
 
 function productsUrl(params: ProductQueryParams = {}): string {
@@ -35,18 +38,24 @@ function productsUrl(params: ProductQueryParams = {}): string {
     search,
     categoryId,
     brandId,
+    minPrice,
+    maxPrice,
+    onSale,
   } = params;
 
   const query: Record<string, string | number | boolean> = {
     pageSize,
     page,
-    purchasable,
   };
+  if (purchasable) query.purchasable = true;
   if (sortBy) query.sortBy = sortBy;
   if (sortDir) query.sortDir = sortDir;
   if (search) query.search = search;
   if (categoryId != null) query["filter[categoryId][eq]"] = categoryId;
   if (brandId != null) query["filter[brandId][eq]"] = brandId;
+  if (minPrice != null) query["filter[minPrice][gte]"] = minPrice;
+  if (maxPrice != null) query["filter[maxPrice][lte]"] = maxPrice;
+  if (onSale) query["filter[onSale][eq]"] = true;
 
   return ENDPOINTS.PRODUCTS + buildQuery(query);
 }

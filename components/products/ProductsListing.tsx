@@ -5,7 +5,12 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Container from "@/components/ui/Container";
 import Pagination from "@/components/ui/Pagination";
 import ProductCard from "@/components/ui/ProductCard";
+import { FilterIcon, SearchIcon } from "@/components/ui/icons";
 import { useNavigation } from "@/components/layout/NavigationContext";
+import ProductListingFilterDrawer from "@/components/products/listing/ProductListingFilterDrawer";
+import ProductListingFilters from "@/components/products/listing/ProductListingFilters";
+import ProductListingSkeleton from "@/components/products/listing/ProductListingSkeleton";
+import ProductListingSort from "@/components/products/listing/ProductListingSort";
 import { apiClient } from "@/services/apiClient";
 import { ENDPOINTS } from "@/services/endpoints";
 import { unwrap, type ApiEnvelope } from "@/services/helpers";
@@ -14,6 +19,13 @@ import type {
   CategoryListItem,
   CategoryTreeNode,
 } from "@/lib/api-types";
+import {
+  countActiveListingFilters,
+  parseProductListingParams,
+  productListingParamsToFetchParams,
+  productListingParamsToSearchParams,
+  type ProductListingParamUpdates,
+} from "@/lib/product-listing";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   selectAllBrands,
@@ -23,64 +35,30 @@ import {
 import { fetchBrands } from "@/services/thunks/brandThunks";
 import { fetchProducts } from "@/services/thunks/productThunks";
 
-const PAGE_SIZE = 24;
-
-const SORT_OPTIONS = [
-  { value: "created_at:desc", label: "Sort: Newest" },
-  { value: "price:asc", label: "Price: low to high" },
-  { value: "price:desc", label: "Price: high to low" },
-  { value: "name:asc", label: "Name A–Z" },
-  { value: "salesCount:desc", label: "Bestsellers" },
-] as const;
-
 function flattenTree(nodes: CategoryTreeNode[]): CategoryTreeNode[] {
   return nodes.flatMap((node) => [node, ...flattenTree(node.children ?? [])]);
 }
 
-function ListingSkeleton() {
-  return (
-    <div
-      aria-busy
-      className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4"
-    >
-      {Array.from({ length: 8 }, (_, index) => (
-        <div key={index} className="card overflow-hidden animate-pulse">
-          <div className="h-55 bg-neutral-200" />
-          <div className="p-4 grid gap-3">
-            <div className="h-4 w-1/3 rounded-full bg-neutral-200" />
-            <div className="h-4 w-2/3 rounded-full bg-neutral-200" />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /**
- * Catalog page: /products?categoryId&brandId&page&sort
- * Fully server-driven — filters, sorting, and pagination map to
- * GET /products query params; page state lives in the URL.
+ * Catalog page: /products with sidebar filters, sort, and pagination.
+ * All listing state is URL-driven and maps to GET /products query params.
  */
 export default function ProductsListing() {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-
-  const page = Math.max(1, Number(searchParams.get("page")) || 1);
-  const categoryId = Number(searchParams.get("categoryId")) || undefined;
-  const brandId = Number(searchParams.get("brandId")) || undefined;
-  const sortParam = searchParams.get("sort") ?? "created_at:desc";
-  const [sortBy, sortDir] = sortParam.split(":") as [string, "asc" | "desc"];
+  const params = useMemo(
+    () => parseProductListingParams(searchParams),
+    [searchParams]
+  );
 
   const { data: products, status, error } = useAppSelector(selectAllProducts);
   const pagination = useAppSelector(selectProductsPagination);
   const brandsState = useAppSelector(selectAllBrands);
-  const { categoryTree } = useNavigation();
+  const { categoryTree, brands: navBrands } = useNavigation();
 
-  // Names for the active filters — category detail / brand detail endpoints,
-  // with the nav tree / brand list as instant fallback. Keyed by id so a
-  // stale fetch never labels a different filter.
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [fetchedCategory, setFetchedCategory] = useState<{
     id: number;
     name: string;
@@ -94,215 +72,249 @@ export default function ProductsListing() {
     () => flattenTree(categoryTree),
     [categoryTree]
   );
+  const brandOptions: BrandListItem[] =
+    brandsState.data.length > 0 ? brandsState.data : navBrands;
+  const activeFilterCount = countActiveListingFilters(params);
 
   useEffect(() => {
-    dispatch(
-      fetchProducts({
-        page,
-        pageSize: PAGE_SIZE,
-        sortBy,
-        sortDir,
-        categoryId,
-        brandId,
-      })
-    );
-  }, [dispatch, page, sortBy, sortDir, categoryId, brandId]);
+    dispatch(fetchProducts(productListingParamsToFetchParams(params)));
+  }, [dispatch, params]);
 
   useEffect(() => {
     if (brandsState.status === "idle") dispatch(fetchBrands());
   }, [dispatch, brandsState.status]);
 
   useEffect(() => {
-    if (!categoryId) return;
+    if (!params.categoryId) {
+      setFetchedCategory(null);
+      return;
+    }
     let cancelled = false;
     apiClient
-      .get<ApiEnvelope<CategoryListItem>>(ENDPOINTS.CATEGORY_DETAIL(categoryId))
+      .get<ApiEnvelope<CategoryListItem>>(
+        ENDPOINTS.CATEGORY_DETAIL(params.categoryId)
+      )
       .then((response) => {
         if (!cancelled) {
-          setFetchedCategory({ id: categoryId, name: unwrap(response).name });
+          setFetchedCategory({
+            id: params.categoryId!,
+            name: unwrap(response).name,
+          });
         }
       })
       .catch(() => {
-        // Fallback name from the tree covers this.
+        // Tree fallback covers this.
       });
     return () => {
       cancelled = true;
     };
-  }, [categoryId]);
+  }, [params.categoryId]);
 
   useEffect(() => {
-    if (!brandId) return;
+    if (!params.brandId) {
+      setFetchedBrand(null);
+      return;
+    }
     let cancelled = false;
     apiClient
-      .get<ApiEnvelope<BrandListItem>>(ENDPOINTS.BRAND_DETAIL(brandId))
+      .get<ApiEnvelope<BrandListItem>>(ENDPOINTS.BRAND_DETAIL(params.brandId))
       .then((response) => {
         if (!cancelled) {
-          setFetchedBrand({ id: brandId, name: unwrap(response).name });
+          setFetchedBrand({
+            id: params.brandId!,
+            name: unwrap(response).name,
+          });
         }
       })
       .catch(() => {
-        // Fallback name from the brand list covers this.
+        // Brand list fallback covers this.
       });
     return () => {
       cancelled = true;
     };
-  }, [brandId]);
+  }, [params.brandId]);
 
-  const activeCategoryName = categoryId
-    ? fetchedCategory?.id === categoryId
+  const activeCategoryName = params.categoryId
+    ? fetchedCategory?.id === params.categoryId
       ? fetchedCategory.name
-      : categoryOptions.find((c) => c.id === categoryId)?.name ?? null
+      : categoryOptions.find((c) => c.id === params.categoryId)?.name ?? null
     : null;
-  const activeBrandName = brandId
-    ? fetchedBrand?.id === brandId
+  const activeBrandName = params.brandId
+    ? fetchedBrand?.id === params.brandId
       ? fetchedBrand.name
-      : brandsState.data.find((b) => b.id === brandId)?.name ?? null
+      : brandOptions.find((b) => b.id === params.brandId)?.name ?? null
     : null;
 
-  const updateParams = (
-    updates: Record<string, string | number | undefined>
+  const applyParams = (
+    updates: ProductListingParamUpdates,
+    resetPage = false
   ) => {
-    const next = new URLSearchParams(searchParams.toString());
-    for (const [key, value] of Object.entries(updates)) {
-      if (value === undefined || value === "") next.delete(key);
-      else next.set(key, String(value));
-    }
-    router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+    const nextParams = {
+      ...params,
+      ...updates,
+      page: resetPage ? 1 : updates.page ?? params.page,
+    };
+    const query = productListingParamsToSearchParams(nextParams);
+    const queryString = query.toString();
+    router.replace(
+      queryString ? `${pathname}?${queryString}` : pathname,
+      { scroll: false }
+    );
+  };
+
+  const clearAllFilters = () => {
+    applyParams(
+      {
+        categoryId: undefined,
+        brandId: undefined,
+        minPrice: undefined,
+        maxPrice: undefined,
+        page: 1,
+      },
+      true
+    );
   };
 
   const title = activeCategoryName ?? activeBrandName ?? "All products";
-  const subtitle =
-    status === "succeeded"
-      ? `${pagination?.total ?? products.length} products`
-      : "Browsing the catalog";
+  const productCount =
+    status === "succeeded" ? pagination?.total ?? products.length : null;
 
   return (
     <section className="my-5">
       <Container>
         <header className="mb-6">
           <h3>{title}</h3>
-          <p className="text-secondary">{subtitle}</p>
+          <p className="text-secondary">
+            {productCount != null
+              ? `${productCount} ${productCount === 1 ? "product" : "products"}`
+              : "Browsing the catalog"}
+          </p>
         </header>
 
-        <div className="mb-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-          <select
-            aria-label="Filter by category"
-            value={categoryId ?? ""}
-            onChange={(event) =>
-              updateParams({
-                categoryId: event.target.value || undefined,
-                page: undefined,
-              })
-            }
-            className="form-select w-full sm:w-auto"
+        <div className="mb-4 flex flex-wrap items-center gap-2 lg:hidden">
+          <button
+            type="button"
+            className="btn btn-default inline-flex items-center gap-2"
+            onClick={() => setFiltersOpen(true)}
           >
-            <option value="">All categories</option>
-            {categoryOptions.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-              </option>
-            ))}
-          </select>
+            <FilterIcon aria-hidden className="h-4 w-4" />
+            Filters
+            {activeFilterCount > 0 && (
+              <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-white">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
 
-          <select
-            aria-label="Filter by brand"
-            value={brandId ?? ""}
-            onChange={(event) =>
-              updateParams({
-                brandId: event.target.value || undefined,
-                page: undefined,
-              })
-            }
-            className="form-select w-full sm:w-auto"
-          >
-            <option value="">All brands</option>
-            {brandsState.data.map((brand) => (
-              <option key={brand.id} value={brand.id}>
-                {brand.name}
-              </option>
-            ))}
-          </select>
-
-          <select
-            aria-label="Sort products"
-            value={sortParam}
-            onChange={(event) =>
-              updateParams({ sort: event.target.value, page: undefined })
-            }
-            className="form-select col-span-2 w-full sm:ml-auto sm:w-auto"
-          >
-            {SORT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+          <div className="min-w-0 flex-1 sm:max-w-60 sm:ml-auto">
+            <ProductListingSort params={params} onApply={applyParams} />
+          </div>
         </div>
 
-        {status === "failed" ? (
-          <div className="card p-10 text-center">
-            <p className="text-secondary mb-4">
-              Could not load products: {error}
-            </p>
-            <button
-              type="button"
-              className="btn btn-default"
-              onClick={() =>
-                dispatch(
-                  fetchProducts({
-                    page,
-                    pageSize: PAGE_SIZE,
-                    sortBy,
-                    sortDir,
-                    categoryId,
-                    brandId,
-                  })
-                )
-              }
-            >
-              Try again
-            </button>
-          </div>
-        ) : status === "succeeded" && products.length === 0 ? (
-          <div className="card p-10 text-center">
-            <h5>No products found</h5>
-            <p className="mt-1 text-secondary">
-              Try removing a filter or browsing the full catalog.
-            </p>
-            <div className="mt-4">
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() =>
-                  updateParams({
-                    categoryId: undefined,
-                    brandId: undefined,
-                    page: undefined,
-                  })
-                }
-              >
-                Clear filters
-              </button>
-            </div>
-          </div>
-        ) : status === "succeeded" ? (
-          <>
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-              {products.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </div>
-            {pagination && (
-              <Pagination
-                pagination={pagination}
-                onPageChange={(value) => updateParams({ page: value })}
-              />
+        <div className="flex items-start gap-6 lg:gap-8">
+          <aside className="sticky top-4 hidden w-65 shrink-0 border-r lg:block">
+            <ProductListingFilters
+              params={params}
+              onApply={applyParams}
+              categoryTree={categoryTree}
+              brands={brandOptions}
+            />
+            {activeFilterCount > 0 && (
+              <div className="border-t p-4">
+                <button
+                  type="button"
+                  className="btn btn-default w-full"
+                  onClick={clearAllFilters}
+                >
+                  Clear filters
+                </button>
+              </div>
             )}
-          </>
-        ) : (
-          <ListingSkeleton />
-        )}
+          </aside>
+
+          <div className="min-w-0 flex-1">
+            <div className="mb-4 hidden items-center justify-end lg:flex">
+              <label htmlFor="listing-sort" className="mr-2 text-sm text-secondary">
+                Sort by
+              </label>
+              <ProductListingSort
+                id="listing-sort"
+                params={params}
+                onApply={applyParams}
+                className="w-auto min-w-45"
+              />
+            </div>
+
+            {status === "failed" ? (
+              <div className="card p-10 text-center">
+                <p className="mb-4 text-secondary">
+                  Could not load products: {error}
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-default"
+                  onClick={() =>
+                    dispatch(
+                      fetchProducts(productListingParamsToFetchParams(params))
+                    )
+                  }
+                >
+                  Try again
+                </button>
+              </div>
+            ) : status === "succeeded" && products.length === 0 ? (
+              <div className="card p-10 text-center">
+                <span
+                  aria-hidden
+                  className="mx-auto text-neutral-300 [&>svg]:h-14 [&>svg]:w-14"
+                >
+                  <SearchIcon />
+                </span>
+                <h5 className="mt-3">No products found</h5>
+                <p className="mt-1 text-secondary">
+                  Try adjusting your filters or browse the full catalog.
+                </p>
+                {activeFilterCount > 0 && (
+                  <div className="mt-4">
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={clearAllFilters}
+                    >
+                      Clear filters
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : status === "succeeded" ? (
+              <>
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  {products.map((product) => (
+                    <ProductCard key={product.id} product={product} />
+                  ))}
+                </div>
+                {pagination && (
+                  <Pagination
+                    pagination={pagination}
+                    onPageChange={(page) => applyParams({ page }, false)}
+                  />
+                )}
+              </>
+            ) : (
+              <ProductListingSkeleton />
+            )}
+          </div>
+        </div>
       </Container>
+
+      <ProductListingFilterDrawer
+        open={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        params={params}
+        onApply={applyParams}
+        categoryTree={categoryTree}
+        brands={brandOptions}
+      />
     </section>
   );
 }

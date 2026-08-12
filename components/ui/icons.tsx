@@ -9,6 +9,7 @@
 export {
   Menu as MenuIcon,
   X as CloseIcon,
+  SlidersHorizontal as FilterIcon,
   Package as OrdersIcon,
   Heart as HeartIcon,
   ShoppingCart as CartIcon,
@@ -17,6 +18,7 @@ export {
   ArrowRight as ArrowRightIcon,
   ChevronLeft as ChevronLeftIcon,
   ChevronRight as ChevronRightIcon,
+  ChevronDown as ChevronDownIcon,
   Star as StarIcon,
   StarHalf as StarHalfIcon,
   Globe as GlobeIcon,
