@@ -49,7 +49,7 @@ export const PRODUCT_CARD_LAYOUT: Record<ProductCardVariant, ProductCardLayout> 
     },
     featured: {
       imageAspect: "aspect-[4/5]",
-      imagePadding: "p-6 lg:p-8",
+      imagePadding: "p-4 sm:p-6 lg:p-8",
       bodyPadding: "p-4 lg:p-5 pt-3.5",
       bodyGap: "gap-2.5",
       metaClass: "text-xs leading-tight",

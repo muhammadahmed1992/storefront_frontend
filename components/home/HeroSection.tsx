@@ -51,7 +51,7 @@ function HeroCampaignBanner({
         width={800}
         height={421}
         priority={priority}
-        className="w-full max-sm:h-50 object-cover lg:h-90 rounded-base"
+        className="aspect-[16/11] w-full rounded-base object-cover sm:aspect-[16/9] lg:aspect-auto lg:h-90"
       />
 
       {isCampaign && (
@@ -62,7 +62,7 @@ function HeroCampaignBanner({
       )}
 
       <div
-        className={`absolute inset-0 z-10 flex items-end p-4 sm:items-center sm:p-8 lg:p-10 ${
+        className={`absolute inset-0 z-10 flex items-end p-3 sm:items-center sm:p-6 lg:p-10 ${
           isCampaign ? "text-white" : "text-neutral-1000"
         }`.trim()}
       >
@@ -75,7 +75,7 @@ function HeroCampaignBanner({
             )}
 
             <div className="space-y-2 sm:space-y-3">
-              <h2 className="text-2xl font-bold leading-tight sm:text-3xl lg:text-4xl">
+              <h2 className="text-xl font-bold leading-tight sm:text-2xl md:text-3xl lg:text-4xl">
                 {isCampaign ? (
                   title
                 ) : (
@@ -105,7 +105,7 @@ function HeroCampaignBanner({
             <div className="pt-1 sm:pt-2">
               <Link
                 href={ctaHref}
-                className={`btn btn-lg inline-flex w-fit min-w-36 justify-center shadow-card ${
+                className={`btn btn-lg inline-flex w-full justify-center shadow-card sm:w-fit sm:min-w-36 ${
                   isCampaign ? "btn-primary" : "btn-neutral"
                 }`.trim()}
               >
@@ -130,7 +130,7 @@ export default function HeroSection({
   return (
     <section className="my-5">
       <Container>
-        <main className="card p-3">
+        <main className="card min-w-0 overflow-hidden p-2 sm:p-3">
           <div className="lg:flex gap-3">
             <aside className="lg:w-65 shrink-0">
               <nav className="flex flex-col max-lg:hidden">

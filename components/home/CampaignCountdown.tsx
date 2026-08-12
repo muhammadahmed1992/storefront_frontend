@@ -67,7 +67,7 @@ export default function CampaignCountdown({
         Offer ends in
       </p>
       <div
-        className="flex items-start gap-2 sm:gap-2.5"
+        className="flex flex-wrap items-start gap-1.5 sm:gap-2.5"
         role="timer"
         aria-live="polite"
         aria-label={`Offer ends in ${remaining.days} days, ${remaining.hours} hours, ${remaining.minutes} minutes, and ${remaining.seconds} seconds`}

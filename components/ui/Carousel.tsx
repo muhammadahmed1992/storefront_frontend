@@ -131,7 +131,7 @@ export default function Carousel({
             aria-label="Previous slides"
             disabled={!loop && current === 0}
             onClick={() => instanceRef.current?.prev()}
-            className="btn btn-default btn-icon rounded-full shadow-card absolute top-1/2 -translate-y-1/2 -left-4 z-10 disabled:opacity-0 disabled:pointer-events-none"
+            className="carousel-nav-btn btn btn-default btn-icon absolute top-1/2 left-2 z-10 -translate-y-1/2 rounded-full shadow-card disabled:pointer-events-none disabled:opacity-0 max-md:hidden"
           >
             <ChevronLeftIcon aria-hidden />
           </button>
@@ -140,7 +140,7 @@ export default function Carousel({
             aria-label="Next slides"
             disabled={!loop && current >= maxIdx}
             onClick={() => instanceRef.current?.next()}
-            className="btn btn-default btn-icon rounded-full shadow-card absolute top-1/2 -translate-y-1/2 -right-4 z-10 disabled:opacity-0 disabled:pointer-events-none"
+            className="carousel-nav-btn btn btn-default btn-icon absolute top-1/2 right-2 z-10 -translate-y-1/2 rounded-full shadow-card disabled:pointer-events-none disabled:opacity-0 max-md:hidden"
           >
             <ChevronRightIcon aria-hidden />
           </button>

@@ -472,6 +472,22 @@
     max-width: calc(100% / var(--carousel-pv));
   }
 
+  /* Hero campaign slider — keep dots above overlay content on small screens */
+  .hero-campaign-carousel .keen-slider__slide {
+    min-width: 100%;
+    max-width: 100%;
+  }
+
+  .hero-campaign-carousel [role="tablist"] {
+    bottom: 0.75rem;
+  }
+
+  @media (min-width: 641px) {
+    .hero-campaign-carousel [role="tablist"] {
+      bottom: 1rem;
+    }
+  }
+
   /* ---- Brand marquee (home) ---- */
   .brand-marquee-shell::before,
   .brand-marquee-shell::after {
@@ -480,8 +496,15 @@
     top: 0;
     bottom: 0;
     z-index: 1;
-    width: 3rem;
+    width: 2rem;
     pointer-events: none;
+  }
+
+  @media (min-width: 641px) {
+    .brand-marquee-shell::before,
+    .brand-marquee-shell::after {
+      width: 3rem;
+    }
   }
 
   .brand-marquee-shell::before {

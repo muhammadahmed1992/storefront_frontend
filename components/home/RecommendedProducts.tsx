@@ -26,7 +26,7 @@ export default function RecommendedProducts({
             <p className="text-secondary">No recommendations available yet.</p>
           ) : (
             <Carousel
-              perView={{ base: 2, md: 3, lg: 5 }}
+              perView={{ base: 1, sm: 2, md: 3, lg: 5 }}
               spacing={16}
               loop
               autoplay

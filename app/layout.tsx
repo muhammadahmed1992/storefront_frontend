@@ -53,7 +53,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
 
   return (
     <html lang="en" className="h-full">
-      <body className="min-h-full flex flex-col">
+      <body className="flex min-h-full flex-col overflow-x-clip">
         <Providers
           categoryTree={categoryTree}
           navCategories={navCategories}
@@ -63,7 +63,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         >
           <Header />
           <NavBar />
-          <main className="flex-1">{children}</main>
+          <main className="min-w-0 flex-1">{children}</main>
           <Footer />
         </Providers>
       </body>

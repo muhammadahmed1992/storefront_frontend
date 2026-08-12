@@ -35,7 +35,7 @@ export default function CategoryShowcasesSection({
     <section className="pb-5">
       <Container>
         <Reveal amount={0.15}>
-          <div className={`grid gap-4 ${gridClass}`.trim()}>
+          <div className={`grid min-w-0 gap-3 sm:gap-4 ${gridClass}`.trim()}>
             {showcases.map((showcase) => (
               <CategoryShowcase
                 key={showcase.category.id}

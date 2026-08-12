@@ -34,7 +34,7 @@ function CategoryBanner({
   if (compact) {
     return (
       <aside
-        className="shrink-0 border-b bg-orange-100 bg-cover bg-center"
+        className="shrink-0 border-b bg-orange-100 bg-cover bg-center min-h-28 sm:min-h-32"
         style={style}
       >
         <header className="p-4 sm:p-5">
@@ -47,10 +47,10 @@ function CategoryBanner({
 
   return (
     <aside
-      className="shrink-0 border-b bg-orange-100 bg-cover bg-center md:w-60 md:border-b-0 md:border-r lg:w-70"
+      className="shrink-0 border-b bg-orange-100 bg-cover bg-center min-h-32 sm:min-h-36 md:min-h-0 md:w-60 md:border-b-0 md:border-r lg:w-70"
       style={style}
     >
-      <header className="p-6">
+      <header className="p-4 sm:p-6">
         <h4 className="mb-4">{name}</h4>
         <SectionActionLink href={categoryHref}>Explore all</SectionActionLink>
       </header>
@@ -121,7 +121,7 @@ export default function CategoryShowcase({
   }
 
   return (
-    <article className="card overflow-hidden">
+    <article className="card min-w-0 overflow-hidden">
       <div className="md:flex md:items-stretch">
         <CategoryBanner
           name={category.name}

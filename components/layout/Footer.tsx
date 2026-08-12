@@ -8,7 +8,7 @@ export default function Footer() {
     <footer className="bg-neutral-100 border-t">
       <Container>
         <RevealGroup
-          className="py-12 grid gap-5 grid-cols-2 md:grid-cols-4 lg:grid-cols-5"
+          className="py-10 grid gap-6 grid-cols-2 sm:py-12 sm:gap-5 md:grid-cols-4 lg:grid-cols-5"
           stagger={0.06}
           amount={0.1}
         >

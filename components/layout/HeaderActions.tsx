@@ -35,7 +35,7 @@ export default function HeaderActions() {
   const actions = useUserActions();
 
   return (
-    <div className="flex gap-2 sm:gap-4">
+    <div className="flex gap-1 sm:gap-2">
       {actions.map((action) => (
         <div key={action.id} className="group relative">
           <ActionLink action={action} />

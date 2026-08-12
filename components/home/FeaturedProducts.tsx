@@ -36,7 +36,7 @@ export default function FeaturedProducts({ products }: FeaturedProductsProps) {
         </Reveal>
 
         <RevealGroup
-          className="grid gap-4 lg:grid-cols-2 items-stretch"
+          className="grid items-stretch gap-4 md:grid-cols-2"
           stagger={0.1}
         >
           <RevealItem className="grid">

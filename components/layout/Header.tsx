@@ -4,7 +4,7 @@ import Container from "@/components/ui/Container";
 import MobileMenu from "@/components/layout/MobileMenu";
 import HeaderActions from "@/components/layout/HeaderActions";
 import HeaderCurrency from "@/components/layout/HeaderCurrency";
-
+import { SearchIcon } from "@/components/ui/icons";
 export default function Header() {
   return (
     <header className="border-b bg-white">
@@ -42,10 +42,14 @@ export default function Header() {
                     className="form-control bg-neutral-100 border-2 border-primary-500 rounded-[10px] rounded-r-none focus:outline-none"
                   />
                 </div>
-                <button type="submit" className="btn btn-primary rounded-l-none -ml-px">
-                  Search
-                </button>
-              </form>
+                <button
+                  type="submit"
+                  className="btn btn-primary -ml-px shrink-0 rounded-l-none px-3 sm:px-4"
+                >
+                  <SearchIcon className="sm:hidden" aria-hidden />
+                  <span className="hidden sm:inline">Search</span>
+                  <span className="sr-only sm:hidden">Search</span>
+                </button>              </form>
             </div>
 
             {/* Currency + action links with live cart/wishlist counts */}

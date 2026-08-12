@@ -14,7 +14,7 @@ export default function ReviewsSection({ reviews = [] }: ReviewsSectionProps) {
   }
 
   return (
-    <section className="my-5 py-8 bg-white border-y">
+    <section className="my-5 py-6 sm:py-8 bg-white border-y">
       <Container>
         <Reveal>
           <header className="mb-6 text-center">

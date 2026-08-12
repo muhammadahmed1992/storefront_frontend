@@ -31,7 +31,7 @@ export default function ReviewCard({
   const subtitle = review.verifiedPurchase ? "Verified purchase" : null;
 
   return (
-    <figure className="card h-full p-6 shadow-card">
+    <figure className="card h-full p-4 shadow-card sm:p-6">
       <RatingStars rating={review.rating} />
       <blockquote className="mt-3 text-secondary">
         “{review.comment}”
