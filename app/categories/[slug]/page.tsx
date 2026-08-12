@@ -1,7 +1,8 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import Container from "@/components/ui/Container";
+import ProductsListing from "@/components/products/ProductsListing";
 import {
   findCategoryBySlug,
   getCategoryTree,
@@ -12,24 +13,31 @@ export const metadata: Metadata = {
   description: "Browse products by category",
 };
 
-/** Resolves a category slug and lands on the filtered product listing. */
 export default async function CategoryPage({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  const decoded = decodeURIComponent(slug);
 
-  let categoryId: number | null = null;
+  let categoryName: string | null = null;
   try {
     const tree = await getCategoryTree();
-    categoryId = findCategoryBySlug(tree, decodeURIComponent(slug))?.id ?? null;
+    categoryName = findCategoryBySlug(tree, decoded)?.name ?? null;
   } catch {
     // Backend unavailable — fall through to the friendly card below.
   }
 
-  if (categoryId !== null) {
-    redirect(`/products?categoryId=${categoryId}`);
+  if (categoryName) {
+    return (
+      <Suspense>
+        <ProductsListing
+          categorySlug={decoded}
+          listingTitle={categoryName}
+        />
+      </Suspense>
+    );
   }
 
   return (

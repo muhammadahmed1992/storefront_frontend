@@ -57,6 +57,7 @@ export default function CategoryMenuPanel({
         {hasBrands && (
           <CategoryBrandSection
             brands={layout.brands}
+            categorySlug={category.slug}
             onNavigate={onNavigate}
           />
         )}

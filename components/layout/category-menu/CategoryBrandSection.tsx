@@ -1,15 +1,18 @@
 import Link from "next/link";
 import MediaImage from "@/components/ui/MediaImage";
 import { resolveMediaUrl } from "@/lib/media";
+import { brandHref, categoryBrandFilterHref } from "@/lib/product-listing";
 import type { BrandListItem } from "@/lib/api-types";
 
 interface CategoryBrandSectionProps {
   brands: BrandListItem[];
+  categorySlug?: string | null;
   onNavigate: () => void;
 }
 
 export default function CategoryBrandSection({
   brands,
+  categorySlug,
   onNavigate,
 }: CategoryBrandSectionProps) {
   if (brands.length === 0) return null;
@@ -23,7 +26,11 @@ export default function CategoryBrandSection({
         {brands.map((brand) => (
           <li key={brand.id}>
             <Link
-              href={`/products?brandId=${brand.id}`}
+              href={
+                categorySlug && brand.slug
+                  ? categoryBrandFilterHref(categorySlug, brand.slug)
+                  : brandHref(brand.slug)
+              }
               onClick={onNavigate}
               className="group flex w-18 flex-col items-center gap-1.5 text-center no-underline"
             >

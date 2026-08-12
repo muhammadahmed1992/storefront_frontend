@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Container from "@/components/ui/Container";
 import Pagination from "@/components/ui/Pagination";
 import ProductCard from "@/components/ui/ProductCard";
@@ -26,11 +26,15 @@ import type {
   ProductListItem,
 } from "@/lib/api-types";
 import {
+  buildListingUrl,
   countActiveListingFilters,
-  parseProductListingParams,
+  flattenCategoryTree,
+  getLegacyListingRedirectUrl,
+  paramsToQueryState,
   productListingParamsToFetchParams,
-  productListingParamsToSearchParams,
+  resolveProductListingParams,
   roundCatalogPriceMax,
+  type ListingScope,
   type ProductListingParamUpdates,
 } from "@/lib/product-listing";
 import { getProductListingPrice } from "@/lib/product-display";
@@ -47,37 +51,55 @@ import {
 } from "@/services/thunks/productThunks";
 
 interface ProductsListingProps {
-  /** When set, loads from GET /storefront/campaigns/:slug/products. */
   campaignSlug?: string;
-  /** Default heading when no category/brand filter is active. */
+  categorySlug?: string;
+  brandSlug?: string;
   listingTitle?: string;
-}
-
-function flattenTree(nodes: CategoryTreeNode[]): CategoryTreeNode[] {
-  return nodes.flatMap((node) => [node, ...flattenTree(node.children ?? [])]);
 }
 
 /**
  * Catalog listing with sidebar filters, sort, and pagination.
- * Supports the main catalog (/products) and campaign product listings.
+ * Canonical routes: /products, /categories/[slug], /brands/[slug], /campaigns/[slug].
  */
 export default function ProductsListing({
   campaignSlug,
+  categorySlug,
+  brandSlug,
   listingTitle = "All products",
 }: ProductsListingProps = {}) {
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
-  const params = useMemo(
-    () => parseProductListingParams(searchParams),
-    [searchParams]
-  );
-
+  const { categoryTree, brands: navBrands } = useNavigation();
+  const brandsState = useAppSelector(selectAllBrands);
   const { data: products, status, error } = useAppSelector(selectAllProducts);
   const pagination = useAppSelector(selectProductsPagination);
-  const brandsState = useAppSelector(selectAllBrands);
-  const { categoryTree, brands: navBrands } = useNavigation();
+
+  const brandOptions: BrandListItem[] =
+    brandsState.data.length > 0 ? brandsState.data : navBrands;
+
+  const scope = useMemo((): ListingScope => {
+    if (campaignSlug) return { type: "campaign", slug: campaignSlug };
+    if (categorySlug) return { type: "category", slug: categorySlug };
+    if (brandSlug) return { type: "brand", slug: brandSlug };
+    return { type: "products" };
+  }, [campaignSlug, categorySlug, brandSlug]);
+
+  const params = useMemo(
+    () =>
+      resolveProductListingParams(
+        searchParams,
+        scope,
+        categoryTree,
+        brandOptions
+      ),
+    [searchParams, scope, categoryTree, brandOptions]
+  );
+
+  const categoryOptions = useMemo(
+    () => flattenCategoryTree(categoryTree),
+    [categoryTree]
+  );
 
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [catalogPriceMax, setCatalogPriceMax] = useState<number | null>(null);
@@ -90,13 +112,19 @@ export default function ProductsListing({
     name: string;
   } | null>(null);
 
-  const categoryOptions = useMemo(
-    () => flattenTree(categoryTree),
-    [categoryTree]
-  );
-  const brandOptions: BrandListItem[] =
-    brandsState.data.length > 0 ? brandsState.data : navBrands;
-  const activeFilterCount = countActiveListingFilters(params);
+  const activeFilterCount = countActiveListingFilters(scope, params);
+
+  useEffect(() => {
+    if (scope.type !== "products") return;
+    const redirectUrl = getLegacyListingRedirectUrl(
+      searchParams,
+      categoryTree,
+      brandOptions
+    );
+    if (redirectUrl) {
+      router.replace(redirectUrl, { scroll: false });
+    }
+  }, [scope.type, searchParams, categoryTree, brandOptions, router]);
 
   useEffect(() => {
     const fetchParams = productListingParamsToFetchParams(params);
@@ -208,33 +236,145 @@ export default function ProductsListing({
     updates: ProductListingParamUpdates,
     resetPage = false
   ) => {
-    const nextParams = {
+    const merged: typeof params = {
       ...params,
       ...updates,
       page: resetPage ? 1 : updates.page ?? params.page,
     };
-    const query = productListingParamsToSearchParams(nextParams);
-    const queryString = query.toString();
+
+    if ("categoryId" in updates) {
+      if (updates.categoryId == null) {
+        router.push(
+          buildListingUrl(
+            { type: "products" },
+            paramsToQueryState(
+              { ...merged, categoryId: undefined, brandId: params.brandId },
+              { type: "products" },
+              categoryTree,
+              brandOptions
+            )
+          )
+        );
+        return;
+      }
+
+      const category = categoryOptions.find(
+        (item) => item.id === updates.categoryId
+      );
+      if (category?.slug) {
+        router.push(
+          buildListingUrl(
+            { type: "category", slug: category.slug },
+            paramsToQueryState(
+              { ...merged, categoryId: category.id, brandId: undefined },
+              { type: "category", slug: category.slug },
+              categoryTree,
+              brandOptions
+            )
+          )
+        );
+      }
+      return;
+    }
+
+    if ("brandId" in updates) {
+      if (updates.brandId == null) {
+        router.replace(
+          buildListingUrl(
+            scope,
+            paramsToQueryState(
+              { ...merged, brandId: undefined },
+              scope,
+              categoryTree,
+              brandOptions
+            )
+          ),
+          { scroll: false }
+        );
+        return;
+      }
+
+      const brand = brandOptions.find((item) => item.id === updates.brandId);
+      if (!brand?.slug) return;
+
+      if (scope.type === "category") {
+        router.replace(
+          buildListingUrl(scope, {
+            ...paramsToQueryState(merged, scope, categoryTree, brandOptions),
+            brandSlug: brand.slug,
+            page: resetPage ? 1 : merged.page,
+          }),
+          { scroll: false }
+        );
+        return;
+      }
+
+      if (scope.type === "brand") {
+        router.push(
+          buildListingUrl(
+            { type: "brand", slug: brand.slug },
+            paramsToQueryState(
+              { ...merged, brandId: brand.id, categoryId: params.categoryId },
+              { type: "brand", slug: brand.slug },
+              categoryTree,
+              brandOptions
+            )
+          )
+        );
+        return;
+      }
+
+      router.push(
+        buildListingUrl(
+          { type: "brand", slug: brand.slug },
+          paramsToQueryState(
+            { ...merged, brandId: brand.id, categoryId: undefined },
+            { type: "brand", slug: brand.slug },
+            categoryTree,
+            brandOptions
+          )
+        )
+      );
+      return;
+    }
+
     router.replace(
-      queryString ? `${pathname}?${queryString}` : pathname,
+      buildListingUrl(
+        scope,
+        paramsToQueryState(merged, scope, categoryTree, brandOptions)
+      ),
       { scroll: false }
     );
   };
 
   const clearAllFilters = () => {
-    applyParams(
-      {
-        categoryId: undefined,
-        brandId: undefined,
-        minPrice: undefined,
-        maxPrice: undefined,
-        page: 1,
-      },
-      true
+    if (scope.type === "category") {
+      router.replace(buildListingUrl(scope, { page: 1, sortBy: "created_at", sortDir: "desc" }), {
+        scroll: false,
+      });
+      return;
+    }
+
+    if (scope.type === "brand") {
+      router.replace(buildListingUrl(scope, { page: 1, sortBy: "created_at", sortDir: "desc" }), {
+        scroll: false,
+      });
+      return;
+    }
+
+    router.replace(
+      buildListingUrl(
+        scope,
+        { page: 1, sortBy: "created_at", sortDir: "desc" }
+      ),
+      { scroll: false }
     );
   };
 
-  const title = activeCategoryName ?? activeBrandName ?? listingTitle;
+  const title =
+    scope.type === "category" || scope.type === "brand"
+      ? listingTitle
+      : activeCategoryName ?? activeBrandName ?? listingTitle;
   const productCount =
     status === "succeeded" ? pagination?.total ?? products.length : null;
 
