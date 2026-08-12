@@ -150,6 +150,43 @@ export async function getProductsByCategory(
   return items;
 }
 
+export const CATEGORY_SHOWCASE_LIMIT = 2;
+export const CATEGORY_SHOWCASE_PRODUCT_LIMIT = 4;
+
+/** Root categories with the most purchasable products — skips empty categories. */
+export async function getCategoryShowcaseItems(
+  categories: CategoryListItem[],
+  categoryLimit = CATEGORY_SHOWCASE_LIMIT,
+  productLimit = CATEGORY_SHOWCASE_PRODUCT_LIMIT
+): Promise<Array<{ category: CategoryListItem; products: ProductListItem[] }>> {
+  const roots = topNavCategories(categories);
+
+  const ranked = await Promise.all(
+    roots.map(async (category) => {
+      const { items, pagination } = await serverGetList<ProductListItem>(
+        ENDPOINTS.PRODUCTS,
+        {
+          purchasable: true,
+          pageSize: productLimit,
+          "filter[categoryId][eq]": category.id,
+        }
+      );
+
+      return {
+        category,
+        products: items,
+        productCount: pagination?.total ?? items.length,
+      };
+    })
+  );
+
+  return ranked
+    .filter((entry) => entry.products.length > 0)
+    .sort((a, b) => b.productCount - a.productCount)
+    .slice(0, categoryLimit)
+    .map(({ category, products }) => ({ category, products }));
+}
+
 export function rootCategories(
   tree: CategoryTreeNode[]
 ): CategoryTreeNode[] {

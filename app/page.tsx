@@ -1,5 +1,5 @@
 import HeroSection from "@/components/home/HeroSection";
-import CategoryShowcase from "@/components/home/CategoryShowcase";
+import CategoryShowcasesSection from "@/components/home/CategoryShowcasesSection";
 import NewArrivals from "@/components/home/NewArrivals";
 import FeaturedProducts from "@/components/home/FeaturedProducts";
 import RecommendedProducts from "@/components/home/RecommendedProducts";
@@ -8,37 +8,32 @@ import ReviewsSection from "@/components/home/ReviewsSection";
 import {
   getBrands,
   getCampaigns,
+  getCategoryShowcaseItems,
   getCategoryTree,
   getCategories,
   getNewestProducts,
   getPopularProducts,
-  getProductsByCategory,
   getStorefrontReviews,
   getStorefrontSettings,
   rootCategories,
-  topNavCategories,
 } from "@/services/home.server";
 
 export default async function HomePage() {
   let currencyCode = "EUR";
   let categoryTree: Awaited<ReturnType<typeof getCategoryTree>> = [];
-  let showcaseCategories: Awaited<ReturnType<typeof getCategories>> = [];
   let campaigns: Awaited<ReturnType<typeof getCampaigns>> = [];
   let brands: Awaited<ReturnType<typeof getBrands>> = [];
   let newestProducts: Awaited<ReturnType<typeof getNewestProducts>> = [];
   let popularProducts: Awaited<ReturnType<typeof getPopularProducts>> = [];
   let reviews: Awaited<ReturnType<typeof getStorefrontReviews>> = [];
-  const showcaseProducts: [
-    Awaited<ReturnType<typeof getProductsByCategory>>,
-    Awaited<ReturnType<typeof getProductsByCategory>>,
-  ] = [[], []];
+  let showcaseItems: Awaited<ReturnType<typeof getCategoryShowcaseItems>> = [];
 
   try {
     const [settings, tree, categories, campaignList, brandList, newest, popular, reviewList] =
       await Promise.all([
         getStorefrontSettings(),
         getCategoryTree(),
-        getCategories(8),
+        getCategories(100),
         getCampaigns(6),
         getBrands(12),
         getNewestProducts(20),
@@ -54,15 +49,7 @@ export default async function HomePage() {
     popularProducts = popular;
     reviews = reviewList;
 
-    const roots = topNavCategories(categories).slice(0, 2);
-    showcaseCategories = roots;
-
-    if (roots[0]) {
-      showcaseProducts[0] = await getProductsByCategory(roots[0].id, 8);
-    }
-    if (roots[1]) {
-      showcaseProducts[1] = await getProductsByCategory(roots[1].id, 8);
-    }
+    showcaseItems = await getCategoryShowcaseItems(categories);
   } catch {
     // Individual sections render empty states when backend is unavailable.
   }
@@ -77,20 +64,10 @@ export default async function HomePage() {
         categoryTree={categoryTree}
         currencyCode={currencyCode}
       />
-      {showcaseCategories[0] && (
-        <CategoryShowcase
-          category={showcaseCategories[0]}
-          products={showcaseProducts[0]}
-          currencyCode={currencyCode}
-        />
-      )}
-      {showcaseCategories[1] && (
-        <CategoryShowcase
-          category={showcaseCategories[1]}
-          products={showcaseProducts[1]}
-          currencyCode={currencyCode}
-        />
-      )}
+      <CategoryShowcasesSection
+        showcases={showcaseItems}
+        currencyCode={currencyCode}
+      />
       <NewArrivals products={newArrivals} />
       <BrandsSection brands={brands} />
       <FeaturedProducts products={featuredProducts} />
