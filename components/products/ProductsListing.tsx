@@ -27,6 +27,7 @@ import type {
 import {
   buildListingUrl,
   countActiveListingFilters,
+  getCanonicalListingRedirectUrl,
   getLegacyListingRedirectUrl,
   listingNavigationToUrl,
   listingScopeFromProps,
@@ -79,7 +80,7 @@ export default function ProductsListing({
   const brandOptions: BrandListItem[] =
     brandsState.data.length > 0 ? brandsState.data : navBrands;
 
-  const scope = useMemo(
+  const routeScope = useMemo(
     (): ListingScope => listingScopeFromProps({ campaignSlug, categorySlug, brandSlug }),
     [campaignSlug, categorySlug, brandSlug]
   );
@@ -88,14 +89,15 @@ export default function ProductsListing({
     () =>
       resolveProductListingParams(
         searchParams,
-        scope,
+        routeScope,
         categoryTree,
         brandOptions
       ),
-    [searchParams, scope, categoryTree, brandOptions]
+    [searchParams, routeScope, categoryTree, brandOptions]
   );
 
-  const lockedBrandId = resolveScopeBrandId(scope, brandOptions);
+  const lockedBrandId =
+    routeScope.type === "brand" ? resolveScopeBrandId(routeScope, brandOptions) : undefined;
 
   const filterBrands = useMemo(
     () =>
@@ -110,22 +112,34 @@ export default function ProductsListing({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [catalogPriceMax, setCatalogPriceMax] = useState<number | null>(null);
 
-  const activeFilterCount = countActiveListingFilters(scope, params);
+  const activeFilterCount = countActiveListingFilters(routeScope, params);
 
   useEffect(() => {
-    if (scope.type !== "products") return;
-    const redirectUrl = getLegacyListingRedirectUrl(
-      searchParams,
+    if (routeScope.type === "products") {
+      const legacyUrl = getLegacyListingRedirectUrl(
+        searchParams,
+        categoryTree,
+        brandOptions
+      );
+      if (legacyUrl) {
+        router.replace(legacyUrl, { scroll: false });
+        return;
+      }
+    }
+
+    const canonicalUrl = getCanonicalListingRedirectUrl(
+      routeScope,
+      params,
       categoryTree,
       brandOptions
     );
-    if (redirectUrl) {
-      router.replace(redirectUrl, { scroll: false });
+    if (canonicalUrl) {
+      router.replace(canonicalUrl, { scroll: false });
     }
-  }, [scope.type, searchParams, categoryTree, brandOptions, router]);
+  }, [routeScope, params, searchParams, categoryTree, brandOptions, router]);
 
   useEffect(() => {
-    const fetchTarget = resolveListingFetch(scope, params);
+    const fetchTarget = resolveListingFetch(routeScope, params);
     if (fetchTarget.kind === "campaign") {
       dispatch(
         fetchCampaignProducts({ slug: fetchTarget.slug, ...fetchTarget.params })
@@ -133,7 +147,7 @@ export default function ProductsListing({
       return;
     }
     dispatch(fetchProducts(fetchTarget.params));
-  }, [dispatch, scope, params]);
+  }, [dispatch, routeScope, params]);
 
   useEffect(() => {
     if (brandsState.status === "idle") dispatch(fetchBrands());
@@ -151,8 +165,8 @@ export default function ProductsListing({
     });
 
     const url =
-      scope.type === "campaign"
-        ? ENDPOINTS.STOREFRONT_CAMPAIGN_PRODUCTS(scope.slug) + priceQuery
+      routeScope.type === "campaign"
+        ? ENDPOINTS.STOREFRONT_CAMPAIGN_PRODUCTS(routeScope.slug) + priceQuery
         : ENDPOINTS.PRODUCTS + priceQuery;
 
     apiClient
@@ -170,11 +184,11 @@ export default function ProductsListing({
     return () => {
       cancelled = true;
     };
-  }, [scope]);
+  }, [routeScope]);
 
   const navContext = useMemo(
-    () => ({ scope, categoryTree, brands: brandOptions }),
-    [scope, categoryTree, brandOptions]
+    () => ({ scope: routeScope, categoryTree, brands: brandOptions }),
+    [routeScope, categoryTree, brandOptions]
   );
 
   const applyParams = (
@@ -182,13 +196,12 @@ export default function ProductsListing({
     resetPage = false
   ) => {
     const target = resolveListingNavigation(
-      scope,
+      routeScope,
       params,
       updates,
       navContext,
       resetPage
     );
-    if (!target) return;
 
     const url = listingNavigationToUrl(target, categoryTree, brandOptions);
     if (target.kind === "push") {
@@ -199,8 +212,20 @@ export default function ProductsListing({
   };
 
   const clearAllFilters = () => {
+    if (routeScope.type === "campaign") {
+      router.replace(
+        buildListingUrl(routeScope, {
+          page: 1,
+          sortBy: "created_at",
+          sortDir: "desc",
+        }),
+        { scroll: false }
+      );
+      return;
+    }
+
     router.replace(
-      buildListingUrl(scope, {
+      buildListingUrl({ type: "products" }, {
         page: 1,
         sortBy: "created_at",
         sortDir: "desc",
@@ -290,7 +315,7 @@ export default function ProductsListing({
                   type="button"
                   className="btn btn-default"
                   onClick={() => {
-                    const fetchTarget = resolveListingFetch(scope, params);
+                    const fetchTarget = resolveListingFetch(routeScope, params);
                     if (fetchTarget.kind === "campaign") {
                       dispatch(
                         fetchCampaignProducts({

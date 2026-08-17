@@ -22,12 +22,16 @@ export type ListingScope =
 
 /**
  * Listing architecture:
- *   ListingScope (canonical route) + ProductListingParams (filters)
- *     → ProductListingQueryState (slug-based URL query)
- *     → ProductQueryParams (numeric API filters)
+ *   ProductListingParams (filter state, numeric IDs)
+ *     → determineCanonicalScope() (route ownership from filter state)
+ *     → ProductListingQueryState (slug query on canonical path)
+ *     → ProductQueryParams (API)
  *
- * Scope changes only when navigation rules explicitly require it (e.g. picking a
- * category from /products). All other filter updates stay on the current scope.
+ * Campaign scope is fixed by route. All other scopes are derived from filters:
+ *   category present → /categories/{slug}
+ *   else single brand → /brands/{slug}
+ *   else → /products
+ * Category + brand(s) → /categories/{slug}?brand=...
  */
 
 export function listingScopeFromProps(props: {
@@ -39,6 +43,64 @@ export function listingScopeFromProps(props: {
   if (props.categorySlug) return { type: "category", slug: props.categorySlug };
   if (props.brandSlug) return { type: "brand", slug: props.brandSlug };
   return { type: "products" };
+}
+
+function scopeKey(scope: ListingScope): string {
+  if (scope.type === "products") return "products";
+  return `${scope.type}:${scope.slug}`;
+}
+
+export function scopesEqual(a: ListingScope, b: ListingScope): boolean {
+  return scopeKey(a) === scopeKey(b);
+}
+
+export interface CanonicalScopeOptions {
+  /** When set, scope is always the campaign route regardless of filters. */
+  campaignSlug?: string;
+}
+
+/**
+ * Derives the canonical listing scope from the current filter state.
+ * Priority: campaign (fixed) → category → single brand → products.
+ */
+export function determineCanonicalScope(
+  params: ProductListingParams,
+  categoryTree: CategoryTreeNode[],
+  brands: BrandListItem[],
+  options: CanonicalScopeOptions = {}
+): ListingScope {
+  if (options.campaignSlug) {
+    return { type: "campaign", slug: options.campaignSlug };
+  }
+
+  const flatCategories = flattenCategoryTree(categoryTree);
+
+  if (params.categoryId != null) {
+    const categorySlug = flatCategories.find(
+      (category) => category.id === params.categoryId
+    )?.slug;
+    if (categorySlug) {
+      return { type: "category", slug: categorySlug };
+    }
+  }
+
+  if (params.brandIds.length === 1) {
+    const brandSlug = brands.find((brand) => brand.id === params.brandIds[0])?.slug;
+    if (brandSlug) {
+      return { type: "brand", slug: brandSlug };
+    }
+  }
+
+  return { type: "products" };
+}
+
+function resolveCategoryIdFromSlug(
+  slug: string | undefined,
+  categoryTree: CategoryTreeNode[]
+): number | undefined {
+  if (!slug) return undefined;
+  return flattenCategoryTree(categoryTree).find((category) => category.slug === slug)
+    ?.id;
 }
 
 /** Browser-visible query state — uses slugs, never numeric IDs. */
@@ -212,39 +274,49 @@ export function resolveScopeBrandId(
 
 export function resolveProductListingParams(
   searchParams: URLSearchParams,
-  scope: ListingScope,
+  routeScope: ListingScope,
   categoryTree: CategoryTreeNode[],
   brands: BrandListItem[]
 ): ProductListingParams {
-  const flatCategories = flattenCategoryTree(categoryTree);
   const queryCategorySlug = parseSlugList(searchParams, "category")[0];
   const queryBrandSlugs = parseSlugList(searchParams, "brand");
 
   let categoryId: number | undefined;
-  let brandIds: number[] = slugsToIds(queryBrandSlugs, brands);
+  let brandIds: number[] = [];
 
-  if (scope.type === "category") {
-    categoryId = resolveScopeCategoryId(scope, categoryTree);
-  } else if (queryCategorySlug) {
-    categoryId = flatCategories.find(
-      (category) => category.slug === queryCategorySlug
-    )?.id;
-  }
-
-  if (scope.type === "brand") {
-    const scopeBrandId = resolveScopeBrandId(scope, brands);
-    brandIds = scopeBrandId != null ? [scopeBrandId] : [];
-  }
-
-  if (scope.type === "products") {
-    const legacyCategoryId = Number(searchParams.get("categoryId")) || undefined;
-    const legacyBrandId = Number(searchParams.get("brandId")) || undefined;
-    if (legacyCategoryId && categoryId == null) {
-      categoryId = legacyCategoryId;
+  switch (routeScope.type) {
+    case "campaign":
+      categoryId = resolveCategoryIdFromSlug(queryCategorySlug, categoryTree);
+      brandIds = slugsToIds(queryBrandSlugs, brands);
+      break;
+    case "category":
+      categoryId = resolveScopeCategoryId(routeScope, categoryTree);
+      brandIds = slugsToIds(queryBrandSlugs, brands);
+      break;
+    case "brand": {
+      const scopeBrandId = resolveScopeBrandId(routeScope, brands);
+      brandIds = uniqueNumbers([
+        ...(scopeBrandId != null ? [scopeBrandId] : []),
+        ...slugsToIds(queryBrandSlugs, brands),
+      ]);
+      categoryId = resolveCategoryIdFromSlug(queryCategorySlug, categoryTree);
+      break;
     }
-    if (legacyBrandId) {
-      brandIds = uniqueNumbers([...brandIds, legacyBrandId]);
-    }
+    default:
+      categoryId = resolveCategoryIdFromSlug(queryCategorySlug, categoryTree);
+      brandIds = slugsToIds(queryBrandSlugs, brands);
+      if (routeScope.type === "products") {
+        const legacyCategoryId =
+          Number(searchParams.get("categoryId")) || undefined;
+        const legacyBrandId = Number(searchParams.get("brandId")) || undefined;
+        if (legacyCategoryId && categoryId == null) {
+          categoryId = legacyCategoryId;
+        }
+        if (legacyBrandId) {
+          brandIds = uniqueNumbers([...brandIds, legacyBrandId]);
+        }
+      }
+      break;
   }
 
   const page = Math.max(1, Number(searchParams.get("page")) || 1);
@@ -276,20 +348,7 @@ export function paramsToQueryState(
   brands: BrandListItem[]
 ): ProductListingQueryState {
   const flatCategories = flattenCategoryTree(categoryTree);
-  let categorySlug =
-    params.categoryId != null
-      ? flatCategories.find((category) => category.id === params.categoryId)
-          ?.slug ?? undefined
-      : undefined;
-  let brandSlugs = idsToSlugs(params.brandIds, brands);
-
-  if (scope.type === "category") {
-    categorySlug = undefined;
-  } else if (scope.type === "brand") {
-    brandSlugs = brandSlugs.filter((slug) => slug !== scope.slug);
-  }
-
-  return {
+  const base: ProductListingQueryState = {
     page: params.page,
     sortBy: params.sortBy,
     sortDir: params.sortDir,
@@ -297,6 +356,49 @@ export function paramsToQueryState(
     maxPrice: params.maxPrice,
     onSale: params.onSale,
     includeUnavailable: params.includeUnavailable,
+  };
+
+  if (scope.type === "campaign") {
+    const categorySlug =
+      params.categoryId != null
+        ? flatCategories.find((category) => category.id === params.categoryId)
+            ?.slug ?? undefined
+        : undefined;
+    const brandSlugs = idsToSlugs(params.brandIds, brands);
+    return {
+      ...base,
+      categorySlug,
+      brandSlugs: brandSlugs.length ? brandSlugs : undefined,
+    };
+  }
+
+  if (scope.type === "category") {
+    const brandSlugs = idsToSlugs(params.brandIds, brands);
+    return {
+      ...base,
+      brandSlugs: brandSlugs.length ? brandSlugs : undefined,
+    };
+  }
+
+  if (scope.type === "brand") {
+    const canonicalBrandId = resolveScopeBrandId(scope, brands);
+    const extraBrandIds = params.brandIds.filter((id) => id !== canonicalBrandId);
+    const brandSlugs = idsToSlugs(extraBrandIds, brands);
+    return {
+      ...base,
+      brandSlugs: brandSlugs.length ? brandSlugs : undefined,
+    };
+  }
+
+  const categorySlug =
+    params.categoryId != null
+      ? flatCategories.find((category) => category.id === params.categoryId)
+          ?.slug ?? undefined
+      : undefined;
+  const brandSlugs = idsToSlugs(params.brandIds, brands);
+
+  return {
+    ...base,
     categorySlug,
     brandSlugs: brandSlugs.length ? brandSlugs : undefined,
   };
@@ -334,6 +436,20 @@ export function buildListingUrl(
   const query = queryStateToSearchParams(scope, state).toString();
   const base = listingBasePath(scope);
   return query ? `${base}?${query}` : base;
+}
+
+/** Builds the canonical URL for the current filter state. */
+export function buildCanonicalListingUrl(
+  params: ProductListingParams,
+  categoryTree: CategoryTreeNode[],
+  brands: BrandListItem[],
+  options: CanonicalScopeOptions = {}
+): string {
+  const scope = determineCanonicalScope(params, categoryTree, brands, options);
+  return buildListingUrl(
+    scope,
+    paramsToQueryState(params, scope, categoryTree, brands)
+  );
 }
 
 export function productListingParamsToFetchParams(
@@ -380,8 +496,8 @@ export interface ListingNavigationContext {
 }
 
 /**
- * Decides scope + params after a filter update.
- * Preserves the current scope unless the update intentionally changes it.
+ * Merges filter updates and resolves the canonical scope + URL from resulting state.
+ * Scope is never chosen by UI entry point or selection order.
  */
 export function resolveListingNavigation(
   currentScope: ListingScope,
@@ -389,71 +505,25 @@ export function resolveListingNavigation(
   updates: ProductListingParamUpdates,
   context: ListingNavigationContext,
   resetPage = false
-): ListingNavigationTarget | null {
+): ListingNavigationTarget {
   const merged: ProductListingParams = {
     ...currentParams,
     ...updates,
     page: resetPage ? 1 : updates.page ?? currentParams.page,
   };
 
-  if ("categoryId" in updates) {
-    // Secondary category filter — stay on campaign/brand scope.
-    if (
-      currentScope.type === "campaign" ||
-      currentScope.type === "brand"
-    ) {
-      return {
-        kind: "replace",
-        scope: currentScope,
-        params: {
-          ...merged,
-          categoryId: updates.categoryId ?? undefined,
-        },
-      };
-    }
+  const campaignSlug =
+    currentScope.type === "campaign" ? currentScope.slug : undefined;
+  const canonicalScope = determineCanonicalScope(
+    merged,
+    context.categoryTree,
+    context.brands,
+    { campaignSlug }
+  );
 
-    if (updates.categoryId == null) {
-      return {
-        kind: "push",
-        scope: { type: "products" },
-        params: {
-          ...merged,
-          categoryId: undefined,
-          brandIds: currentParams.brandIds,
-        },
-      };
-    }
+  const kind = scopesEqual(currentScope, canonicalScope) ? "replace" : "push";
 
-    // Primary category selection from /products → canonical category route.
-    const category = flattenCategoryTree(context.categoryTree).find(
-      (item) => item.id === updates.categoryId
-    );
-    if (!category?.slug) return null;
-
-    return {
-      kind: "push",
-      scope: { type: "category", slug: category.slug },
-      params: { ...merged, categoryId: category.id, brandIds: [] },
-    };
-  }
-
-  if ("brandIds" in updates) {
-    if (updates.brandIds?.length === 0 && currentScope.type === "brand") {
-      return {
-        kind: "push",
-        scope: { type: "products" },
-        params: {
-          ...merged,
-          brandIds: [],
-          categoryId: currentParams.categoryId,
-        },
-      };
-    }
-
-    return { kind: "replace", scope: currentScope, params: merged };
-  }
-
-  return { kind: "replace", scope: currentScope, params: merged };
+  return { kind, scope: canonicalScope, params: merged };
 }
 
 export function listingNavigationToUrl(
@@ -467,18 +537,41 @@ export function listingNavigationToUrl(
   );
 }
 
+/** Redirect non-campaign URLs that do not match filter-derived canonical scope. */
+export function getCanonicalListingRedirectUrl(
+  routeScope: ListingScope,
+  params: ProductListingParams,
+  categoryTree: CategoryTreeNode[],
+  brands: BrandListItem[]
+): string | null {
+  if (routeScope.type === "campaign") return null;
+
+  const canonicalScope = determineCanonicalScope(
+    params,
+    categoryTree,
+    brands
+  );
+  if (scopesEqual(routeScope, canonicalScope)) return null;
+
+  return buildCanonicalListingUrl(params, categoryTree, brands);
+}
+
 export function countActiveListingFilters(
   scope: ListingScope,
   params: ProductListingParams
 ): number {
   let count = 0;
 
-  if (scope.type !== "category" && params.categoryId != null) count += 1;
-  if (scope.type === "category") {
+  if (scope.type === "campaign") {
+    if (params.categoryId != null) count += 1;
     count += params.brandIds.length;
-  } else if (scope.type !== "brand") {
+  } else if (scope.type === "category") {
+    count += params.brandIds.length;
+  } else if (scope.type === "products") {
+    if (params.categoryId != null) count += 1;
     count += params.brandIds.length;
   }
+
   if (params.minPrice != null || params.maxPrice != null) count += 1;
 
   return count;
@@ -511,40 +604,6 @@ export function getLegacyListingRedirectUrl(
     categoryTree,
     brands
   );
-  const queryState = paramsToQueryState(
-    params,
-    { type: "products" },
-    categoryTree,
-    brands
-  );
 
-  if (legacyCategoryId) {
-    const flatCategories = flattenCategoryTree(categoryTree);
-    const category = flatCategories.find((item) => item.id === legacyCategoryId);
-    if (category?.slug) {
-      return buildListingUrl(
-        { type: "category", slug: category.slug },
-        { ...queryState, categorySlug: undefined, page: 1 }
-      );
-    }
-  }
-
-  if (legacyBrandId) {
-    const brand = brands.find((item) => item.id === legacyBrandId);
-    if (brand?.slug) {
-      const remainingBrands = params.brandIds.filter((id) => id !== legacyBrandId);
-      return buildListingUrl(
-        { type: "brand", slug: brand.slug },
-        {
-          ...queryState,
-          brandSlugs: idsToSlugs(remainingBrands, brands).filter(
-            (slug) => slug !== brand.slug
-          ),
-          page: 1,
-        }
-      );
-    }
-  }
-
-  return null;
+  return buildCanonicalListingUrl(params, categoryTree, brands);
 }
