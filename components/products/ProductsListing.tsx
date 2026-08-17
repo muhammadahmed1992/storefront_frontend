@@ -186,6 +186,25 @@ export default function ProductsListing({
     };
 
     if ("categoryId" in updates) {
+      if (scope.type === "campaign") {
+        router.replace(
+          buildListingUrl(
+            scope,
+            paramsToQueryState(
+              {
+                ...merged,
+                categoryId: updates.categoryId ?? undefined,
+              },
+              scope,
+              categoryTree,
+              brandOptions
+            )
+          ),
+          { scroll: false }
+        );
+        return;
+      }
+
       if (updates.categoryId == null) {
         router.push(
           buildListingUrl(
@@ -256,25 +275,12 @@ export default function ProductsListing({
   };
 
   const clearAllFilters = () => {
-    if (scope.type === "category") {
-      router.replace(buildListingUrl(scope, { page: 1, sortBy: "created_at", sortDir: "desc" }), {
-        scroll: false,
-      });
-      return;
-    }
-
-    if (scope.type === "brand") {
-      router.replace(buildListingUrl(scope, { page: 1, sortBy: "created_at", sortDir: "desc" }), {
-        scroll: false,
-      });
-      return;
-    }
-
     router.replace(
-      buildListingUrl(
-        scope,
-        { page: 1, sortBy: "created_at", sortDir: "desc" }
-      ),
+      buildListingUrl(scope, {
+        page: 1,
+        sortBy: "created_at",
+        sortDir: "desc",
+      }),
       { scroll: false }
     );
   };
