@@ -84,13 +84,34 @@ export function getProductDisplayPrice(
 }
 
 export function getProductHref(product: ProductListItem): string {
+  const variant = getDefaultVariant(product);
+  return getProductHrefForVariant(product, variant);
+}
+
+export function getProductHrefForVariant(
+  product: ProductListItem,
+  variant: ProductVariant | undefined
+): string {
   const brand = product.brandSlug;
   const slug = product.slug;
-  const sku = getDefaultVariant(product)?.sku;
+  const sku = variant?.sku;
   if (brand && slug && sku) {
     return `/${encodeURIComponent(brand)}/${encodeURIComponent(slug)}/${encodeURIComponent(sku)}`;
   }
   return `/products/${product.id}`;
+}
+
+export function pickVariantBySku(
+  product: ProductListItem,
+  sku: string | undefined | null
+): ProductVariant | undefined {
+  if (!sku?.trim()) return getDefaultVariant(product);
+  const normalized = sku.trim().toLowerCase();
+  return (
+    product.variants.find(
+      (variant) => variant.sku.trim().toLowerCase() === normalized
+    ) ?? getDefaultVariant(product)
+  );
 }
 
 /** Rounded discount % for card badges — only when backend reports a real discount. */
