@@ -3,6 +3,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  buildVariantOptionGroups,
+  hasVariantAttributeOptions,
+  resolveProductGallery,
+  resolveVariantFromSelection,
+  selectionFromVariant,
+} from "@/lib/product-detail";
+import {
   getDefaultVariant,
   getProductHrefForVariant,
   getVariantDiscountPercent,
@@ -12,7 +19,6 @@ import {
   toWishlistRef,
 } from "@/lib/product-display";
 import type { ProductDetailItem, ProductVariant } from "@/lib/api-types";
-import { resolveMediaUrl } from "@/lib/media";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { addToCart, selectFeatureEnabled } from "@/store/slices";
 import {
@@ -27,6 +33,8 @@ import {
   checkWishlistApi,
   toggleWishlistApi,
 } from "@/services/thunks/wishlistThunks";
+import { fetchReviewStats } from "@/services/thunks/reviewThunks";
+import { selectReviewStats } from "@/store/slices";
 
 export function useProductDetailState(
   product: ProductDetailItem,
@@ -38,11 +46,19 @@ export function useProductDetailState(
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const showDiscounts = useAppSelector(selectFeatureEnabled("discounts"));
   const wishlisted = useAppSelector(selectIsWishlisted(product.id));
+  const reviewStats = useAppSelector(selectReviewStats);
 
   const activeVariants = useMemo(
     () => product.variants.filter((entry) => entry.isActive),
     [product.variants]
   );
+
+  const variantOptionGroups = useMemo(
+    () => buildVariantOptionGroups(activeVariants),
+    [activeVariants]
+  );
+
+  const useAttributeSelector = hasVariantAttributeOptions(activeVariants);
 
   const initialVariant =
     pickVariantBySku(product, initialSku) ?? getDefaultVariant(product);
@@ -50,25 +66,38 @@ export function useProductDetailState(
   const [selectedVariantId, setSelectedVariantId] = useState<number | null>(
     initialVariant?.id ?? null
   );
+  const [optionSelection, setOptionSelection] = useState<Record<number, string>>(
+    () => selectionFromVariant(initialVariant)
+  );
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState<string | null>(null);
 
-  const variant =
-    activeVariants.find((entry) => entry.id === selectedVariantId) ??
-    initialVariant;
+  const gallery = useMemo(() => resolveProductGallery(product), [product]);
 
-  const gallery = useMemo(() => {
-    const urls = (product.images ?? [])
-      .slice()
-      .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
-      .map((image) => image.url);
-    if (product.primaryImageUrl && !urls.includes(product.primaryImageUrl)) {
-      urls.unshift(product.primaryImageUrl);
+  const variant = useMemo(() => {
+    if (useAttributeSelector && variantOptionGroups.length) {
+      const resolved = resolveVariantFromSelection(
+        activeVariants,
+        optionSelection,
+        variantOptionGroups
+      );
+      if (resolved) return resolved;
     }
-    return urls.map((url) => resolveMediaUrl(url));
-  }, [product]);
 
-  const mainImage = activeImage ?? gallery[0] ?? resolveMediaUrl(product.primaryImageUrl);
+    return (
+      activeVariants.find((entry) => entry.id === selectedVariantId) ??
+      initialVariant
+    );
+  }, [
+    useAttributeSelector,
+    variantOptionGroups,
+    activeVariants,
+    optionSelection,
+    selectedVariantId,
+    initialVariant,
+  ]);
+
+  const mainImage = activeImage ?? gallery[0] ?? null;
   const inStock = (variant?.stockQuantity ?? 0) > 0;
   const canBuy = Boolean(product.isPurchasable && variant && inStock);
 
@@ -85,14 +114,44 @@ export function useProductDetailState(
     if (isAuthenticated) dispatch(checkWishlistApi(product.id));
   }, [dispatch, isAuthenticated, product.id]);
 
-  const selectVariant = useCallback(
+  useEffect(() => {
+    dispatch(fetchReviewStats(product.id));
+  }, [dispatch, product.id]);
+
+  const applyVariant = useCallback(
     (entry: ProductVariant) => {
       setSelectedVariantId(entry.id);
+      setOptionSelection(selectionFromVariant(entry));
       setQuantity(1);
       setActiveImage(null);
       router.replace(getProductHrefForVariant(product, entry), { scroll: false });
     },
     [product, router]
+  );
+
+  const selectVariant = useCallback(
+    (entry: ProductVariant) => {
+      applyVariant(entry);
+    },
+    [applyVariant]
+  );
+
+  const selectOption = useCallback(
+    (attributeTypeId: number, valueKey: string) => {
+      const nextSelection = { ...optionSelection, [attributeTypeId]: valueKey };
+      setOptionSelection(nextSelection);
+
+      const resolved = resolveVariantFromSelection(
+        activeVariants,
+        nextSelection,
+        variantOptionGroups
+      );
+
+      if (resolved) {
+        applyVariant(resolved);
+      }
+    },
+    [optionSelection, activeVariants, variantOptionGroups, applyVariant]
   );
 
   const addLineToCart = useCallback(
@@ -115,8 +174,38 @@ export function useProductDetailState(
     dispatch(toggleWishlistLocal(toWishlistRef(product, currencyCode)));
   }, [dispatch, isAuthenticated, product, currencyCode, variant?.id]);
 
+  const ratingSummary = useMemo(() => {
+    const averageFromProduct =
+      product.averageRating != null && product.averageRating > 0
+        ? product.averageRating
+        : null;
+    const countFromProduct =
+      product.reviewCount != null && product.reviewCount > 0
+        ? product.reviewCount
+        : null;
+
+    if (reviewStats.data?.totalReviews) {
+      return {
+        averageRating: reviewStats.data.averageRating,
+        reviewCount: reviewStats.data.totalReviews,
+      };
+    }
+
+    if (averageFromProduct != null && countFromProduct != null) {
+      return {
+        averageRating: averageFromProduct,
+        reviewCount: countFromProduct,
+      };
+    }
+
+    return null;
+  }, [product.averageRating, product.reviewCount, reviewStats.data]);
+
   return {
     activeVariants,
+    variantOptionGroups,
+    useAttributeSelector,
+    optionSelection,
     variant,
     quantity,
     setQuantity,
@@ -129,7 +218,9 @@ export function useProductDetailState(
     discountPercent,
     wishlisted,
     selectVariant,
+    selectOption,
     addLineToCart,
     toggleWishlist,
+    ratingSummary,
   };
 }

@@ -56,6 +56,17 @@ export interface ProductVariant {
   discount_enabled?: boolean;
   stockQuantity: number;
   isActive: boolean;
+  /** Detail API — derived from variant attribute values. */
+  displayName?: string;
+  attributes?: VariantAttributeRef[];
+}
+
+export interface VariantAttributeRef {
+  attributeTypeId: number;
+  attributeTypeName: string;
+  attributeValueId?: number | null;
+  attributeValue?: string | null;
+  value?: string | null;
 }
 
 export interface ProductListItem {
@@ -102,21 +113,29 @@ export interface CampaignListItem {
 }
 
 export interface ProductImage {
-  id: number;
-  url: string;
+  id?: number;
+  url?: string;
+  imageUrl?: string;
+  image_url?: string;
   isPrimary?: boolean;
   displayOrder?: number | null;
 }
 
 export interface ProductAttribute {
-  id: number;
-  name: string;
-  value: string;
+  id?: number;
+  name?: string;
+  value?: string;
+  attributeTypeId?: number;
+  attributeTypeName?: string;
+  attributeValueId?: number | null;
+  attributeValue?: string | null;
 }
 
 export interface ProductIngredient {
-  id: number;
+  id?: number;
   name: string;
+  concentration?: string | null;
+  displayOrder?: number | null;
 }
 
 /** Full product returned by GET /products/:id. */

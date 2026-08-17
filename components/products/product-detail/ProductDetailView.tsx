@@ -70,11 +70,16 @@ export default function ProductDetailView({
                 product={product}
                 variant={state.variant}
                 inStock={state.inStock}
+                ratingSummary={state.ratingSummary}
               />
               <ProductVariantSelector
                 variants={state.activeVariants}
-                selectedVariantId={state.variant.id}
-                onSelect={state.selectVariant}
+                selectedVariantId={state.variant?.id}
+                variantOptionGroups={state.variantOptionGroups}
+                useAttributeSelector={state.useAttributeSelector}
+                optionSelection={state.optionSelection}
+                onSelectVariant={state.selectVariant}
+                onSelectOption={state.selectOption}
               />
             </div>
 

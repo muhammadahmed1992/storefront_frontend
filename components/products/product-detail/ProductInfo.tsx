@@ -3,22 +3,28 @@ import RatingStars from "@/components/ui/RatingStars";
 import { brandHref } from "@/lib/product-listing";
 import type { ProductDetailItem, ProductVariant } from "@/lib/api-types";
 
+interface ProductRatingSummary {
+  averageRating: number;
+  reviewCount: number;
+}
+
 interface ProductInfoProps {
   product: ProductDetailItem;
   variant: ProductVariant | undefined;
   inStock: boolean;
+  ratingSummary: ProductRatingSummary | null;
 }
 
 export default function ProductInfo({
   product,
   variant,
   inStock,
+  ratingSummary,
 }: ProductInfoProps) {
   const hasRating =
-    product.averageRating != null &&
-    product.averageRating > 0 &&
-    product.reviewCount != null &&
-    product.reviewCount > 0;
+    ratingSummary != null &&
+    ratingSummary.averageRating > 0 &&
+    ratingSummary.reviewCount > 0;
 
   return (
     <div className="grid content-start gap-4">
@@ -39,12 +45,12 @@ export default function ProductInfo({
           {hasRating && (
             <>
               <RatingStars
-                rating={product.averageRating!}
-                value={product.averageRating!.toFixed(1)}
+                rating={ratingSummary!.averageRating}
+                value={ratingSummary!.averageRating.toFixed(1)}
               />
               <span className="text-secondary">
-                {product.reviewCount}{" "}
-                {product.reviewCount === 1 ? "review" : "reviews"}
+                {ratingSummary!.reviewCount}{" "}
+                {ratingSummary!.reviewCount === 1 ? "review" : "reviews"}
               </span>
             </>
           )}
@@ -56,17 +62,19 @@ export default function ProductInfo({
         </div>
       )}
 
-      <p className={`text-sm font-semibold ${inStock ? "text-green-700" : "text-red-600"}`}>
+      <p
+        className={`text-sm font-semibold ${
+          inStock ? "text-green-700" : "text-red-600"
+        }`}
+      >
         {inStock
-          ? `In stock${variant?.stockQuantity ? ` (${variant.stockQuantity} available)` : ""}`
+          ? `In stock${
+              variant?.stockQuantity
+                ? ` (${variant.stockQuantity} available)`
+                : ""
+            }`
           : "Out of stock"}
       </p>
-
-      {(product.shortDescription || product.description) && (
-        <p className="text-secondary leading-relaxed">
-          {product.shortDescription || product.description}
-        </p>
-      )}
     </div>
   );
 }
