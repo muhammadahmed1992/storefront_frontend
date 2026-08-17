@@ -27,10 +27,11 @@ import type {
 import {
   buildListingUrl,
   countActiveListingFilters,
-  flattenCategoryTree,
   getLegacyListingRedirectUrl,
-  paramsToQueryState,
-  productListingParamsToFetchParams,
+  listingNavigationToUrl,
+  listingScopeFromProps,
+  resolveListingFetch,
+  resolveListingNavigation,
   resolveProductListingParams,
   resolveScopeBrandId,
   roundCatalogPriceMax,
@@ -78,12 +79,10 @@ export default function ProductsListing({
   const brandOptions: BrandListItem[] =
     brandsState.data.length > 0 ? brandsState.data : navBrands;
 
-  const scope = useMemo((): ListingScope => {
-    if (campaignSlug) return { type: "campaign", slug: campaignSlug };
-    if (categorySlug) return { type: "category", slug: categorySlug };
-    if (brandSlug) return { type: "brand", slug: brandSlug };
-    return { type: "products" };
-  }, [campaignSlug, categorySlug, brandSlug]);
+  const scope = useMemo(
+    (): ListingScope => listingScopeFromProps({ campaignSlug, categorySlug, brandSlug }),
+    [campaignSlug, categorySlug, brandSlug]
+  );
 
   const params = useMemo(
     () =>
@@ -94,11 +93,6 @@ export default function ProductsListing({
         brandOptions
       ),
     [searchParams, scope, categoryTree, brandOptions]
-  );
-
-  const categoryOptions = useMemo(
-    () => flattenCategoryTree(categoryTree),
-    [categoryTree]
   );
 
   const lockedBrandId = resolveScopeBrandId(scope, brandOptions);
@@ -131,13 +125,15 @@ export default function ProductsListing({
   }, [scope.type, searchParams, categoryTree, brandOptions, router]);
 
   useEffect(() => {
-    const fetchParams = productListingParamsToFetchParams(params);
-    if (campaignSlug) {
-      dispatch(fetchCampaignProducts({ slug: campaignSlug, ...fetchParams }));
+    const fetchTarget = resolveListingFetch(scope, params);
+    if (fetchTarget.kind === "campaign") {
+      dispatch(
+        fetchCampaignProducts({ slug: fetchTarget.slug, ...fetchTarget.params })
+      );
       return;
     }
-    dispatch(fetchProducts(fetchParams));
-  }, [dispatch, params, campaignSlug]);
+    dispatch(fetchProducts(fetchTarget.params));
+  }, [dispatch, scope, params]);
 
   useEffect(() => {
     if (brandsState.status === "idle") dispatch(fetchBrands());
@@ -154,9 +150,10 @@ export default function ProductsListing({
       sortDir: "desc",
     });
 
-    const url = campaignSlug
-      ? ENDPOINTS.STOREFRONT_CAMPAIGN_PRODUCTS(campaignSlug) + priceQuery
-      : ENDPOINTS.PRODUCTS + priceQuery;
+    const url =
+      scope.type === "campaign"
+        ? ENDPOINTS.STOREFRONT_CAMPAIGN_PRODUCTS(scope.slug) + priceQuery
+        : ENDPOINTS.PRODUCTS + priceQuery;
 
     apiClient
       .get<ApiEnvelope<ProductListItem[]>>(url)
@@ -173,105 +170,32 @@ export default function ProductsListing({
     return () => {
       cancelled = true;
     };
-  }, [campaignSlug]);
+  }, [scope]);
+
+  const navContext = useMemo(
+    () => ({ scope, categoryTree, brands: brandOptions }),
+    [scope, categoryTree, brandOptions]
+  );
 
   const applyParams = (
     updates: ProductListingParamUpdates,
     resetPage = false
   ) => {
-    const merged: typeof params = {
-      ...params,
-      ...updates,
-      page: resetPage ? 1 : updates.page ?? params.page,
-    };
-
-    if ("categoryId" in updates) {
-      if (scope.type === "campaign") {
-        router.replace(
-          buildListingUrl(
-            scope,
-            paramsToQueryState(
-              {
-                ...merged,
-                categoryId: updates.categoryId ?? undefined,
-              },
-              scope,
-              categoryTree,
-              brandOptions
-            )
-          ),
-          { scroll: false }
-        );
-        return;
-      }
-
-      if (updates.categoryId == null) {
-        router.push(
-          buildListingUrl(
-            { type: "products" },
-            paramsToQueryState(
-              { ...merged, categoryId: undefined, brandIds: params.brandIds },
-              { type: "products" },
-              categoryTree,
-              brandOptions
-            )
-          )
-        );
-        return;
-      }
-
-      const category = categoryOptions.find(
-        (item) => item.id === updates.categoryId
-      );
-      if (category?.slug) {
-        router.push(
-          buildListingUrl(
-            { type: "category", slug: category.slug },
-            paramsToQueryState(
-              { ...merged, categoryId: category.id, brandIds: [] },
-              { type: "category", slug: category.slug },
-              categoryTree,
-              brandOptions
-            )
-          )
-        );
-      }
-      return;
-    }
-
-    if ("brandIds" in updates) {
-      if (updates.brandIds?.length === 0 && scope.type === "brand") {
-        router.push(
-          buildListingUrl(
-            { type: "products" },
-            paramsToQueryState(
-              { ...merged, brandIds: [], categoryId: params.categoryId },
-              { type: "products" },
-              categoryTree,
-              brandOptions
-            )
-          )
-        );
-        return;
-      }
-
-      router.replace(
-        buildListingUrl(
-          scope,
-          paramsToQueryState(merged, scope, categoryTree, brandOptions)
-        ),
-        { scroll: false }
-      );
-      return;
-    }
-
-    router.replace(
-      buildListingUrl(
-        scope,
-        paramsToQueryState(merged, scope, categoryTree, brandOptions)
-      ),
-      { scroll: false }
+    const target = resolveListingNavigation(
+      scope,
+      params,
+      updates,
+      navContext,
+      resetPage
     );
+    if (!target) return;
+
+    const url = listingNavigationToUrl(target, categoryTree, brandOptions);
+    if (target.kind === "push") {
+      router.push(url);
+      return;
+    }
+    router.replace(url, { scroll: false });
   };
 
   const clearAllFilters = () => {
@@ -288,8 +212,7 @@ export default function ProductsListing({
   const title = listingTitle;
   const productCount =
     status === "succeeded" ? pagination?.total ?? products.length : null;
-  
-    console.log("products", products);
+
   return (
     <section className="my-5">
       <Container>
@@ -367,14 +290,17 @@ export default function ProductsListing({
                   type="button"
                   className="btn btn-default"
                   onClick={() => {
-                    const fetchParams = productListingParamsToFetchParams(params);
-                    if (campaignSlug) {
+                    const fetchTarget = resolveListingFetch(scope, params);
+                    if (fetchTarget.kind === "campaign") {
                       dispatch(
-                        fetchCampaignProducts({ slug: campaignSlug, ...fetchParams })
+                        fetchCampaignProducts({
+                          slug: fetchTarget.slug,
+                          ...fetchTarget.params,
+                        })
                       );
                       return;
                     }
-                    dispatch(fetchProducts(fetchParams));
+                    dispatch(fetchProducts(fetchTarget.params));
                   }}
                 >
                   Try again

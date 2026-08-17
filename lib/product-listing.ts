@@ -20,6 +20,27 @@ export type ListingScope =
   | { type: "brand"; slug: string }
   | { type: "campaign"; slug: string };
 
+/**
+ * Listing architecture:
+ *   ListingScope (canonical route) + ProductListingParams (filters)
+ *     → ProductListingQueryState (slug-based URL query)
+ *     → ProductQueryParams (numeric API filters)
+ *
+ * Scope changes only when navigation rules explicitly require it (e.g. picking a
+ * category from /products). All other filter updates stay on the current scope.
+ */
+
+export function listingScopeFromProps(props: {
+  campaignSlug?: string;
+  categorySlug?: string;
+  brandSlug?: string;
+}): ListingScope {
+  if (props.campaignSlug) return { type: "campaign", slug: props.campaignSlug };
+  if (props.categorySlug) return { type: "category", slug: props.categorySlug };
+  if (props.brandSlug) return { type: "brand", slug: props.brandSlug };
+  return { type: "products" };
+}
+
 /** Browser-visible query state — uses slugs, never numeric IDs. */
 export interface ProductListingQueryState {
   page: number;
@@ -330,6 +351,120 @@ export function productListingParamsToFetchParams(
     onSale: params.onSale,
     purchasable: params.includeUnavailable ? false : undefined,
   };
+}
+
+export type ListingFetchTarget =
+  | { kind: "campaign"; slug: string; params: ProductQueryParams }
+  | { kind: "products"; params: ProductQueryParams };
+
+/** Maps scope + resolved filters to the correct product API call shape. */
+export function resolveListingFetch(
+  scope: ListingScope,
+  params: ProductListingParams
+): ListingFetchTarget {
+  const fetchParams = productListingParamsToFetchParams(params);
+  if (scope.type === "campaign") {
+    return { kind: "campaign", slug: scope.slug, params: fetchParams };
+  }
+  return { kind: "products", params: fetchParams };
+}
+
+export type ListingNavigationTarget =
+  | { kind: "replace"; scope: ListingScope; params: ProductListingParams }
+  | { kind: "push"; scope: ListingScope; params: ProductListingParams };
+
+export interface ListingNavigationContext {
+  scope: ListingScope;
+  categoryTree: CategoryTreeNode[];
+  brands: BrandListItem[];
+}
+
+/**
+ * Decides scope + params after a filter update.
+ * Preserves the current scope unless the update intentionally changes it.
+ */
+export function resolveListingNavigation(
+  currentScope: ListingScope,
+  currentParams: ProductListingParams,
+  updates: ProductListingParamUpdates,
+  context: ListingNavigationContext,
+  resetPage = false
+): ListingNavigationTarget | null {
+  const merged: ProductListingParams = {
+    ...currentParams,
+    ...updates,
+    page: resetPage ? 1 : updates.page ?? currentParams.page,
+  };
+
+  if ("categoryId" in updates) {
+    // Secondary category filter — stay on campaign/brand scope.
+    if (
+      currentScope.type === "campaign" ||
+      currentScope.type === "brand"
+    ) {
+      return {
+        kind: "replace",
+        scope: currentScope,
+        params: {
+          ...merged,
+          categoryId: updates.categoryId ?? undefined,
+        },
+      };
+    }
+
+    if (updates.categoryId == null) {
+      return {
+        kind: "push",
+        scope: { type: "products" },
+        params: {
+          ...merged,
+          categoryId: undefined,
+          brandIds: currentParams.brandIds,
+        },
+      };
+    }
+
+    // Primary category selection from /products → canonical category route.
+    const category = flattenCategoryTree(context.categoryTree).find(
+      (item) => item.id === updates.categoryId
+    );
+    if (!category?.slug) return null;
+
+    return {
+      kind: "push",
+      scope: { type: "category", slug: category.slug },
+      params: { ...merged, categoryId: category.id, brandIds: [] },
+    };
+  }
+
+  if ("brandIds" in updates) {
+    if (updates.brandIds?.length === 0 && currentScope.type === "brand") {
+      return {
+        kind: "push",
+        scope: { type: "products" },
+        params: {
+          ...merged,
+          brandIds: [],
+          categoryId: currentParams.categoryId,
+        },
+      };
+    }
+
+    return { kind: "replace", scope: currentScope, params: merged };
+  }
+
+  return { kind: "replace", scope: currentScope, params: merged };
+}
+
+export function listingNavigationToUrl(
+  target: ListingNavigationTarget,
+  categoryTree: CategoryTreeNode[],
+  brands: BrandListItem[]
+): string {
+  return buildListingUrl(
+    target.scope,
+    paramsToQueryState(target.params, target.scope, categoryTree, brands)
+  );
 }
 
 export function countActiveListingFilters(
