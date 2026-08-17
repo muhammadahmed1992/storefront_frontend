@@ -7,7 +7,11 @@ import Pagination from "@/components/ui/Pagination";
 import ProductCard from "@/components/ui/ProductCard";
 import { FilterIcon, SearchIcon } from "@/components/ui/icons";
 import { useNavigation } from "@/components/layout/NavigationContext";
-import { brandsForListingFilters } from "@/lib/category-menu";
+import {
+  brandsForListingFiltersWithSelection,
+  categoriesForListingFilters,
+} from "@/lib/listing-facets";
+import { useListingFacets } from "@/hooks/useListingFacets";
 import ProductListingFilterDrawer from "@/components/products/listing/ProductListingFilterDrawer";
 import ProductListingFilters from "@/components/products/listing/ProductListingFilters";
 import ProductListingSkeleton from "@/components/products/listing/ProductListingSkeleton";
@@ -99,14 +103,26 @@ export default function ProductsListing({
   const lockedBrandId =
     routeScope.type === "brand" ? resolveScopeBrandId(routeScope, brandOptions) : undefined;
 
+  const { facetCategoryIds } = useListingFacets(routeScope, params);
+
+  const filterCategoryTree = useMemo(
+    () =>
+      categoriesForListingFilters(
+        categoryTree,
+        facetCategoryIds,
+        params.categoryId
+      ),
+    [categoryTree, facetCategoryIds, params.categoryId]
+  );
+
   const filterBrands = useMemo(
     () =>
-      brandsForListingFilters(
-        params.categoryId,
+      brandsForListingFiltersWithSelection(
+        params,
         categoryBrandIds,
         brandOptions
       ),
-    [params.categoryId, categoryBrandIds, brandOptions]
+    [params, categoryBrandIds, brandOptions]
   );
 
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -276,7 +292,7 @@ export default function ProductsListing({
               params={params}
               lockedBrandId={lockedBrandId}
               onApply={applyParams}
-              categoryTree={categoryTree}
+              categoryTree={filterCategoryTree}
               brands={filterBrands}
               catalogPriceMax={catalogPriceMax}
             />
@@ -382,7 +398,7 @@ export default function ProductsListing({
         params={params}
         lockedBrandId={lockedBrandId}
         onApply={applyParams}
-        categoryTree={categoryTree}
+        categoryTree={filterCategoryTree}
         brands={filterBrands}
         catalogPriceMax={catalogPriceMax}
       />

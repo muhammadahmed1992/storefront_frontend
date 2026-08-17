@@ -469,6 +469,23 @@ export function productListingParamsToFetchParams(
   };
 }
 
+/** Filter params for facet lookups — excludes pagination and sort. */
+export function productListingParamsToFacetFetchParams(
+  params: ProductListingParams
+): Pick<
+  ProductQueryParams,
+  "categoryId" | "brandIds" | "minPrice" | "maxPrice" | "onSale" | "purchasable"
+> {
+  return {
+    categoryId: params.categoryId,
+    brandIds: params.brandIds.length ? params.brandIds : undefined,
+    minPrice: params.minPrice,
+    maxPrice: params.maxPrice,
+    onSale: params.onSale,
+    purchasable: params.includeUnavailable ? false : undefined,
+  };
+}
+
 export type ListingFetchTarget =
   | { kind: "campaign"; slug: string; params: ProductQueryParams }
   | { kind: "products"; params: ProductQueryParams };

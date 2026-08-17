@@ -1,6 +1,7 @@
 /** Single source of truth for every API route. Never hardcode URLs elsewhere. */
 export const ENDPOINTS = {
   PRODUCTS: "/products",
+  PRODUCT_FACETS: "/products/facets",
   PRODUCT_DETAIL: (id: number | string) => `/products/${id}`,
   CATEGORIES: "/categories",
   CATEGORIES_TREE: "/categories/tree",
@@ -15,6 +16,8 @@ export const ENDPOINTS = {
     `/storefront/campaigns/${slug}`,
   STOREFRONT_CAMPAIGN_PRODUCTS: (slug: string) =>
     `/storefront/campaigns/${slug}/products`,
+  STOREFRONT_CAMPAIGN_PRODUCT_FACETS: (slug: string) =>
+    `/storefront/campaigns/${slug}/products/facets`,
   STOREFRONT_REVIEWS: "/storefront/reviews",
   ORDERS_PREVIEW: "/orders/preview",
   ORDERS: "/orders",
