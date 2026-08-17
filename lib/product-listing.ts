@@ -29,15 +29,17 @@ export interface ProductListingQueryState {
   maxPrice?: number;
   onSale?: boolean;
   includeUnavailable?: boolean;
-  brandSlug?: string;
+  /** Secondary category slug (canonical route slug excluded). */
   categorySlug?: string;
+  /** Brand slugs (canonical route slug excluded on brand pages). */
+  brandSlugs?: string[];
 }
 
 /** Resolved listing state used for API requests. */
 export interface ProductListingParams {
   page: number;
   categoryId?: number;
-  brandId?: number;
+  brandIds: number[];
   sortBy: string;
   sortDir: "asc" | "desc";
   minPrice?: number;
@@ -72,7 +74,7 @@ export function categoryBrandFilterHref(
 ): string {
   return buildListingUrl(
     { type: "category", slug: categorySlug },
-    { page: 1, sortBy: "created_at", sortDir: "desc", brandSlug }
+    { page: 1, sortBy: "created_at", sortDir: "desc", brandSlugs: [brandSlug] }
   );
 }
 
@@ -119,6 +121,74 @@ function parseOptionalNumber(value: string | null): number | undefined {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
 }
 
+export function parseSlugList(
+  searchParams: URLSearchParams,
+  key: string
+): string[] {
+  const raw = searchParams.getAll(key);
+  if (!raw.length) return [];
+  return [
+    ...new Set(
+      raw.flatMap((value) =>
+        value
+          .split(",")
+          .map((part) => decodeURIComponent(part.trim()))
+          .filter(Boolean)
+      )
+    ),
+  ];
+}
+
+function slugsToIds(
+  slugs: string[],
+  items: Array<{ id: number; slug: string | null }>
+): number[] {
+  const bySlug = new Map(
+    items
+      .filter((item) => item.slug)
+      .map((item) => [item.slug!, item.id] as const)
+  );
+  return [
+    ...new Set(
+      slugs
+        .map((slug) => bySlug.get(slug))
+        .filter((id): id is number => id != null)
+    ),
+  ];
+}
+
+function idsToSlugs(
+  ids: number[],
+  items: Array<{ id: number; slug: string | null }>
+): string[] {
+  const byId = new Map(items.map((item) => [item.id, item.slug]));
+  return ids
+    .map((id) => byId.get(id))
+    .filter((slug): slug is string => Boolean(slug));
+}
+
+function uniqueNumbers(values: number[]): number[] {
+  return [...new Set(values)];
+}
+
+export function resolveScopeCategoryId(
+  scope: ListingScope,
+  categoryTree: CategoryTreeNode[]
+): number | undefined {
+  if (scope.type !== "category") return undefined;
+  return flattenCategoryTree(categoryTree).find(
+    (category) => category.slug === scope.slug
+  )?.id;
+}
+
+export function resolveScopeBrandId(
+  scope: ListingScope,
+  brands: BrandListItem[]
+): number | undefined {
+  if (scope.type !== "brand") return undefined;
+  return brands.find((brand) => brand.slug === scope.slug)?.id;
+}
+
 export function resolveProductListingParams(
   searchParams: URLSearchParams,
   scope: ListingScope,
@@ -126,40 +196,35 @@ export function resolveProductListingParams(
   brands: BrandListItem[]
 ): ProductListingParams {
   const flatCategories = flattenCategoryTree(categoryTree);
-  let categorySlug: string | undefined;
-  let brandSlug: string | undefined;
+  const queryCategorySlug = parseSlugList(searchParams, "category")[0];
+  const queryBrandSlugs = parseSlugList(searchParams, "brand");
+
+  let categoryId: number | undefined;
+  let brandIds: number[] = slugsToIds(queryBrandSlugs, brands);
 
   if (scope.type === "category") {
-    categorySlug = scope.slug;
-    brandSlug = searchParams.get("brand") ?? undefined;
-  } else if (scope.type === "brand") {
-    brandSlug = scope.slug;
-    categorySlug = searchParams.get("category") ?? undefined;
-  } else {
-    categorySlug = searchParams.get("category") ?? undefined;
-    brandSlug = searchParams.get("brand") ?? undefined;
-
-    if (scope.type === "products") {
-      const legacyCategoryId = Number(searchParams.get("categoryId")) || undefined;
-      const legacyBrandId = Number(searchParams.get("brandId")) || undefined;
-      if (!categorySlug && legacyCategoryId) {
-        categorySlug =
-          flatCategories.find((category) => category.id === legacyCategoryId)
-            ?.slug ?? undefined;
-      }
-      if (!brandSlug && legacyBrandId) {
-        brandSlug =
-          brands.find((brand) => brand.id === legacyBrandId)?.slug ?? undefined;
-      }
-    }
+    categoryId = resolveScopeCategoryId(scope, categoryTree);
+  } else if (queryCategorySlug) {
+    categoryId = flatCategories.find(
+      (category) => category.slug === queryCategorySlug
+    )?.id;
   }
 
-  const category = categorySlug
-    ? flatCategories.find((item) => item.slug === categorySlug)
-    : undefined;
-  const brand = brandSlug
-    ? brands.find((item) => item.slug === brandSlug)
-    : undefined;
+  if (scope.type === "brand") {
+    const scopeBrandId = resolveScopeBrandId(scope, brands);
+    brandIds = scopeBrandId != null ? [scopeBrandId] : [];
+  }
+
+  if (scope.type === "products") {
+    const legacyCategoryId = Number(searchParams.get("categoryId")) || undefined;
+    const legacyBrandId = Number(searchParams.get("brandId")) || undefined;
+    if (legacyCategoryId && categoryId == null) {
+      categoryId = legacyCategoryId;
+    }
+    if (legacyBrandId) {
+      brandIds = uniqueNumbers([...brandIds, legacyBrandId]);
+    }
+  }
 
   const page = Math.max(1, Number(searchParams.get("page")) || 1);
   const minPrice = parseOptionalNumber(searchParams.get("minPrice"));
@@ -172,8 +237,8 @@ export function resolveProductListingParams(
 
   return {
     page,
-    categoryId: category?.id,
-    brandId: brand?.id,
+    categoryId,
+    brandIds,
     sortBy,
     sortDir,
     minPrice,
@@ -190,23 +255,17 @@ export function paramsToQueryState(
   brands: BrandListItem[]
 ): ProductListingQueryState {
   const flatCategories = flattenCategoryTree(categoryTree);
-
-  let brandSlug: string | undefined;
-  let categorySlug: string | undefined;
-
-  if (params.brandId != null) {
-    brandSlug = brands.find((brand) => brand.id === params.brandId)?.slug ?? undefined;
-  }
-  if (params.categoryId != null) {
-    categorySlug = flatCategories.find(
-      (category) => category.id === params.categoryId
-    )?.slug ?? undefined;
-  }
+  let categorySlug =
+    params.categoryId != null
+      ? flatCategories.find((category) => category.id === params.categoryId)
+          ?.slug ?? undefined
+      : undefined;
+  let brandSlugs = idsToSlugs(params.brandIds, brands);
 
   if (scope.type === "category") {
     categorySlug = undefined;
   } else if (scope.type === "brand") {
-    brandSlug = undefined;
+    brandSlugs = brandSlugs.filter((slug) => slug !== scope.slug);
   }
 
   return {
@@ -217,8 +276,8 @@ export function paramsToQueryState(
     maxPrice: params.maxPrice,
     onSale: params.onSale,
     includeUnavailable: params.includeUnavailable,
-    brandSlug,
     categorySlug,
+    brandSlugs: brandSlugs.length ? brandSlugs : undefined,
   };
 }
 
@@ -237,13 +296,11 @@ export function queryStateToSearchParams(
   const sortValue = `${state.sortBy}:${state.sortDir}`;
   if (sortValue !== "created_at:desc") next.set("sort", sortValue);
 
-  if (scope.type === "category" && state.brandSlug) {
-    next.set("brand", state.brandSlug);
-  } else if (scope.type === "brand" && state.categorySlug) {
+  if (state.categorySlug) {
     next.set("category", state.categorySlug);
-  } else if (scope.type === "products" || scope.type === "campaign") {
-    if (state.categorySlug) next.set("category", state.categorySlug);
-    if (state.brandSlug) next.set("brand", state.brandSlug);
+  }
+  if (state.brandSlugs?.length) {
+    next.set("brand", state.brandSlugs.join(","));
   }
 
   return next;
@@ -267,7 +324,7 @@ export function productListingParamsToFetchParams(
     sortBy: params.sortBy,
     sortDir: params.sortDir,
     categoryId: params.categoryId,
-    brandId: params.brandId,
+    brandIds: params.brandIds.length ? params.brandIds : undefined,
     minPrice: params.minPrice,
     maxPrice: params.maxPrice,
     onSale: params.onSale,
@@ -282,7 +339,11 @@ export function countActiveListingFilters(
   let count = 0;
 
   if (scope.type !== "category" && params.categoryId != null) count += 1;
-  if (scope.type !== "brand" && params.brandId != null) count += 1;
+  if (scope.type === "category") {
+    count += params.brandIds.length;
+  } else if (scope.type !== "brand") {
+    count += params.brandIds.length;
+  }
   if (params.minPrice != null || params.maxPrice != null) count += 1;
 
   return count;
@@ -323,9 +384,8 @@ export function getLegacyListingRedirectUrl(
   );
 
   if (legacyCategoryId) {
-    const category = flattenCategoryTree(categoryTree).find(
-      (item) => item.id === legacyCategoryId
-    );
+    const flatCategories = flattenCategoryTree(categoryTree);
+    const category = flatCategories.find((item) => item.id === legacyCategoryId);
     if (category?.slug) {
       return buildListingUrl(
         { type: "category", slug: category.slug },
@@ -337,9 +397,16 @@ export function getLegacyListingRedirectUrl(
   if (legacyBrandId) {
     const brand = brands.find((item) => item.id === legacyBrandId);
     if (brand?.slug) {
+      const remainingBrands = params.brandIds.filter((id) => id !== legacyBrandId);
       return buildListingUrl(
         { type: "brand", slug: brand.slug },
-        { ...queryState, brandSlug: undefined, page: 1 }
+        {
+          ...queryState,
+          brandSlugs: idsToSlugs(remainingBrands, brands).filter(
+            (slug) => slug !== brand.slug
+          ),
+          page: 1,
+        }
       );
     }
   }

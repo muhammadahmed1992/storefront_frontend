@@ -16,13 +16,11 @@ import { apiClient } from "@/services/apiClient";
 import { ENDPOINTS } from "@/services/endpoints";
 import {
   buildQuery,
-  unwrap,
   unwrapPaginated,
   type ApiEnvelope,
 } from "@/services/helpers";
 import type {
   BrandListItem,
-  CategoryListItem,
   CategoryTreeNode,
   ProductListItem,
 } from "@/lib/api-types";
@@ -34,6 +32,7 @@ import {
   paramsToQueryState,
   productListingParamsToFetchParams,
   resolveProductListingParams,
+  resolveScopeBrandId,
   roundCatalogPriceMax,
   type ListingScope,
   type ProductListingParamUpdates,
@@ -102,6 +101,8 @@ export default function ProductsListing({
     [categoryTree]
   );
 
+  const lockedBrandId = resolveScopeBrandId(scope, brandOptions);
+
   const filterBrands = useMemo(
     () =>
       brandsForListingFilters(
@@ -114,14 +115,6 @@ export default function ProductsListing({
 
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [catalogPriceMax, setCatalogPriceMax] = useState<number | null>(null);
-  const [fetchedCategory, setFetchedCategory] = useState<{
-    id: number;
-    name: string;
-  } | null>(null);
-  const [fetchedBrand, setFetchedBrand] = useState<{
-    id: number;
-    name: string;
-  } | null>(null);
 
   const activeFilterCount = countActiveListingFilters(scope, params);
 
@@ -182,67 +175,6 @@ export default function ProductsListing({
     };
   }, [campaignSlug]);
 
-  useEffect(() => {
-    if (!params.categoryId) {
-      setFetchedCategory(null);
-      return;
-    }
-    let cancelled = false;
-    apiClient
-      .get<ApiEnvelope<CategoryListItem>>(
-        ENDPOINTS.CATEGORY_DETAIL(params.categoryId)
-      )
-      .then((response) => {
-        if (!cancelled) {
-          setFetchedCategory({
-            id: params.categoryId!,
-            name: unwrap(response).name,
-          });
-        }
-      })
-      .catch(() => {
-        // Tree fallback covers this.
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [params.categoryId]);
-
-  useEffect(() => {
-    if (!params.brandId) {
-      setFetchedBrand(null);
-      return;
-    }
-    let cancelled = false;
-    apiClient
-      .get<ApiEnvelope<BrandListItem>>(ENDPOINTS.BRAND_DETAIL(params.brandId))
-      .then((response) => {
-        if (!cancelled) {
-          setFetchedBrand({
-            id: params.brandId!,
-            name: unwrap(response).name,
-          });
-        }
-      })
-      .catch(() => {
-        // Brand list fallback covers this.
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [params.brandId]);
-
-  const activeCategoryName = params.categoryId
-    ? fetchedCategory?.id === params.categoryId
-      ? fetchedCategory.name
-      : categoryOptions.find((c) => c.id === params.categoryId)?.name ?? null
-    : null;
-  const activeBrandName = params.brandId
-    ? fetchedBrand?.id === params.brandId
-      ? fetchedBrand.name
-      : brandOptions.find((b) => b.id === params.brandId)?.name ?? null
-    : null;
-
   const applyParams = (
     updates: ProductListingParamUpdates,
     resetPage = false
@@ -259,7 +191,7 @@ export default function ProductsListing({
           buildListingUrl(
             { type: "products" },
             paramsToQueryState(
-              { ...merged, categoryId: undefined, brandId: params.brandId },
+              { ...merged, categoryId: undefined, brandIds: params.brandIds },
               { type: "products" },
               categoryTree,
               brandOptions
@@ -277,7 +209,7 @@ export default function ProductsListing({
           buildListingUrl(
             { type: "category", slug: category.slug },
             paramsToQueryState(
-              { ...merged, categoryId: category.id, brandId: undefined },
+              { ...merged, categoryId: category.id, brandIds: [] },
               { type: "category", slug: category.slug },
               categoryTree,
               brandOptions
@@ -288,45 +220,14 @@ export default function ProductsListing({
       return;
     }
 
-    if ("brandId" in updates) {
-      if (updates.brandId == null) {
-        router.replace(
-          buildListingUrl(
-            scope,
-            paramsToQueryState(
-              { ...merged, brandId: undefined },
-              scope,
-              categoryTree,
-              brandOptions
-            )
-          ),
-          { scroll: false }
-        );
-        return;
-      }
-
-      const brand = brandOptions.find((item) => item.id === updates.brandId);
-      if (!brand?.slug) return;
-
-      if (scope.type === "category") {
-        router.replace(
-          buildListingUrl(scope, {
-            ...paramsToQueryState(merged, scope, categoryTree, brandOptions),
-            brandSlug: brand.slug,
-            page: resetPage ? 1 : merged.page,
-          }),
-          { scroll: false }
-        );
-        return;
-      }
-
-      if (scope.type === "brand") {
+    if ("brandIds" in updates) {
+      if (updates.brandIds?.length === 0 && scope.type === "brand") {
         router.push(
           buildListingUrl(
-            { type: "brand", slug: brand.slug },
+            { type: "products" },
             paramsToQueryState(
-              { ...merged, brandId: brand.id, categoryId: params.categoryId },
-              { type: "brand", slug: brand.slug },
+              { ...merged, brandIds: [], categoryId: params.categoryId },
+              { type: "products" },
               categoryTree,
               brandOptions
             )
@@ -335,16 +236,12 @@ export default function ProductsListing({
         return;
       }
 
-      router.push(
+      router.replace(
         buildListingUrl(
-          { type: "brand", slug: brand.slug },
-          paramsToQueryState(
-            { ...merged, brandId: brand.id, categoryId: undefined },
-            { type: "brand", slug: brand.slug },
-            categoryTree,
-            brandOptions
-          )
-        )
+          scope,
+          paramsToQueryState(merged, scope, categoryTree, brandOptions)
+        ),
+        { scroll: false }
       );
       return;
     }
@@ -382,13 +279,11 @@ export default function ProductsListing({
     );
   };
 
-  const title =
-    scope.type === "category" || scope.type === "brand"
-      ? listingTitle
-      : activeCategoryName ?? activeBrandName ?? listingTitle;
+  const title = listingTitle;
   const productCount =
     status === "succeeded" ? pagination?.total ?? products.length : null;
-
+  
+    console.log("products", products);
   return (
     <section className="my-5">
       <Container>
@@ -425,6 +320,7 @@ export default function ProductsListing({
           <aside className="hidden w-65 shrink-0 border-r lg:block">
             <ProductListingFilters
               params={params}
+              lockedBrandId={lockedBrandId}
               onApply={applyParams}
               categoryTree={categoryTree}
               brands={filterBrands}
@@ -527,6 +423,7 @@ export default function ProductsListing({
         open={filtersOpen}
         onClose={() => setFiltersOpen(false)}
         params={params}
+        lockedBrandId={lockedBrandId}
         onApply={applyParams}
         categoryTree={categoryTree}
         brands={filterBrands}

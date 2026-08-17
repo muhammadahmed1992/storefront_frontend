@@ -22,10 +22,22 @@ export interface ProductQueryParams {
   purchasable?: boolean;
   search?: string;
   categoryId?: number;
-  brandId?: number;
+  brandIds?: number[];
   minPrice?: number;
   maxPrice?: number;
   onSale?: boolean;
+}
+
+function appendInFilter(
+  query: Record<string, string | number | boolean>,
+  field: string,
+  values: number[]
+) {
+  if (values.length === 1) {
+    query[`filter[${field}][eq]`] = values[0];
+  } else if (values.length > 1) {
+    query[`filter[${field}][in]`] = values.join(",");
+  }
 }
 
 function buildProductListQuery(
@@ -39,7 +51,7 @@ function buildProductListQuery(
     purchasable = true,
     search,
     categoryId,
-    brandId,
+    brandIds,
     minPrice,
     maxPrice,
     onSale,
@@ -54,7 +66,7 @@ function buildProductListQuery(
   if (sortDir) query.sortDir = sortDir;
   if (search) query.search = search;
   if (categoryId != null) query["filter[categoryId][eq]"] = categoryId;
-  if (brandId != null) query["filter[brandId][eq]"] = brandId;
+  if (brandIds?.length) appendInFilter(query, "brandId", brandIds);
   if (minPrice != null) query["filter[minPrice][gte]"] = minPrice;
   if (maxPrice != null) query["filter[maxPrice][lte]"] = maxPrice;
   if (onSale) query["filter[onSale][eq]"] = true;

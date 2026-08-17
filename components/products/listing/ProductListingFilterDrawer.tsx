@@ -16,6 +16,7 @@ interface ProductListingFilterDrawerProps {
   open: boolean;
   onClose: () => void;
   params: ProductListingParams;
+  lockedBrandId?: number;
   onApply: (updates: ProductListingParamUpdates, resetPage?: boolean) => void;
   categoryTree: CategoryTreeNode[];
   brands: BrandListItem[];
@@ -27,6 +28,7 @@ export default function ProductListingFilterDrawer({
   open,
   onClose,
   params,
+  lockedBrandId,
   onApply,
   categoryTree,
   brands,
@@ -84,6 +86,7 @@ export default function ProductListingFilterDrawer({
             <div className="min-h-0 flex-1 overflow-y-auto">
               <ProductListingFilters
                 params={params}
+                lockedBrandId={lockedBrandId}
                 onApply={handleApply}
                 categoryTree={categoryTree}
                 brands={brands}

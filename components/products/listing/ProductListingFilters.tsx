@@ -10,6 +10,7 @@ import type {
 
 interface ProductListingFiltersProps {
   params: ProductListingParams;
+  lockedBrandId?: number;
   onApply: (updates: ProductListingParamUpdates, resetPage?: boolean) => void;
   categoryTree: CategoryTreeNode[];
   brands: BrandListItem[];
@@ -39,7 +40,7 @@ function CollapsibleSection({
       >
         <h6 className="text-sm font-semibold">{title}</h6>
         <ChevronDownIcon
-          className={`h-4 w-4 text-secondary transition-transform ${
+          className={`h-4 w-4 text-secondary transition-transform cursor-pointer ${
             expanded ? "rotate-180" : ""
           }`}
         />
@@ -85,7 +86,7 @@ function CategoryFilterNode({
         <button
           type="button"
           onClick={() => onSelect(node.id)}
-          className={`nav-link flex-1 justify-start py-1.5 text-sm ${
+          className={`nav-link flex-1 justify-start py-1.5 text-sm cursor-pointer ${
             activeId === node.id
               ? "bg-primary-100 font-medium text-primary-700"
               : ""
@@ -243,6 +244,7 @@ function DualRangeSlider({
 /** Integrated sidebar filter panel with collapsible sections. */
 export default function ProductListingFilters({
   params,
+  lockedBrandId,
   onApply,
   categoryTree,
   brands,
@@ -259,6 +261,11 @@ export default function ProductListingFilters({
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined
   );
+
+  const hasBrandSelection =
+    lockedBrandId != null
+      ? params.brandIds.some((id) => id !== lockedBrandId)
+      : params.brandIds.length > 0;
 
   useEffect(() => {
     setMinDraft(params.minPrice != null ? String(params.minPrice) : "");
@@ -334,6 +341,13 @@ export default function ProductListingFilters({
     }
   };
 
+  const toggleBrand = (brandId: number, checked: boolean) => {
+    const next = checked
+      ? [...params.brandIds, brandId]
+      : params.brandIds.filter((id) => id !== brandId);
+    onApply({ brandIds: next }, true);
+  };
+
   return (
     <div className={className}>
       <CollapsibleSection title="Categories" defaultExpanded>
@@ -367,14 +381,12 @@ export default function ProductListingFilters({
                 <label className="flex cursor-pointer items-center gap-2 rounded py-1.5 px-2 hover:bg-neutral-50">
                   <input
                     type="checkbox"
-                    checked={params.brandId === brand.id}
-                    onChange={(e) => {
-                      onApply(
-                        { brandId: e.target.checked ? brand.id : undefined },
-                        true
-                      );
-                    }}
-                    className="h-4 w-4 rounded border-neutral-300 text-primary accent-primary"
+                    checked={params.brandIds.includes(brand.id)}
+                    disabled={lockedBrandId === brand.id}
+                    onChange={(event) =>
+                      toggleBrand(brand.id, event.target.checked)
+                    }
+                    className="h-4 w-4 rounded border-neutral-300 text-primary cursor-pointer accent-primary disabled:opacity-60"
                   />
                   <span className="text-sm">{brand.name}</span>
                 </label>
