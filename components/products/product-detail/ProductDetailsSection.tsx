@@ -16,15 +16,17 @@ export default function ProductDetailsSection({
   const hasIngredients = (product.ingredients?.length ?? 0) > 0;
 
   if (!description && !specifications.length && !hasIngredients) return null;
-
+  console.log("product", product);
   return (
-    <section className="card mt-6 p-5 lg:p-8">
-      <h2 className="mb-4 text-lg font-semibold">Product information</h2>
+    <section className="card mt-8 p-6 lg:p-8">
+      <h2 className="mb-5 text-xl font-bold">Product information</h2>
 
       {description && (
         <div className="mb-6">
-          <h3 className="mb-2 text-base font-semibold">Description</h3>
-          <p className="whitespace-pre-line text-secondary leading-relaxed">
+          <h3 className="mb-2.5 text-base font-semibold text-neutral-900">
+            Description
+          </h3>
+          <p className="whitespace-pre-line text-sm leading-relaxed text-secondary">
             {description}
           </p>
         </div>
@@ -32,15 +34,19 @@ export default function ProductDetailsSection({
 
       {specifications.length > 0 && (
         <div className="mb-6">
-          <h3 className="mb-2 text-base font-semibold">Specifications</h3>
-          <dl className="grid gap-0 border-t">
-            {specifications.map((row) => (
+          <h3 className="mb-3 text-base font-semibold text-neutral-900">
+            Specifications
+          </h3>
+          <dl className="grid gap-0 overflow-hidden rounded-lg border">
+            {specifications.map((row, index) => (
               <div
                 key={`${row.name}-${row.value}`}
-                className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-4 border-b py-3 text-sm"
+                className={`grid grid-cols-[minmax(0,140px)_minmax(0,1fr)] gap-4 px-4 py-3 text-sm sm:grid-cols-[minmax(0,180px)_minmax(0,1fr)] ${
+                  index % 2 === 0 ? "bg-neutral-50" : "bg-white"
+                }`}
               >
-                <dt className="text-secondary">{row.name}</dt>
-                <dd>{row.value}</dd>
+                <dt className="font-medium text-neutral-700">{row.name}</dt>
+                <dd className="text-neutral-900">{row.value}</dd>
               </div>
             ))}
           </dl>
@@ -49,17 +55,21 @@ export default function ProductDetailsSection({
 
       {hasIngredients && (
         <div>
-          <h3 className="mb-2 text-base font-semibold">Ingredients</h3>
+          <h3 className="mb-3 text-base font-semibold text-neutral-900">
+            Ingredients
+          </h3>
           <ul className="flex flex-wrap gap-2">
             {product.ingredients!.map((ingredient, index) => (
               <li
                 key={`${ingredient.name}-${index}`}
-                className="rounded-full border bg-neutral-100 px-3 py-1 text-sm"
+                className="rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-sm font-medium text-neutral-800 shadow-sm"
               >
                 {ingredient.name}
-                {ingredient.concentration
-                  ? ` (${ingredient.concentration})`
-                  : ""}
+                {ingredient.concentration && (
+                  <span className="ml-1 text-xs text-neutral-600">
+                    ({ingredient.concentration})
+                  </span>
+                )}
               </li>
             ))}
           </ul>

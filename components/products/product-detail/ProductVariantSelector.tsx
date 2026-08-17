@@ -49,10 +49,12 @@ export default function ProductVariantSelector({
 
   if (useAttributeSelector && variantOptionGroups.length > 0) {
     return (
-      <div className="grid gap-4">
+      <div className="grid gap-3.5">
         {variantOptionGroups.map((group) => (
           <div key={group.attributeTypeId} className="grid gap-2">
-            <span className="text-sm font-semibold">{group.name}</span>
+            <label className="text-sm font-semibold text-neutral-900">
+              {group.name}
+            </label>
             <div className="flex flex-wrap gap-2">
               {group.options.map((option) => {
                 const selected =
@@ -73,9 +75,9 @@ export default function ProductVariantSelector({
                     onClick={() =>
                       onSelectOption(group.attributeTypeId, option.valueKey)
                     }
-                    className={`btn ${
+                    className={`btn btn-sm ${
                       selected ? "btn-primary" : "btn-default"
-                    } ${!available && !selected ? "opacity-50" : ""}`}
+                    } ${!available && !selected ? "cursor-not-allowed opacity-40 line-through" : ""}`}
                   >
                     {option.label}
                   </button>
@@ -90,7 +92,7 @@ export default function ProductVariantSelector({
 
   return (
     <div className="grid gap-2">
-      <span className="text-sm font-semibold">Options</span>
+      <label className="text-sm font-semibold text-neutral-900">Options</label>
       <div className="flex flex-wrap gap-2">
         {variants.map((entry) => {
           const outOfStock = (entry.stockQuantity ?? 0) <= 0;
@@ -103,9 +105,9 @@ export default function ProductVariantSelector({
               aria-pressed={selected}
               disabled={outOfStock && !selected}
               onClick={() => onSelectVariant(entry)}
-              className={`btn ${
+              className={`btn btn-sm ${
                 selected ? "btn-primary" : "btn-default"
-              } ${outOfStock && !selected ? "opacity-50" : ""}`}
+              } ${outOfStock && !selected ? "cursor-not-allowed opacity-40 line-through" : ""}`}
             >
               {getVariantLabel(entry)}
             </button>

@@ -236,6 +236,12 @@
     transform: translateY(0);
   }
 
+  .btn-sm {
+    height: 36px;
+    padding: 4px 12px;
+    font-size: 0.9rem;
+  }
+
   .btn-lg {
     height: 44px;
     padding-left: 16px;
@@ -275,6 +281,16 @@
   .btn-neutral {
     --btn-bg: var(--color-alpha-2);
     --btn-bg-hover: var(--color-alpha-3);
+    --btn-text-color: #000;
+  }
+
+  .btn-ghost {
+    --btn-bg: transparent;
+    --btn-bg-hover: var(--color-alpha-1);
+    --btn-text-color: var(--color-neutral-700);
+    box-shadow: none;
+  }
+  .btn-ghost:hover {
     --btn-text-color: #000;
   }
 

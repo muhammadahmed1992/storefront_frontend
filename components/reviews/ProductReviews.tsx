@@ -68,21 +68,23 @@ function StarPicker({
 
 function ReviewRow({ review }: { review: ReviewItem }) {
   return (
-    <li className="border-b py-4 last:border-b-0">
-      <div className="flex flex-wrap items-center gap-2">
+    <li className="bg-white p-4 first:rounded-t-lg last:rounded-b-lg">
+      <div className="mb-2 flex flex-wrap items-center gap-2">
         <RatingStars rating={review.rating} />
-        <span className="font-semibold">
+        <span className="text-sm font-semibold text-neutral-900">
           {review.userName ?? "Verified customer"}
         </span>
         {review.createdAt && (
-          <span className="text-sm text-secondary">
-            {formatDate(review.createdAt)}
+          <span className="text-xs text-secondary">
+            · {formatDate(review.createdAt)}
           </span>
         )}
       </div>
-      {review.title && <p className="mt-1 font-semibold">{review.title}</p>}
+      {review.title && (
+        <p className="mb-1 text-sm font-semibold text-neutral-900">{review.title}</p>
+      )}
       {review.comment && (
-        <p className="mt-1 text-secondary">{review.comment}</p>
+        <p className="text-sm leading-relaxed text-secondary">{review.comment}</p>
       )}
     </li>
   );
@@ -116,33 +118,50 @@ function MyReviewForm({
   };
 
   return (
-    <form onSubmit={submit} className="grid gap-3">
-      <h6>{mine ? "Your review" : "Write a review"}</h6>
-      <StarPicker value={rating} onChange={setRating} />
-      <input
-        type="text"
-        value={title}
-        onChange={(event) => setTitle(event.target.value)}
-        placeholder="Title (optional)"
-        aria-label="Review title"
-        className="form-control"
-      />
-      <textarea
-        value={comment}
-        onChange={(event) => setComment(event.target.value)}
-        placeholder="Share your experience with this product"
-        aria-label="Review comment"
-        rows={3}
-        className="form-control h-auto py-2"
-      />
+    <form onSubmit={submit} className="grid gap-3.5">
+      <h3 className="text-base font-semibold text-neutral-900">
+        {mine ? "Your review" : "Write a review"}
+      </h3>
+      <div>
+        <label className="mb-1.5 block text-xs font-semibold text-neutral-700">
+          Rating
+        </label>
+        <StarPicker value={rating} onChange={setRating} />
+      </div>
+      <div>
+        <label htmlFor="review-title" className="mb-1.5 block text-xs font-semibold text-neutral-700">
+          Title (optional)
+        </label>
+        <input
+          id="review-title"
+          type="text"
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+          placeholder="Summarize your experience"
+          className="form-control"
+        />
+      </div>
+      <div>
+        <label htmlFor="review-comment" className="mb-1.5 block text-xs font-semibold text-neutral-700">
+          Review
+        </label>
+        <textarea
+          id="review-comment"
+          value={comment}
+          onChange={(event) => setComment(event.target.value)}
+          placeholder="Share your experience with this product"
+          rows={4}
+          className="form-control h-auto py-2 text-sm"
+        />
+      </div>
       {mutation.status === "failed" && mutation.error && (
         <p className="text-sm text-red-600">{mutation.error}</p>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col gap-2">
         <button
           type="submit"
           disabled={rating < 1 || mutation.status === "loading"}
-          className="btn btn-primary disabled:opacity-50"
+          className="btn btn-primary w-full disabled:opacity-50"
         >
           {mutation.status === "loading"
             ? "Saving…"
@@ -155,10 +174,10 @@ function MyReviewForm({
             type="button"
             onClick={() => dispatch(deleteReview(mine.id))}
             disabled={mutation.status === "loading"}
-            className="btn btn-default"
+            className="btn btn-ghost btn-sm w-full text-red-600 hover:bg-red-50"
           >
             <TrashIcon />
-            Delete
+            Delete review
           </button>
         )}
       </div>
@@ -201,16 +220,16 @@ export default function ProductReviews({ productId }: { productId: number }) {
   }, [dispatch, isAuthenticated, productId]);
 
   return (
-    <section aria-label="Customer reviews" className="card mt-6 p-5 lg:p-8">
-      <header className="mb-4 flex flex-wrap items-center gap-3">
-        <h4>Customer reviews</h4>
+    <section aria-label="Customer reviews" className="card mt-8 p-6 lg:p-8">
+      <header className="mb-5 flex flex-wrap items-center gap-3">
+        <h2 className="text-xl font-bold">Customer reviews</h2>
         {stats && (
           <span className="flex items-center gap-2">
             <RatingStars
               rating={stats.averageRating}
               value={stats.averageRating.toFixed(1)}
             />
-            <span className="text-secondary">
+            <span className="text-sm text-secondary">
               ({stats.totalReviews}{" "}
               {stats.totalReviews === 1 ? "review" : "reviews"})
             </span>
@@ -218,25 +237,41 @@ export default function ProductReviews({ productId }: { productId: number }) {
         )}
       </header>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="grid items-start gap-6 lg:grid-cols-[1fr_340px]">
         <div>
           {status === "loading" || status === "idle" ? (
             <div aria-busy className="grid gap-3">
               {Array.from({ length: 3 }, (_, index) => (
                 <div
                   key={index}
-                  className="h-16 animate-pulse rounded-base bg-neutral-200"
+                  className="h-20 animate-pulse rounded-lg bg-neutral-100"
                 />
               ))}
             </div>
           ) : status === "failed" ? (
-            <p className="text-secondary">Could not load reviews: {error}</p>
+            <p className="text-sm text-secondary">Could not load reviews: {error}</p>
           ) : reviews.length === 0 ? (
-            <p className="text-secondary">
-              No reviews yet — be the first to share your experience.
-            </p>
+            <div className="rounded-lg border border-dashed border-neutral-300 bg-neutral-50 p-8 text-center">
+              <svg
+                className="mx-auto mb-3 h-12 w-12 text-neutral-300"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={1.5}
+                  d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"
+                />
+              </svg>
+              <p className="text-sm text-secondary">
+                No reviews yet — be the first to share your experience.
+              </p>
+            </div>
           ) : (
-            <ul>
+            <ul className="rounded-lg border divide-y">
               {reviews.map((review) => (
                 <ReviewRow key={review.id} review={review} />
               ))}
@@ -244,16 +279,21 @@ export default function ProductReviews({ productId }: { productId: number }) {
           )}
         </div>
 
-        <aside className="rounded-base border p-4">
+        <aside className="rounded-lg border bg-neutral-50 p-5">
           {isAuthenticated ? (
             <MyReviewSection productId={productId} />
           ) : (
-            <p className="text-secondary">
-              <Link href="/signin" className="text-primary">
-                Sign in
-              </Link>{" "}
-              to write a review.
-            </p>
+            <div className="text-center">
+              <p className="mb-2 text-sm text-secondary">
+                Have you used this product?
+              </p>
+              <Link
+                href="/signin"
+                className="btn btn-primary btn-sm w-full"
+              >
+                Sign in to write a review
+              </Link>
+            </div>
           )}
         </aside>
       </div>

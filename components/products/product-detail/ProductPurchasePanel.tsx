@@ -36,44 +36,55 @@ export default function ProductPurchasePanel({
   const router = useRouter();
 
   return (
-    <div className="card border-2 border-primary p-4 lg:sticky lg:top-4">
-      <div className="mb-1">
-        <strong className="text-2xl">{pricing.price}</strong>
-        {pricing.oldPrice && (
-          <del className="ml-2 text-lg text-secondary">{pricing.oldPrice}</del>
+    <div className="card border-2 border-primary p-5 lg:sticky lg:top-4">
+      <div className="mb-4 border-b pb-4">
+        <div className="mb-1">
+          <strong className="text-3xl font-bold text-primary">
+            {pricing.price}
+          </strong>
+          {pricing.oldPrice && (
+            <del className="ml-2 text-base text-secondary">{pricing.oldPrice}</del>
+          )}
+        </div>
+
+        {variant?.sku && (
+          <p className="text-xs text-secondary">
+            SKU: <span className="font-medium text-neutral-700">{variant.sku}</span>
+          </p>
         )}
       </div>
 
-      {variant?.sku && (
-        <p className="text-sm text-secondary">
-          SKU: <span className="text-neutral-1000">{variant.sku}</span>
-        </p>
-      )}
-
-      <div className="my-5 flex flex-wrap items-center gap-3">
-        <QuantityStepper
-          value={quantity}
-          onChange={onQuantityChange}
-          max={inStock && variant ? variant.stockQuantity : 1}
-          label={`quantity of ${productName}`}
-        />
-        <IconButton
-          label={
-            wishlisted
-              ? `Remove ${productName} from wishlist`
-              : `Save ${productName} for later`
-          }
-          aria-pressed={wishlisted}
-          onClick={onToggleWishlist}
-          className="rounded-full"
-        >
-          <HeartIcon
-            className={wishlisted ? "fill-red-500 text-red-500" : undefined}
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="flex-1 min-w-[120px]">
+          <label className="mb-1.5 block text-xs font-semibold text-neutral-700">
+            Quantity
+          </label>
+          <QuantityStepper
+            value={quantity}
+            onChange={onQuantityChange}
+            max={inStock && variant ? variant.stockQuantity : 1}
+            label={`quantity of ${productName}`}
           />
-        </IconButton>
+        </div>
+        <div className="self-end">
+          <IconButton
+            label={
+              wishlisted
+                ? `Remove ${productName} from wishlist`
+                : `Save ${productName} for later`
+            }
+            aria-pressed={wishlisted}
+            onClick={onToggleWishlist}
+            className="rounded-full"
+          >
+            <HeartIcon
+              className={wishlisted ? "fill-red-500 text-red-500" : undefined}
+            />
+          </IconButton>
+        </div>
       </div>
 
-      <div className="grid gap-2">
+      <div className="grid gap-2.5">
         <button
           type="button"
           onClick={onAddToCart}
@@ -87,14 +98,14 @@ export default function ProductPurchasePanel({
           type="button"
           onClick={onBuyNow}
           disabled={!canBuy}
-          className="btn btn-default w-full disabled:opacity-50"
+          className="btn btn-default btn-lg w-full disabled:opacity-50"
         >
           Buy now
         </button>
         <button
           type="button"
           onClick={() => router.push("/cart")}
-          className="btn btn-default w-full"
+          className="btn btn-ghost btn-sm w-full"
         >
           View cart
         </button>

@@ -26,18 +26,24 @@ export default function ProductInfo({
     ratingSummary.averageRating > 0 &&
     ratingSummary.reviewCount > 0;
 
+  const shortDesc = product.shortDescription?.trim();
+  const fullDesc = product.description?.trim();
+  const showShortDesc = shortDesc && shortDesc !== fullDesc && shortDesc.length < 200;
+
   return (
-    <div className="grid content-start gap-4">
+    <div className="grid content-start gap-3">
       <div>
         {product.brandSlug && product.brandName && (
           <Link
             href={brandHref(product.brandSlug)}
-            className="text-sm font-semibold uppercase tracking-wide text-primary hover:underline"
+            className="text-xs font-semibold uppercase tracking-wider text-primary hover:underline"
           >
             {product.brandName}
           </Link>
         )}
-        <h1 className="mt-1 text-xl font-semibold sm:text-2xl">{product.name}</h1>
+        <h1 className="mt-1.5 text-xl font-semibold leading-tight sm:text-2xl">
+          {product.name}
+        </h1>
       </div>
 
       {(hasRating || (product.salesCount != null && product.salesCount > 0)) && (
@@ -55,18 +61,28 @@ export default function ProductInfo({
             </>
           )}
           {product.salesCount != null && product.salesCount > 0 && (
-            <span className="font-medium text-green-700">
+            <span className="text-xs font-medium text-green-700">
               {product.salesCount} sold
             </span>
           )}
         </div>
       )}
 
-      <p
-        className={`text-sm font-semibold ${
+      {showShortDesc && (
+        <p className="text-sm leading-relaxed text-secondary">{shortDesc}</p>
+      )}
+
+      <div
+        className={`inline-flex items-center gap-1.5 text-sm font-semibold ${
           inStock ? "text-green-700" : "text-red-600"
         }`}
       >
+        <span
+          className={`h-2 w-2 rounded-full ${
+            inStock ? "bg-green-600" : "bg-red-500"
+          }`}
+          aria-hidden="true"
+        />
         {inStock
           ? `In stock${
               variant?.stockQuantity
@@ -74,7 +90,7 @@ export default function ProductInfo({
                 : ""
             }`
           : "Out of stock"}
-      </p>
+      </div>
     </div>
   );
 }
