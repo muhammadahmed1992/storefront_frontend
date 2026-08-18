@@ -87,7 +87,8 @@ export function resolveProductGallery(product: ProductDetailItem): string[] {
 
 /**
  * Maps API product attributes to customer-facing specification rows.
- * Excludes empty values and the special "Ingredients" attribute.
+ * Backend already filters out SEO, internal, and Ingredients attributes.
+ * This just transforms the shape for display.
  */
 export function normalizeSpecificationAttributes(
   attributes: ProductDetailItem["attributes"]
@@ -111,12 +112,7 @@ export function normalizeSpecificationAttributes(
       ).trim();
       return { name, value };
     })
-    .filter((row) => {
-      if (!row.name || !row.value) return false;
-      // Exclude the special "Ingredients" attribute from specifications
-      const nameLower = row.name.toLowerCase();
-      return nameLower !== 'ingredients';
-    });
+    .filter((row) => row.name && row.value);
 }
 
 export function getVariantAttributes(variant: ProductVariant): VariantAttribute[] {
