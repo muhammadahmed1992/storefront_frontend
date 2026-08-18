@@ -1,5 +1,6 @@
 import type { ProductDetailItem, ProductImage, ProductVariant } from "@/lib/api-types";
 import { resolveMediaUrl } from "@/lib/media";
+import { shouldExcludeFromSpecifications } from "@/lib/reserved-attribute-names";
 
 export interface VariantAttribute {
   attributeTypeId: number;
@@ -86,33 +87,107 @@ export function resolveProductGallery(product: ProductDetailItem): string[] {
 }
 
 /**
- * Maps API product attributes to customer-facing specification rows.
- * Backend already filters out SEO, internal, and Ingredients attributes.
- * This just transforms the shape for display.
+ * Maps API attributes to customer-facing specification rows.
+ * Filters internal/SEO/ingredients attributes (mirrors backend classification).
+ */
+function toSpecificationSource(
+  raw: RawAttribute
+): { attributeTypeId: number | null; name: string; value: string } | null {
+  const attributeTypeId =
+    raw.attributeTypeId ?? raw.attribute_type_id ?? null;
+  const name = (
+    raw.name ??
+    raw.attributeTypeName ??
+    raw.attribute_type_name ??
+    ""
+  ).trim();
+  const value = String(
+    raw.value ?? raw.attributeValue ?? raw.attribute_value ?? ""
+  ).trim();
+
+  if (!name || !value) return null;
+  if (shouldExcludeFromSpecifications(name)) return null;
+
+  return {
+    attributeTypeId:
+      attributeTypeId != null && Number(attributeTypeId) > 0
+        ? Number(attributeTypeId)
+        : null,
+    name,
+    value,
+  };
+}
+
+function specificationKey(source: {
+  attributeTypeId: number | null;
+  name: string;
+}): string {
+  if (source.attributeTypeId != null) {
+    return `id:${source.attributeTypeId}`;
+  }
+  return `name:${source.name.trim().toLowerCase()}`;
+}
+
+/**
+ * Product-level attributes plus the active variant's attributes, merged for
+ * the Specifications table. Variant values override product-level rows when
+ * the attribute type matches.
+ */
+export function buildSpecificationRows(
+  productAttributes: ProductDetailItem["attributes"],
+  variant: ProductVariant | undefined
+): SpecificationRow[] {
+  const orderedKeys: string[] = [];
+  const rows = new Map<string, SpecificationRow>();
+
+  const upsert = (
+    source: { attributeTypeId: number | null; name: string; value: string },
+    override: boolean
+  ) => {
+    const key = specificationKey(source);
+    const row = { name: source.name, value: source.value };
+
+    if (rows.has(key)) {
+      if (override) rows.set(key, row);
+      return;
+    }
+
+    orderedKeys.push(key);
+    rows.set(key, row);
+  };
+
+  for (const attribute of productAttributes ?? []) {
+    const source = toSpecificationSource(attribute as RawAttribute);
+    if (source) upsert(source, false);
+  }
+
+  if (variant) {
+    for (const attribute of getVariantAttributes(variant)) {
+      if (shouldExcludeFromSpecifications(attribute.attributeTypeName)) continue;
+      upsert(
+        {
+          attributeTypeId: attribute.attributeTypeId,
+          name: attribute.attributeTypeName,
+          value: attribute.attributeValue,
+        },
+        true
+      );
+    }
+  }
+
+  return orderedKeys
+    .map((key) => rows.get(key))
+    .filter((row): row is SpecificationRow => Boolean(row));
+}
+
+/**
+ * @deprecated Prefer buildSpecificationRows(product.attributes, variant).
  */
 export function normalizeSpecificationAttributes(
-  attributes: ProductDetailItem["attributes"]
+  attributes: ProductDetailItem["attributes"],
+  variant?: ProductVariant
 ): SpecificationRow[] {
-  if (!attributes?.length) return [];
-
-  return attributes
-    .map((attribute) => {
-      const raw = attribute as RawAttribute & { name?: string; value?: string };
-      const name = (
-        raw.name ??
-        raw.attributeTypeName ??
-        raw.attribute_type_name ??
-        ""
-      ).trim();
-      const value = String(
-        raw.value ??
-          raw.attributeValue ??
-          raw.attribute_value ??
-          ""
-      ).trim();
-      return { name, value };
-    })
-    .filter((row) => row.name && row.value);
+  return buildSpecificationRows(attributes, variant);
 }
 
 export function getVariantAttributes(variant: ProductVariant): VariantAttribute[] {

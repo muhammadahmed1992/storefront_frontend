@@ -1,26 +1,28 @@
 import {
-  normalizeSpecificationAttributes,
+  buildSpecificationRows,
   productDescriptionText,
 } from "@/lib/product-detail";
-import type { ProductDetailItem } from "@/lib/api-types";
+import type { ProductDetailItem, ProductVariant } from "@/lib/api-types";
 
 interface ProductDetailsSectionProps {
   product: ProductDetailItem;
+  variant?: ProductVariant;
 }
 
 /**
  * Displays product information sections conditionally:
  * - Description: from product.description field
- * - Specifications: from product.attributes (excludes "Ingredients" attribute)
+ * - Specifications: product.attributes + active variant.attributes (merged)
  * - Ingredients: from special "Ingredients" attribute parsed by backend
  * 
  * Each section only renders when data exists. No empty placeholders.
  */
 export default function ProductDetailsSection({
   product,
+  variant,
 }: ProductDetailsSectionProps) {
   const description = productDescriptionText(product);
-  const specifications = normalizeSpecificationAttributes(product.attributes);
+  const specifications = buildSpecificationRows(product.attributes, variant);
   const hasIngredients = (product.ingredients?.length ?? 0) > 0;
 
   // Only render if at least one section has data
@@ -49,7 +51,7 @@ export default function ProductDetailsSection({
           <dl className="grid gap-0 overflow-hidden rounded-lg border">
             {specifications.map((row, index) => (
               <div
-                key={`${row.name}-${row.value}`}
+                key={`${row.name}-${index}`}
                 className={`grid grid-cols-[minmax(0,140px)_minmax(0,1fr)] gap-4 px-4 py-3 text-sm sm:grid-cols-[minmax(0,180px)_minmax(0,1fr)] ${
                   index % 2 === 0 ? "bg-neutral-50" : "bg-white"
                 }`}

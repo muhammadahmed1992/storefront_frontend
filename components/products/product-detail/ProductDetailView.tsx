@@ -114,7 +114,7 @@ export default function ProductDetailView({
             </div>
           </div>
 
-          <ProductDetailsSection product={product} />
+          <ProductDetailsSection product={product} variant={state.variant} />
           <ProductReviews productId={product.id} />
           <ProductRelated products={relatedProducts} />
         </Container>
