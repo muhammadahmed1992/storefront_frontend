@@ -5,6 +5,10 @@ interface ProductRelatedProps {
   products: ProductListItem[];
 }
 
+/**
+ * Displays related/recommended products using existing ProductCard component.
+ * Only renders when related products are available from backend.
+ */
 export default function ProductRelated({ products }: ProductRelatedProps) {
   if (!products.length) return null;
 

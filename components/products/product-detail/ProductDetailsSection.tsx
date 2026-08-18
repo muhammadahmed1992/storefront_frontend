@@ -8,6 +8,14 @@ interface ProductDetailsSectionProps {
   product: ProductDetailItem;
 }
 
+/**
+ * Displays product information sections conditionally:
+ * - Description: from product.description field
+ * - Specifications: from product.attributes (excludes "Ingredients" attribute)
+ * - Ingredients: from special "Ingredients" attribute parsed by backend
+ * 
+ * Each section only renders when data exists. No empty placeholders.
+ */
 export default function ProductDetailsSection({
   product,
 }: ProductDetailsSectionProps) {
@@ -15,8 +23,9 @@ export default function ProductDetailsSection({
   const specifications = normalizeSpecificationAttributes(product.attributes);
   const hasIngredients = (product.ingredients?.length ?? 0) > 0;
 
+  // Only render if at least one section has data
   if (!description && !specifications.length && !hasIngredients) return null;
-  console.log("product", product);
+
   return (
     <section className="card mt-8 p-6 lg:p-8">
       <h2 className="mb-5 text-xl font-bold">Product information</h2>

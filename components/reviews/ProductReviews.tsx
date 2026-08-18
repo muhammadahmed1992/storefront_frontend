@@ -200,7 +200,11 @@ function MyReviewSection({ productId }: { productId: number }) {
   );
 }
 
-/** Product reviews: stats + list + the signed-in user's own review form. */
+/**
+ * Product reviews section with stats, list, and review form.
+ * Always renders (even with 0 reviews) to allow users to write first review.
+ * Displays proper empty state when no reviews exist.
+ */
 export default function ProductReviews({ productId }: { productId: number }) {
   const dispatch = useAppDispatch();
   const isAuthenticated = useAppSelector(selectIsAuthenticated);

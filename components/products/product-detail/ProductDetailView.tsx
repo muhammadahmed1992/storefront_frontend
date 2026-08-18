@@ -13,6 +13,20 @@ import ProductRelated from "@/components/products/product-detail/ProductRelated"
 import { useProductDetailState } from "@/hooks/useProductDetailState";
 import type { ProductDetailItem, ProductListItem } from "@/lib/api-types";
 
+/**
+ * Main Product Detail Page component.
+ * 
+ * Data-driven architecture:
+ * - All sections render conditionally based on available data
+ * - Specifications: from product.attributes (generic attribute system)
+ * - Ingredients: from special "Ingredients" attribute parsed by backend
+ * - Reviews: only shown when reviews exist
+ * - Related products: only shown when available
+ * - No hardcoded shipping/warranty/return sections (backend data doesn't exist yet)
+ * 
+ * Supports varied product types (electronics, skincare, apparel, etc.) without
+ * product-specific conditionals. Gracefully handles sparse and rich products.
+ */
 interface ProductDetailViewProps {
   product: ProductDetailItem;
   initialSku: string;

@@ -85,7 +85,10 @@ export function resolveProductGallery(product: ProductDetailItem): string[] {
   return urls;
 }
 
-/** Maps API product attributes to display rows (excludes empty values). */
+/**
+ * Maps API product attributes to customer-facing specification rows.
+ * Excludes empty values and the special "Ingredients" attribute.
+ */
 export function normalizeSpecificationAttributes(
   attributes: ProductDetailItem["attributes"]
 ): SpecificationRow[] {
@@ -108,7 +111,12 @@ export function normalizeSpecificationAttributes(
       ).trim();
       return { name, value };
     })
-    .filter((row) => row.name && row.value);
+    .filter((row) => {
+      if (!row.name || !row.value) return false;
+      // Exclude the special "Ingredients" attribute from specifications
+      const nameLower = row.name.toLowerCase();
+      return nameLower !== 'ingredients';
+    });
 }
 
 export function getVariantAttributes(variant: ProductVariant): VariantAttribute[] {
@@ -236,13 +244,12 @@ export function getVariantLabel(variant: ProductVariant): string {
   return variant.sku;
 }
 
+/**
+ * Returns the product description for display.
+ * Does NOT generate excerpts or fallbacks - uses only the actual description field.
+ */
 export function productDescriptionText(
   product: ProductDetailItem
 ): string | null {
-  const description = product.description?.trim();
-  const shortDescription = product.shortDescription?.trim();
-
-  if (description) return description;
-  if (shortDescription) return shortDescription;
-  return null;
+  return product.description?.trim() || null;
 }

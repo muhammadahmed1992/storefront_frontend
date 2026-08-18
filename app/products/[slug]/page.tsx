@@ -25,6 +25,7 @@ export async function generateMetadata({
     return { title: "Product not found — Brandname" };
   }
 
+  // Meta description: shortDescription doesn't exist in DB, so excerpt from description
   const description =
     product.shortDescription ??
     product.description?.slice(0, 160) ??

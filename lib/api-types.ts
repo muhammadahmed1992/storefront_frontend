@@ -141,9 +141,18 @@ export interface ProductIngredient {
 /** Full product returned by GET /products/:id. */
 export interface ProductDetailItem extends ProductListItem {
   description?: string | null;
+  /** @deprecated Not populated by backend - field does not exist in DB schema */
   shortDescription?: string | null;
   images?: ProductImage[];
+  /** 
+   * Product attributes from admin. Backend excludes the special "Ingredients" 
+   * attribute from this array - it's returned separately in `ingredients` field.
+   */
   attributes?: ProductAttribute[];
+  /** 
+   * Parsed from the special "Ingredients" product attribute.
+   * Backend extracts this from attribute system, not a separate DB table.
+   */
   ingredients?: ProductIngredient[];
 }
 

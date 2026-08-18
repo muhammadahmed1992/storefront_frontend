@@ -38,6 +38,7 @@ export async function generateMetadata({
   const { product } = resolved;
   const variant = pickVariantBySku(product, decodedSku);
   const canonical = getProductHrefForVariant(product, variant);
+  // Meta description: shortDescription doesn't exist in DB, so excerpt from description
   const description =
     product.shortDescription ??
     product.description?.slice(0, 160) ??

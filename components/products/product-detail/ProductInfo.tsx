@@ -26,10 +26,6 @@ export default function ProductInfo({
     ratingSummary.averageRating > 0 &&
     ratingSummary.reviewCount > 0;
 
-  const shortDesc = product.shortDescription?.trim();
-  const fullDesc = product.description?.trim();
-  const showShortDesc = shortDesc && shortDesc !== fullDesc && shortDesc.length < 200;
-
   return (
     <div className="grid content-start gap-3">
       <div>
@@ -66,10 +62,6 @@ export default function ProductInfo({
             </span>
           )}
         </div>
-      )}
-
-      {showShortDesc && (
-        <p className="text-sm leading-relaxed text-secondary">{shortDesc}</p>
       )}
 
       <div
