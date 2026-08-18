@@ -12,8 +12,8 @@ interface ProductDetailsSectionProps {
 /**
  * Displays product information sections conditionally:
  * - Description: from product.description field
- * - Specifications: product.attributes + active variant.attributes (merged)
- * - Ingredients: from special "Ingredients" attribute parsed by backend
+ * - Specifications: product.attributes + active variant.attributes (merged; backend-filtered)
+ * - Ingredients: from product.ingredients (never shown in Specifications)
  * 
  * Each section only renders when data exists. No empty placeholders.
  */

@@ -1,6 +1,7 @@
 import type { ProductDetailItem, ProductImage, ProductVariant } from "@/lib/api-types";
 import { resolveMediaUrl } from "@/lib/media";
-import { shouldExcludeFromSpecifications } from "@/lib/reserved-attribute-names";
+
+const INGREDIENTS_ATTRIBUTE_NAME = "ingredients";
 
 export interface VariantAttribute {
   attributeTypeId: number;
@@ -87,8 +88,9 @@ export function resolveProductGallery(product: ProductDetailItem): string[] {
 }
 
 /**
- * Maps API attributes to customer-facing specification rows.
- * Filters internal/SEO/ingredients attributes (mirrors backend classification).
+ * Maps API attributes to specification rows.
+ * Backend supplies customer-facing product.attributes; we only skip Ingredients
+ * here because they are rendered in the separate Ingredients section.
  */
 function toSpecificationSource(
   raw: RawAttribute
@@ -106,7 +108,7 @@ function toSpecificationSource(
   ).trim();
 
   if (!name || !value) return null;
-  if (shouldExcludeFromSpecifications(name)) return null;
+  if (name.trim().toLowerCase() === INGREDIENTS_ATTRIBUTE_NAME) return null;
 
   return {
     attributeTypeId:
@@ -163,7 +165,12 @@ export function buildSpecificationRows(
 
   if (variant) {
     for (const attribute of getVariantAttributes(variant)) {
-      if (shouldExcludeFromSpecifications(attribute.attributeTypeName)) continue;
+      if (
+        attribute.attributeTypeName.trim().toLowerCase() ===
+        INGREDIENTS_ATTRIBUTE_NAME
+      ) {
+        continue;
+      }
       upsert(
         {
           attributeTypeId: attribute.attributeTypeId,
@@ -178,16 +185,6 @@ export function buildSpecificationRows(
   return orderedKeys
     .map((key) => rows.get(key))
     .filter((row): row is SpecificationRow => Boolean(row));
-}
-
-/**
- * @deprecated Prefer buildSpecificationRows(product.attributes, variant).
- */
-export function normalizeSpecificationAttributes(
-  attributes: ProductDetailItem["attributes"],
-  variant?: ProductVariant
-): SpecificationRow[] {
-  return buildSpecificationRows(attributes, variant);
 }
 
 export function getVariantAttributes(variant: ProductVariant): VariantAttribute[] {
