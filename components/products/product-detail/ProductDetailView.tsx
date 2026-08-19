@@ -114,8 +114,15 @@ export default function ProductDetailView({
             </div>
           </div>
 
-          <ProductDetailsSection product={product} variant={state.variant} />
-          <ProductReviews productId={product.id} />
+          <div className="mt-8 grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
+            <div className="lg:col-span-8">
+              <ProductDetailsSection product={product} variant={state.variant} />
+            </div>
+            <div className="lg:col-span-4">
+              <ProductReviews productId={product.id} layout="sidebar" />
+            </div>
+          </div>
+
           <ProductRelated products={relatedProducts} />
         </Container>
       </section>

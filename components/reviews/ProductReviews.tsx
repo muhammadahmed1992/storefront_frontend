@@ -23,6 +23,8 @@ import {
   updateReview,
 } from "@/services/thunks/reviewThunks";
 
+const SIDEBAR_PREVIEW_COUNT = 2;
+
 function formatDate(value: string): string {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
@@ -32,6 +34,16 @@ function formatDate(value: string): string {
         month: "short",
         day: "numeric",
       });
+}
+
+function reviewerInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
 }
 
 function StarPicker({
@@ -66,6 +78,70 @@ function StarPicker({
   );
 }
 
+function SidebarReviewCard({ review }: { review: ReviewItem }) {
+  const name = review.userName?.trim() || "Verified customer";
+
+  return (
+    <article className="rounded-lg border border-neutral-200 bg-white p-4">
+      <div className="mb-3 flex items-start gap-3">
+        <span
+          aria-hidden
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-sm font-semibold text-neutral-600"
+        >
+          {reviewerInitials(name)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="font-semibold text-neutral-900">{name}</span>
+            <RatingStars
+              rating={review.rating}
+              value={review.rating.toFixed(1)}
+              className="[&_svg]:h-3.5 [&_svg]:w-3.5"
+            />
+          </div>
+          <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-green-600">
+            <svg
+              className="h-3.5 w-3.5"
+              viewBox="0 0 20 21"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M18.3333 10.4999C18.3333 5.89754 14.6024 2.16658 10 2.16658C5.39763 2.16658 1.66667 5.89754 1.66667 10.4999C1.66667 15.1023 5.39763 18.8333 10 18.8333C14.6024 18.8333 18.3333 15.1023 18.3333 10.4999Z"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              />
+              <path
+                d="M6.66667 10.9167L8.75 13L13.3333 8"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            Verified buyer
+          </span>
+        </div>
+      </div>
+      {review.title && (
+        <p className="mb-1 text-sm font-semibold text-neutral-900">
+          {review.title}
+        </p>
+      )}
+      {review.comment && (
+        <p className="text-sm leading-relaxed text-neutral-600">
+          {review.comment}
+        </p>
+      )}
+      {review.createdAt && (
+        <p className="mt-2 text-xs text-secondary">
+          {formatDate(review.createdAt)}
+        </p>
+      )}
+    </article>
+  );
+}
+
 function ReviewRow({ review }: { review: ReviewItem }) {
   return (
     <li className="bg-white p-4 first:rounded-t-lg last:rounded-b-lg">
@@ -81,25 +157,27 @@ function ReviewRow({ review }: { review: ReviewItem }) {
         )}
       </div>
       {review.title && (
-        <p className="mb-1 text-sm font-semibold text-neutral-900">{review.title}</p>
+        <p className="mb-1 text-sm font-semibold text-neutral-900">
+          {review.title}
+        </p>
       )}
       {review.comment && (
-        <p className="text-sm leading-relaxed text-secondary">{review.comment}</p>
+        <p className="text-sm leading-relaxed text-secondary">
+          {review.comment}
+        </p>
       )}
     </li>
   );
 }
 
-/**
- * Review form for the signed-in user — creates or updates their review.
- * Mounted with key={mine?.id} so the fields re-seed when the review loads.
- */
 function MyReviewForm({
   productId,
   mine,
+  compact = false,
 }: {
   productId: number;
   mine: ReviewItem | null;
+  compact?: boolean;
 }) {
   const dispatch = useAppDispatch();
   const mutation = useAppSelector(selectReviewMutation);
@@ -118,7 +196,10 @@ function MyReviewForm({
   };
 
   return (
-    <form onSubmit={submit} className="grid gap-3.5">
+    <form
+      onSubmit={submit}
+      className={`grid gap-3.5 ${compact ? "rounded-lg border border-neutral-200 bg-neutral-50 p-4" : ""}`}
+    >
       <h3 className="text-base font-semibold text-neutral-900">
         {mine ? "Your review" : "Write a review"}
       </h3>
@@ -129,7 +210,10 @@ function MyReviewForm({
         <StarPicker value={rating} onChange={setRating} />
       </div>
       <div>
-        <label htmlFor="review-title" className="mb-1.5 block text-xs font-semibold text-neutral-700">
+        <label
+          htmlFor="review-title"
+          className="mb-1.5 block text-xs font-semibold text-neutral-700"
+        >
           Title (optional)
         </label>
         <input
@@ -142,7 +226,10 @@ function MyReviewForm({
         />
       </div>
       <div>
-        <label htmlFor="review-comment" className="mb-1.5 block text-xs font-semibold text-neutral-700">
+        <label
+          htmlFor="review-comment"
+          className="mb-1.5 block text-xs font-semibold text-neutral-700"
+        >
           Review
         </label>
         <textarea
@@ -150,7 +237,7 @@ function MyReviewForm({
           value={comment}
           onChange={(event) => setComment(event.target.value)}
           placeholder="Share your experience with this product"
-          rows={4}
+          rows={compact ? 3 : 4}
           className="form-control h-auto py-2 text-sm"
         />
       </div>
@@ -185,8 +272,13 @@ function MyReviewForm({
   );
 }
 
-/** Loads the user's review, then mounts the form keyed by it. */
-function MyReviewSection({ productId }: { productId: number }) {
+function MyReviewSection({
+  productId,
+  compact = false,
+}: {
+  productId: number;
+  compact?: boolean;
+}) {
   const { data: mine, status } = useAppSelector(selectMyReview);
 
   if (status === "loading" || status === "idle") {
@@ -196,32 +288,89 @@ function MyReviewSection({ productId }: { productId: number }) {
   }
 
   return (
-    <MyReviewForm key={mine?.id ?? "new"} productId={productId} mine={mine} />
+    <MyReviewForm
+      key={mine?.id ?? "new"}
+      productId={productId}
+      mine={mine}
+      compact={compact}
+    />
   );
 }
 
-/**
- * Product reviews section with stats, list, and review form.
- * Always renders (even with 0 reviews) to allow users to write first review.
- * Displays proper empty state when no reviews exist.
- */
-export default function ProductReviews({ productId }: { productId: number }) {
+function ProductReviewsSidebar({ productId }: { productId: number }) {
   const dispatch = useAppDispatch();
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const { data: reviews, status, error } = useAppSelector(selectProductReviews);
   const { data: stats } = useAppSelector(selectReviewStats);
+  const [showAll, setShowAll] = useState(false);
 
-  useEffect(() => {
-    dispatch(fetchProductReviews(productId));
-    dispatch(fetchReviewStats(productId));
-    return () => {
-      dispatch(clearReviews());
-    };
-  }, [dispatch, productId]);
+  const visibleReviews = showAll
+    ? reviews
+    : reviews.slice(0, SIDEBAR_PREVIEW_COUNT);
+  const totalReviews = stats?.totalReviews ?? reviews.length;
+  const hasMore = reviews.length > SIDEBAR_PREVIEW_COUNT;
 
-  useEffect(() => {
-    if (isAuthenticated) dispatch(fetchMyReview(productId));
-  }, [dispatch, isAuthenticated, productId]);
+  return (
+    <section aria-label="Customer reviews">
+      <h2 className="mb-4 text-sm font-medium text-secondary">Reviews</h2>
+
+      {status === "loading" || status === "idle" ? (
+        <div aria-busy className="grid gap-3">
+          {Array.from({ length: 2 }, (_, index) => (
+            <div
+              key={index}
+              className="h-28 animate-pulse rounded-lg bg-neutral-100"
+            />
+          ))}
+        </div>
+      ) : status === "failed" ? (
+        <p className="text-sm text-secondary">Could not load reviews: {error}</p>
+      ) : reviews.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-neutral-300 bg-neutral-50 p-6 text-center">
+          <p className="text-sm text-secondary">
+            No reviews yet — be the first to share your experience.
+          </p>
+        </div>
+      ) : (
+        <div className="grid gap-3">
+          {visibleReviews.map((review) => (
+            <SidebarReviewCard key={review.id} review={review} />
+          ))}
+          {hasMore && !showAll && (
+            <button
+              type="button"
+              onClick={() => setShowAll(true)}
+              className="btn btn-default w-full rounded-lg bg-neutral-100 text-neutral-700 hover:bg-neutral-200"
+            >
+              View all {totalReviews}{" "}
+              {totalReviews === 1 ? "review" : "reviews"}
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className="mt-5">
+        {isAuthenticated ? (
+          <MyReviewSection productId={productId} compact />
+        ) : (
+          <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4 text-center">
+            <p className="mb-2 text-sm text-secondary">
+              Have you used this product?
+            </p>
+            <Link href="/signin" className="btn btn-primary btn-sm w-full">
+              Sign in to write a review
+            </Link>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function ProductReviewsFull({ productId }: { productId: number }) {
+  const isAuthenticated = useAppSelector(selectIsAuthenticated);
+  const { data: reviews, status, error } = useAppSelector(selectProductReviews);
+  const { data: stats } = useAppSelector(selectReviewStats);
 
   return (
     <section aria-label="Customer reviews" className="card mt-8 p-6 lg:p-8">
@@ -253,23 +402,11 @@ export default function ProductReviews({ productId }: { productId: number }) {
               ))}
             </div>
           ) : status === "failed" ? (
-            <p className="text-sm text-secondary">Could not load reviews: {error}</p>
+            <p className="text-sm text-secondary">
+              Could not load reviews: {error}
+            </p>
           ) : reviews.length === 0 ? (
             <div className="rounded-lg border border-dashed border-neutral-300 bg-neutral-50 p-8 text-center">
-              <svg
-                className="mx-auto mb-3 h-12 w-12 text-neutral-300"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.5}
-                  d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"
-                />
-              </svg>
               <p className="text-sm text-secondary">
                 No reviews yet — be the first to share your experience.
               </p>
@@ -291,10 +428,7 @@ export default function ProductReviews({ productId }: { productId: number }) {
               <p className="mb-2 text-sm text-secondary">
                 Have you used this product?
               </p>
-              <Link
-                href="/signin"
-                className="btn btn-primary btn-sm w-full"
-              >
+              <Link href="/signin" className="btn btn-primary btn-sm w-full">
                 Sign in to write a review
               </Link>
             </div>
@@ -303,4 +437,35 @@ export default function ProductReviews({ productId }: { productId: number }) {
       </div>
     </section>
   );
+}
+
+interface ProductReviewsProps {
+  productId: number;
+  layout?: "sidebar" | "full";
+}
+
+export default function ProductReviews({
+  productId,
+  layout = "full",
+}: ProductReviewsProps) {
+  const dispatch = useAppDispatch();
+  const isAuthenticated = useAppSelector(selectIsAuthenticated);
+
+  useEffect(() => {
+    dispatch(fetchProductReviews(productId));
+    dispatch(fetchReviewStats(productId));
+    return () => {
+      dispatch(clearReviews());
+    };
+  }, [dispatch, productId]);
+
+  useEffect(() => {
+    if (isAuthenticated) dispatch(fetchMyReview(productId));
+  }, [dispatch, isAuthenticated, productId]);
+
+  if (layout === "sidebar") {
+    return <ProductReviewsSidebar productId={productId} />;
+  }
+
+  return <ProductReviewsFull productId={productId} />;
 }
