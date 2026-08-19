@@ -1,6 +1,6 @@
 import type { ProductVariant } from "@/lib/api-types";
 import type { VariantOptionGroup } from "@/lib/product-detail";
-import { getVariantLabel } from "@/lib/product-detail";
+import { getVariantLabel, isOptionAvailable } from "@/lib/product-detail";
 
 interface ProductVariantSelectorProps {
   variants: ProductVariant[];
@@ -10,30 +10,6 @@ interface ProductVariantSelectorProps {
   optionSelection: Record<number, string>;
   onSelectVariant: (variant: ProductVariant) => void;
   onSelectOption: (attributeTypeId: number, valueKey: string) => void;
-}
-
-function isOptionAvailable(
-  variants: ProductVariant[],
-  attributeTypeId: number,
-  valueKey: string,
-  optionSelection: Record<number, string>
-): boolean {
-  return variants.some((variant) => {
-    const attributes = variant.attributes ?? [];
-    const hasOption = attributes.some((attribute) => {
-      const typeId = attribute.attributeTypeId;
-      const key = String(attribute.attributeValueId ?? attribute.attributeValue ?? "");
-      return typeId === attributeTypeId && key === valueKey;
-    });
-    if (!hasOption) return false;
-
-    return Object.entries(optionSelection).every(([typeId, selectedKey]) => {
-      if (Number(typeId) === attributeTypeId) return true;
-      const match = attributes.find((attribute) => attribute.attributeTypeId === Number(typeId));
-      if (!match) return true;
-      return String(match.attributeValueId ?? match.attributeValue ?? "") === selectedKey;
-    });
-  });
 }
 
 export default function ProductVariantSelector({

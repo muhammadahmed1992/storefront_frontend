@@ -258,6 +258,104 @@ export function buildVariantOptionGroups(
     }));
 }
 
+function variantHasAttributeValue(
+  variant: ProductVariant,
+  attributeTypeId: number,
+  valueKey: string
+): boolean {
+  const match = getVariantAttributes(variant).find(
+    (attribute) => attribute.attributeTypeId === attributeTypeId
+  );
+  if (!match) return false;
+  return String(match.attributeValueId ?? match.attributeValue) === valueKey;
+}
+
+/**
+ * Score how well a variant matches the current selection.
+ * Returns -1 when the variant conflicts on a shared attribute type.
+ * Ignores selected types the variant does not define.
+ */
+export function scoreVariantAgainstSelection(
+  variant: ProductVariant,
+  selection: Record<number, string>
+): number {
+  let score = 0;
+
+  for (const [typeId, valueKey] of Object.entries(selection)) {
+    if (valueKey == null || valueKey === "") continue;
+    const match = getVariantAttributes(variant).find(
+      (attribute) => attribute.attributeTypeId === Number(typeId)
+    );
+    if (!match) continue;
+    if (String(match.attributeValueId ?? match.attributeValue) === valueKey) {
+      score++;
+    } else {
+      return -1;
+    }
+  }
+
+  return score;
+}
+
+/** Whether an option can be selected given the current partial selection. */
+export function isOptionAvailable(
+  variants: ProductVariant[],
+  attributeTypeId: number,
+  valueKey: string,
+  selection: Record<number, string>
+): boolean {
+  const testSelection = { ...selection, [attributeTypeId]: valueKey };
+  return variants.some(
+    (variant) =>
+      variantHasAttributeValue(variant, attributeTypeId, valueKey) &&
+      scoreVariantAgainstSelection(variant, testSelection) >= 0
+  );
+}
+
+/**
+ * Hide attribute groups that have no selectable options for the current selection.
+ * The full option universe still comes from buildVariantOptionGroups(all variants).
+ */
+export function getVisibleOptionGroups(
+  allGroups: VariantOptionGroup[],
+  variants: ProductVariant[],
+  selection: Record<number, string>
+): VariantOptionGroup[] {
+  return allGroups.filter((group) =>
+    group.options.some((option) =>
+      isOptionAvailable(
+        variants,
+        group.attributeTypeId,
+        option.valueKey,
+        selection
+      )
+    )
+  );
+}
+
+/**
+ * Clean selection by removing attributes that don't exist in the currently selected variant.
+ * Returns a cleaned selection object.
+ */
+export function cleanStaleSelection(
+  selection: Record<number, string>,
+  variant: ProductVariant | undefined
+): Record<number, string> {
+  if (!variant) return {};
+  
+  const variantAttributeTypes = new Set(
+    getVariantAttributes(variant).map((attr) => attr.attributeTypeId)
+  );
+  
+  const cleaned: Record<number, string> = {};
+  for (const [typeId, value] of Object.entries(selection)) {
+    if (variantAttributeTypes.has(Number(typeId))) {
+      cleaned[Number(typeId)] = value;
+    }
+  }
+  return cleaned;
+}
+
 export function selectionFromVariant(
   variant: ProductVariant | undefined
 ): Record<number, string> {
@@ -290,15 +388,28 @@ export function variantMatchesSelection(
 
 export function resolveVariantFromSelection(
   variants: ProductVariant[],
-  selection: Record<number, string>,
-  groups: VariantOptionGroup[]
+  selection: Record<number, string>
 ): ProductVariant | undefined {
-  if (!groups.length) return undefined;
-  if (!groups.every((group) => selection[group.attributeTypeId] != null)) {
-    return undefined;
-  }
+  const hasSelection = Object.values(selection).some(
+    (value) => value != null && value !== ""
+  );
+  if (!hasSelection) return undefined;
 
-  return variants.find((variant) => variantMatchesSelection(variant, selection));
+  const matches = variants
+    .map((variant) => ({
+      variant,
+      score: scoreVariantAgainstSelection(variant, selection),
+    }))
+    .filter((entry) => entry.score >= 0)
+    .sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      return (
+        getVariantAttributes(b.variant).length -
+        getVariantAttributes(a.variant).length
+      );
+    });
+
+  return matches[0]?.variant;
 }
 
 /** Human-readable variant label — prefers attributes over raw SKU. */

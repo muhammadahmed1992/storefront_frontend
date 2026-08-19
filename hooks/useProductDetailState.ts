@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   buildVariantOptionGroups,
+  cleanStaleSelection,
+  getVisibleOptionGroups,
   hasVariantAttributeOptions,
   resolveProductGallery,
   resolveVariantFromSelection,
@@ -53,11 +55,6 @@ export function useProductDetailState(
     [product.variants]
   );
 
-  const variantOptionGroups = useMemo(
-    () => buildVariantOptionGroups(activeVariants),
-    [activeVariants]
-  );
-
   const useAttributeSelector = hasVariantAttributeOptions(activeVariants);
 
   const initialVariant =
@@ -72,14 +69,23 @@ export function useProductDetailState(
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState<string | null>(null);
 
+  const allOptionGroups = useMemo(
+    () => buildVariantOptionGroups(activeVariants),
+    [activeVariants]
+  );
+
+  const variantOptionGroups = useMemo(
+    () => getVisibleOptionGroups(allOptionGroups, activeVariants, optionSelection),
+    [allOptionGroups, activeVariants, optionSelection]
+  );
+
   const gallery = useMemo(() => resolveProductGallery(product), [product]);
 
   const variant = useMemo(() => {
-    if (useAttributeSelector && variantOptionGroups.length) {
+    if (useAttributeSelector && allOptionGroups.length) {
       const resolved = resolveVariantFromSelection(
         activeVariants,
-        optionSelection,
-        variantOptionGroups
+        optionSelection
       );
       if (resolved) return resolved;
     }
@@ -90,7 +96,7 @@ export function useProductDetailState(
     );
   }, [
     useAttributeSelector,
-    variantOptionGroups,
+    allOptionGroups,
     activeVariants,
     optionSelection,
     selectedVariantId,
@@ -121,7 +127,8 @@ export function useProductDetailState(
   const applyVariant = useCallback(
     (entry: ProductVariant) => {
       setSelectedVariantId(entry.id);
-      setOptionSelection(selectionFromVariant(entry));
+      const cleanedSelection = cleanStaleSelection(selectionFromVariant(entry), entry);
+      setOptionSelection(cleanedSelection);
       setQuantity(1);
       setActiveImage(null);
       router.replace(getProductHrefForVariant(product, entry), { scroll: false });
@@ -143,15 +150,17 @@ export function useProductDetailState(
 
       const resolved = resolveVariantFromSelection(
         activeVariants,
-        nextSelection,
-        variantOptionGroups
+        nextSelection
       );
 
       if (resolved) {
         applyVariant(resolved);
+        return;
       }
+
+      setOptionSelection(nextSelection);
     },
-    [optionSelection, activeVariants, variantOptionGroups, applyVariant]
+    [optionSelection, activeVariants, applyVariant]
   );
 
   const addLineToCart = useCallback(
