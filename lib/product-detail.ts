@@ -297,24 +297,22 @@ export function scoreVariantAgainstSelection(
   return score;
 }
 
-/** Whether an option can be selected given the current partial selection. */
+/** Whether an active variant defines this attribute value. */
 export function isOptionAvailable(
   variants: ProductVariant[],
   attributeTypeId: number,
   valueKey: string,
-  selection: Record<number, string>
+  _selection?: Record<number, string>
 ): boolean {
-  const testSelection = { ...selection, [attributeTypeId]: valueKey };
-  return variants.some(
-    (variant) =>
-      variantHasAttributeValue(variant, attributeTypeId, valueKey) &&
-      scoreVariantAgainstSelection(variant, testSelection) >= 0
+  return variants.some((variant) =>
+    variantHasAttributeValue(variant, attributeTypeId, valueKey)
   );
 }
 
 /**
- * Hide attribute groups that have no selectable options for the current selection.
- * The full option universe still comes from buildVariantOptionGroups(all variants).
+ * Hide attribute groups that are not relevant to the current selection.
+ * Option values within a visible group come from all variants; availability
+ * is not reduced by other selected dimensions.
  */
 export function getVisibleOptionGroups(
   allGroups: VariantOptionGroup[],
@@ -322,13 +320,12 @@ export function getVisibleOptionGroups(
   selection: Record<number, string>
 ): VariantOptionGroup[] {
   return allGroups.filter((group) =>
-    group.options.some((option) =>
-      isOptionAvailable(
-        variants,
-        group.attributeTypeId,
-        option.valueKey,
-        selection
-      )
+    variants.some(
+      (variant) =>
+        scoreVariantAgainstSelection(variant, selection) >= 0 &&
+        getVariantAttributes(variant).some(
+          (attribute) => attribute.attributeTypeId === group.attributeTypeId
+        )
     )
   );
 }
@@ -410,6 +407,40 @@ export function resolveVariantFromSelection(
     });
 
   return matches[0]?.variant;
+}
+
+/**
+ * Resolve the variant for a single attribute change.
+ * Picks the variant that defines the chosen value; when multiple match,
+ * prefers the best fit against the current selection.
+ */
+export function resolveVariantFromOption(
+  variants: ProductVariant[],
+  attributeTypeId: number,
+  valueKey: string,
+  currentSelection: Record<number, string>
+): ProductVariant | undefined {
+  const candidates = variants.filter((variant) =>
+    variantHasAttributeValue(variant, attributeTypeId, valueKey)
+  );
+  if (!candidates.length) return undefined;
+  if (candidates.length === 1) return candidates[0];
+
+  const ranked = candidates
+    .map((variant) => ({
+      variant,
+      score: scoreVariantAgainstSelection(variant, currentSelection),
+    }))
+    .filter((entry) => entry.score >= 0)
+    .sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      return (
+        getVariantAttributes(b.variant).length -
+        getVariantAttributes(a.variant).length
+      );
+    });
+
+  return ranked[0]?.variant ?? candidates[0];
 }
 
 /** Human-readable variant label — prefers attributes over raw SKU. */

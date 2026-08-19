@@ -8,6 +8,7 @@ import {
   getVisibleOptionGroups,
   hasVariantAttributeOptions,
   resolveProductGallery,
+  resolveVariantFromOption,
   resolveVariantFromSelection,
   selectionFromVariant,
 } from "@/lib/product-detail";
@@ -145,12 +146,11 @@ export function useProductDetailState(
 
   const selectOption = useCallback(
     (attributeTypeId: number, valueKey: string) => {
-      const nextSelection = { ...optionSelection, [attributeTypeId]: valueKey };
-      setOptionSelection(nextSelection);
-
-      const resolved = resolveVariantFromSelection(
+      const resolved = resolveVariantFromOption(
         activeVariants,
-        nextSelection
+        attributeTypeId,
+        valueKey,
+        optionSelection
       );
 
       if (resolved) {
@@ -158,7 +158,7 @@ export function useProductDetailState(
         return;
       }
 
-      setOptionSelection(nextSelection);
+      setOptionSelection({ ...optionSelection, [attributeTypeId]: valueKey });
     },
     [optionSelection, activeVariants, applyVariant]
   );
