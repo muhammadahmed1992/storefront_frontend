@@ -49,13 +49,13 @@ export default function ProductVariantSelector({
 
   if (useAttributeSelector && variantOptionGroups.length > 0) {
     return (
-      <div className="grid gap-3.5">
+      <div className="grid gap-4">
         {variantOptionGroups.map((group) => (
-          <div key={group.attributeTypeId} className="grid gap-2">
+          <div key={group.attributeTypeId} className="grid gap-2.5">
             <label className="text-sm font-semibold text-neutral-900">
               {group.name}
             </label>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2.5">
               {group.options.map((option) => {
                 const selected =
                   optionSelection[group.attributeTypeId] === option.valueKey;
@@ -91,9 +91,9 @@ export default function ProductVariantSelector({
   }
 
   return (
-    <div className="grid gap-2">
+    <div className="grid gap-2.5">
       <label className="text-sm font-semibold text-neutral-900">Options</label>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2.5">
         {variants.map((entry) => {
           const outOfStock = (entry.stockQuantity ?? 0) <= 0;
           const selected = entry.id === selectedVariantId;

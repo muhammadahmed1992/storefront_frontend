@@ -36,27 +36,27 @@ export default function ProductPurchasePanel({
   const router = useRouter();
 
   return (
-    <div className="card border-2 border-primary p-5 lg:sticky lg:top-4">
-      <div className="mb-4 border-b pb-4">
-        <div className="mb-1">
+    <div className="card border-2 border-primary p-6 shadow-lg lg:sticky lg:top-4">
+      <div className="mb-5 border-b pb-5">
+        <div className="mb-2">
           <strong className="text-3xl font-bold text-primary">
             {pricing.price}
           </strong>
           {pricing.oldPrice && (
-            <del className="ml-2 text-base text-secondary">{pricing.oldPrice}</del>
+            <del className="ml-3 text-base text-secondary">{pricing.oldPrice}</del>
           )}
         </div>
 
         {variant?.sku && (
           <p className="text-xs text-secondary">
-            SKU: <span className="font-medium text-neutral-700">{variant.sku}</span>
+            SKU: <span className="font-semibold text-neutral-700">{variant.sku}</span>
           </p>
         )}
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <div className="mb-5 flex flex-wrap items-end gap-3">
         <div className="flex-1 min-w-[120px]">
-          <label className="mb-1.5 block text-xs font-semibold text-neutral-700">
+          <label className="mb-2 block text-sm font-semibold text-neutral-700">
             Quantity
           </label>
           <QuantityStepper
@@ -66,7 +66,7 @@ export default function ProductPurchasePanel({
             label={`quantity of ${productName}`}
           />
         </div>
-        <div className="self-end">
+        <div>
           <IconButton
             label={
               wishlisted
@@ -75,7 +75,7 @@ export default function ProductPurchasePanel({
             }
             aria-pressed={wishlisted}
             onClick={onToggleWishlist}
-            className="rounded-full"
+            className="h-11 w-11 rounded-full"
           >
             <HeartIcon
               className={wishlisted ? "fill-red-500 text-red-500" : undefined}
@@ -84,7 +84,7 @@ export default function ProductPurchasePanel({
         </div>
       </div>
 
-      <div className="grid gap-2.5">
+      <div className="grid gap-3">
         <button
           type="button"
           onClick={onAddToCart}

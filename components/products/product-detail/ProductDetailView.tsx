@@ -66,9 +66,9 @@ export default function ProductDetailView({
     <>
       <ProductBreadcrumb product={product} />
 
-      <section className="py-5 lg:py-8">
+      <section className="py-6 lg:py-10">
         <Container>
-          <div className="grid items-start gap-5 lg:grid-cols-12 lg:gap-6">
+          <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
             <div className="lg:col-span-5">
               <ProductGallery
                 productName={product.name}
@@ -79,7 +79,7 @@ export default function ProductDetailView({
               />
             </div>
 
-            <div className="grid content-start gap-4 lg:col-span-4">
+            <div className="grid content-start gap-5 lg:col-span-4">
               <ProductInfo
                 product={product}
                 variant={state.variant}
