@@ -7,7 +7,40 @@ import {
   unwrapPaginated,
   type ApiEnvelope,
 } from "@/services/helpers";
-import type { ReviewItem, ReviewStats } from "@/lib/api-types";
+import type { ReviewItem, ReviewStats, UserReviewContext } from "@/lib/api-types";
+
+function normalizeReview(raw: Record<string, unknown>): ReviewItem {
+  return {
+    id: Number(raw.id),
+    productId: Number(raw.productId ?? raw.product_id),
+    userId: raw.userId != null ? Number(raw.userId) : undefined,
+    rating: Number(raw.rating),
+    comment: String(raw.comment ?? ""),
+    userName:
+      (raw.displayName as string | undefined) ??
+      (raw.userName as string | undefined) ??
+      null,
+    displayName:
+      (raw.displayName as string | undefined) ??
+      (raw.userName as string | undefined) ??
+      null,
+    verifiedPurchase: Boolean(raw.verifiedPurchase ?? raw.verified_purchase),
+    status: raw.status as string | undefined,
+    createdAt: String(raw.createdAt ?? raw.created_at ?? ""),
+    updatedAt: (raw.updatedAt ?? raw.updated_at) as string | undefined,
+  };
+}
+
+function normalizeReviewContext(raw: Record<string, unknown>): UserReviewContext {
+  const review = raw.review;
+  return {
+    review:
+      review && typeof review === "object"
+        ? normalizeReview(review as Record<string, unknown>)
+        : null,
+    canReview: Boolean(raw.canReview ?? raw.can_review),
+  };
+}
 
 export const fetchProductReviews = createAsyncThunk<
   ReviewItem[],
@@ -15,10 +48,10 @@ export const fetchProductReviews = createAsyncThunk<
   { rejectValue: string }
 >("reviews/fetchForProduct", async (productId, { rejectWithValue }) => {
   try {
-    const response = await apiClient.get<ApiEnvelope<ReviewItem[]>>(
+    const response = await apiClient.get<ApiEnvelope<Record<string, unknown>[]>>(
       ENDPOINTS.REVIEWS_BY_PRODUCT(productId)
     );
-    return unwrapPaginated(response).items;
+    return unwrapPaginated(response).items.map((item) => normalizeReview(item));
   } catch (error) {
     return rejectWithValue(getErrorMessage(error));
   }
@@ -39,20 +72,18 @@ export const fetchReviewStats = createAsyncThunk<
   }
 });
 
-/** The signed-in user's own review for a product (404 → null). */
+/** The signed-in user's review context for a product. */
 export const fetchMyReview = createAsyncThunk<
-  ReviewItem | null,
+  UserReviewContext,
   number | string,
   { rejectValue: string }
 >("reviews/fetchMine", async (productId, { rejectWithValue }) => {
   try {
-    const response = await apiClient.get<ApiEnvelope<ReviewItem | null>>(
+    const response = await apiClient.get<ApiEnvelope<Record<string, unknown>>>(
       ENDPOINTS.REVIEWS_USER_FOR_PRODUCT(productId)
     );
-    return unwrap(response);
+    return normalizeReviewContext(unwrap(response));
   } catch (error) {
-    const { status } = (error ?? {}) as { status?: number };
-    if (status === 404) return null;
     return rejectWithValue(getErrorMessage(error));
   }
 });
@@ -60,8 +91,7 @@ export const fetchMyReview = createAsyncThunk<
 export interface ReviewInput {
   productId: number;
   rating: number;
-  title?: string;
-  comment?: string;
+  comment: string;
 }
 
 export const createReview = createAsyncThunk<
@@ -70,11 +100,15 @@ export const createReview = createAsyncThunk<
   { rejectValue: string }
 >("reviews/create", async (body, { rejectWithValue }) => {
   try {
-    const response = await apiClient.post<ApiEnvelope<ReviewItem>>(
+    const response = await apiClient.post<ApiEnvelope<Record<string, unknown>>>(
       ENDPOINTS.REVIEWS,
-      body
+      {
+        productId: body.productId,
+        rating: body.rating,
+        comment: body.comment.trim(),
+      }
     );
-    return unwrap(response);
+    return normalizeReview(unwrap(response));
   } catch (error) {
     return rejectWithValue(getErrorMessage(error));
   }
@@ -82,15 +116,18 @@ export const createReview = createAsyncThunk<
 
 export const updateReview = createAsyncThunk<
   ReviewItem,
-  { id: number } & Omit<ReviewInput, "productId">,
+  { id: number; rating: number; comment: string },
   { rejectValue: string }
->("reviews/update", async ({ id, ...body }, { rejectWithValue }) => {
+>("reviews/update", async ({ id, rating, comment }, { rejectWithValue }) => {
   try {
-    const response = await apiClient.put<ApiEnvelope<ReviewItem>>(
+    const response = await apiClient.put<ApiEnvelope<Record<string, unknown>>>(
       ENDPOINTS.REVIEW_DETAIL(id),
-      body
+      {
+        rating,
+        comment: comment.trim(),
+      }
     );
-    return unwrap(response);
+    return normalizeReview(unwrap(response));
   } catch (error) {
     return rejectWithValue(getErrorMessage(error));
   }

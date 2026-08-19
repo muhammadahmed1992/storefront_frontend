@@ -12,13 +12,13 @@ import {
   fetchReviewStats,
   updateReview,
 } from "@/services/thunks/reviewThunks";
-import type { ReviewItem, ReviewStats } from "@/lib/api-types";
+import type { ReviewItem, ReviewStats, UserReviewContext } from "@/lib/api-types";
 import type { RootState } from "@/store";
 
 interface ReviewsState {
   list: AsyncState<ReviewItem[]>;
   stats: AsyncState<ReviewStats | null>;
-  mine: AsyncState<ReviewItem | null>;
+  mine: AsyncState<UserReviewContext | null>;
   /** Create/update/delete progress for the review form. */
   mutation: { status: "idle" | "loading" | "succeeded" | "failed"; error: string | null };
 }
@@ -26,7 +26,7 @@ interface ReviewsState {
 const initialState: ReviewsState = {
   list: initialAsyncState<ReviewItem[]>([]),
   stats: initialAsyncState<ReviewStats | null>(null),
-  mine: initialAsyncState<ReviewItem | null>(null),
+  mine: initialAsyncState<UserReviewContext | null>(null),
   mutation: { status: "idle", error: null },
 };
 
@@ -60,20 +60,20 @@ const reviewSlice = createSlice({
     builder
       .addCase(createReview.fulfilled, (state, action) => {
         state.mutation = { status: "succeeded", error: null };
-        state.mine.data = action.payload;
+        state.mine.data = { review: action.payload, canReview: false };
         state.mine.status = "succeeded";
         state.list.data = [action.payload, ...state.list.data];
       })
       .addCase(updateReview.fulfilled, (state, action) => {
         state.mutation = { status: "succeeded", error: null };
-        state.mine.data = action.payload;
+        state.mine.data = { review: action.payload, canReview: false };
         state.list.data = state.list.data.map((review) =>
           review.id === action.payload.id ? action.payload : review
         );
       })
       .addCase(deleteReview.fulfilled, (state, action) => {
         state.mutation = { status: "succeeded", error: null };
-        state.mine.data = null;
+        state.mine.data = { review: null, canReview: true };
         state.list.data = state.list.data.filter(
           (review) => review.id !== action.payload
         );

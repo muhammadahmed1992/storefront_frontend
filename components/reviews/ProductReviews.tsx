@@ -78,8 +78,16 @@ function StarPicker({
   );
 }
 
+function reviewerName(review: ReviewItem): string {
+  return (
+    review.displayName?.trim() ||
+    review.userName?.trim() ||
+    "Verified customer"
+  );
+}
+
 function SidebarReviewCard({ review }: { review: ReviewItem }) {
-  const name = review.userName?.trim() || "Verified customer";
+  const name = reviewerName(review);
 
   return (
     <article className="rounded-lg border border-neutral-200 bg-white p-4">
@@ -99,35 +107,32 @@ function SidebarReviewCard({ review }: { review: ReviewItem }) {
               className="[&_svg]:h-3.5 [&_svg]:w-3.5"
             />
           </div>
-          <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-green-600">
-            <svg
-              className="h-3.5 w-3.5"
-              viewBox="0 0 20 21"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M18.3333 10.4999C18.3333 5.89754 14.6024 2.16658 10 2.16658C5.39763 2.16658 1.66667 5.89754 1.66667 10.4999C1.66667 15.1023 5.39763 18.8333 10 18.8333C14.6024 18.8333 18.3333 15.1023 18.3333 10.4999Z"
-                stroke="currentColor"
-                strokeWidth="1.5"
-              />
-              <path
-                d="M6.66667 10.9167L8.75 13L13.3333 8"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            Verified buyer
-          </span>
+          {review.verifiedPurchase && (
+            <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-green-600">
+              <svg
+                className="h-3.5 w-3.5"
+                viewBox="0 0 20 21"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M18.3333 10.4999C18.3333 5.89754 14.6024 2.16658 10 2.16658C5.39763 2.16658 1.66667 5.89754 1.66667 10.4999C1.66667 15.1023 5.39763 18.8333 10 18.8333C14.6024 18.8333 18.3333 15.1023 18.3333 10.4999Z"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                />
+                <path
+                  d="M6.66667 10.9167L8.75 13L13.3333 8"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              Verified buyer
+            </span>
+          )}
         </div>
       </div>
-      {review.title && (
-        <p className="mb-1 text-sm font-semibold text-neutral-900">
-          {review.title}
-        </p>
-      )}
       {review.comment && (
         <p className="text-sm leading-relaxed text-neutral-600">
           {review.comment}
@@ -143,28 +148,26 @@ function SidebarReviewCard({ review }: { review: ReviewItem }) {
 }
 
 function ReviewRow({ review }: { review: ReviewItem }) {
+  const name = reviewerName(review);
+
   return (
     <li className="bg-white p-4 first:rounded-t-lg last:rounded-b-lg">
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <RatingStars rating={review.rating} />
-        <span className="text-sm font-semibold text-neutral-900">
-          {review.userName ?? "Verified customer"}
-        </span>
+        <span className="text-sm font-semibold text-neutral-900">{name}</span>
+        {review.verifiedPurchase && (
+          <span className="text-xs font-medium text-green-600">
+            Verified buyer
+          </span>
+        )}
         {review.createdAt && (
           <span className="text-xs text-secondary">
             · {formatDate(review.createdAt)}
           </span>
         )}
       </div>
-      {review.title && (
-        <p className="mb-1 text-sm font-semibold text-neutral-900">
-          {review.title}
-        </p>
-      )}
       {review.comment && (
-        <p className="text-sm leading-relaxed text-secondary">
-          {review.comment}
-        </p>
+        <p className="text-sm leading-relaxed text-secondary">{review.comment}</p>
       )}
     </li>
   );
@@ -172,26 +175,29 @@ function ReviewRow({ review }: { review: ReviewItem }) {
 
 function MyReviewForm({
   productId,
-  mine,
+  review,
   compact = false,
 }: {
   productId: number;
-  mine: ReviewItem | null;
+  review: ReviewItem | null;
   compact?: boolean;
 }) {
   const dispatch = useAppDispatch();
   const mutation = useAppSelector(selectReviewMutation);
-  const [rating, setRating] = useState(mine?.rating ?? 0);
-  const [title, setTitle] = useState(mine?.title ?? "");
-  const [comment, setComment] = useState(mine?.comment ?? "");
+  const isEditing = review != null;
+  const [rating, setRating] = useState(review?.rating ?? 0);
+  const [comment, setComment] = useState(review?.comment ?? "");
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (rating < 1) return;
-    if (mine) {
-      dispatch(updateReview({ id: mine.id, rating, title, comment }));
+    const trimmedComment = comment.trim();
+    if (!trimmedComment) return;
+
+    if (isEditing && review) {
+      dispatch(updateReview({ id: review.id, rating, comment: trimmedComment }));
     } else {
-      dispatch(createReview({ productId, rating, title, comment }));
+      dispatch(createReview({ productId, rating, comment: trimmedComment }));
     }
   };
 
@@ -201,29 +207,13 @@ function MyReviewForm({
       className={`grid gap-3.5 ${compact ? "rounded-lg border border-neutral-200 bg-neutral-50 p-4" : ""}`}
     >
       <h3 className="text-base font-semibold text-neutral-900">
-        {mine ? "Your review" : "Write a review"}
+        {isEditing ? "Your review" : "Add a review"}
       </h3>
       <div>
         <label className="mb-1.5 block text-xs font-semibold text-neutral-700">
           Rating
         </label>
         <StarPicker value={rating} onChange={setRating} />
-      </div>
-      <div>
-        <label
-          htmlFor="review-title"
-          className="mb-1.5 block text-xs font-semibold text-neutral-700"
-        >
-          Title (optional)
-        </label>
-        <input
-          id="review-title"
-          type="text"
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          placeholder="Summarize your experience"
-          className="form-control"
-        />
       </div>
       <div>
         <label
@@ -238,8 +228,13 @@ function MyReviewForm({
           onChange={(event) => setComment(event.target.value)}
           placeholder="Share your experience with this product"
           rows={compact ? 3 : 4}
+          maxLength={200}
+          required
           className="form-control h-auto py-2 text-sm"
         />
+        <p className="mt-1 text-xs text-secondary">
+          {comment.trim().length}/200 characters
+        </p>
       </div>
       {mutation.status === "failed" && mutation.error && (
         <p className="text-sm text-red-600">{mutation.error}</p>
@@ -247,19 +242,23 @@ function MyReviewForm({
       <div className="flex flex-col gap-2">
         <button
           type="submit"
-          disabled={rating < 1 || mutation.status === "loading"}
+          disabled={
+            rating < 1 ||
+            !comment.trim() ||
+            mutation.status === "loading"
+          }
           className="btn btn-primary w-full disabled:opacity-50"
         >
           {mutation.status === "loading"
             ? "Saving…"
-            : mine
+            : isEditing
               ? "Update review"
               : "Submit review"}
         </button>
-        {mine && (
+        {isEditing && review && (
           <button
             type="button"
-            onClick={() => dispatch(deleteReview(mine.id))}
+            onClick={() => dispatch(deleteReview(review.id))}
             disabled={mutation.status === "loading"}
             className="btn btn-ghost btn-sm w-full text-red-600 hover:bg-red-50"
           >
@@ -279,7 +278,7 @@ function MyReviewSection({
   productId: number;
   compact?: boolean;
 }) {
-  const { data: mine, status } = useAppSelector(selectMyReview);
+  const { data: context, status } = useAppSelector(selectMyReview);
 
   if (status === "loading" || status === "idle") {
     return (
@@ -287,11 +286,24 @@ function MyReviewSection({
     );
   }
 
+  if (!context) return null;
+
+  if (!context.review && !context.canReview) {
+    return (
+      <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4 text-center">
+        <p className="text-sm text-secondary">
+          Only verified buyers who have received this product can leave a
+          review.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <MyReviewForm
-      key={mine?.id ?? "new"}
+      key={context.review?.id ?? "new"}
       productId={productId}
-      mine={mine}
+      review={context.review}
       compact={compact}
     />
   );

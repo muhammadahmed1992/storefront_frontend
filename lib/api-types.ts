@@ -168,15 +168,23 @@ export interface StorefrontReviewItem {
   updatedAt: string | null;
 }
 
+/** Signed-in user's review context for a product (GET /reviews/user/product/:id). */
+export interface UserReviewContext {
+  review: ReviewItem | null;
+  canReview: boolean;
+}
+
 /** @deprecated Use StorefrontReviewItem — legacy product-review shape. */
 export interface ReviewItem {
   id: number;
   productId: number;
   userId?: number;
   rating: number;
-  title: string | null;
+  title?: string | null;
   comment: string | null;
   userName?: string | null;
+  displayName?: string | null;
+  verifiedPurchase?: boolean;
   status?: string;
   createdAt: string;
   updatedAt?: string;
