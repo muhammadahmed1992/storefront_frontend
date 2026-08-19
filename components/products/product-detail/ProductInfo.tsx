@@ -42,57 +42,125 @@ export default function ProductInfo({
         </h1>
       </div>
 
-      {(hasRating || (product.salesCount != null && product.salesCount > 0)) && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
-          {hasRating && (
+      {hasRating && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <RatingStars
+            rating={ratingSummary!.averageRating}
+            value={ratingSummary!.averageRating.toFixed(1)}
+          />
+          <span className="text-neutral-400" aria-hidden="true">
+            •
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-secondary">
+            <svg
+              className="h-4 w-4 text-violet-300"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M4 5.5C4 4.12 5.12 3 6.5 3h11C18.88 3 20 4.12 20 5.5v9c0 1.38-1.12 2.5-2.5 2.5H9l-4.5 3v-3H6.5C5.12 17 4 15.88 4 14.5v-9z" />
+            </svg>
+            {ratingSummary!.reviewCount}{" "}
+            {ratingSummary!.reviewCount === 1 ? "review" : "reviews"}
+          </span>
+          {product.salesCount != null && product.salesCount > 0 && (
             <>
-              <RatingStars
-                rating={ratingSummary!.averageRating}
-                value={ratingSummary!.averageRating.toFixed(1)}
-              />
-              <span className="text-sm text-secondary">
-                {ratingSummary!.reviewCount}{" "}
-                {ratingSummary!.reviewCount === 1 ? "review" : "reviews"}
+              <span className="text-neutral-400" aria-hidden="true">
+                •
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-medium text-green-700">
+                <svg
+                  className="h-4 w-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  aria-hidden="true"
+                >
+                  <path d="M6 6h15l-1.5 9h-12z" />
+                  <circle cx="9" cy="20" r="1" />
+                  <circle cx="18" cy="20" r="1" />
+                  <path d="M2 2h3l1 4" />
+                </svg>
+                {product.salesCount} sold
               </span>
             </>
-          )}
-          {product.salesCount != null && product.salesCount > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-semibold text-green-700">
-              <svg
-                className="h-3.5 w-3.5"
-                fill="currentColor"
-                viewBox="0 0 20 20"
-                aria-hidden="true"
-              >
-                <path d="M1 1.5A1.5 1.5 0 012.5 0h3A1.5 1.5 0 017 1.5v3A1.5 1.5 0 015.5 6h-3A1.5 1.5 0 011 4.5v-3zM2.5 1a.5.5 0 00-.5.5v3a.5.5 0 00.5.5h3a.5.5 0 00.5-.5v-3a.5.5 0 00-.5-.5h-3zm9-1A1.5 1.5 0 0010 1.5v3A1.5 1.5 0 0011.5 6h3A1.5 1.5 0 0016 4.5v-3A1.5 1.5 0 0014.5 0h-3zm.5 1.5a.5.5 0 01.5-.5h3a.5.5 0 01.5.5v3a.5.5 0 01-.5.5h-3a.5.5 0 01-.5-.5v-3zM1 11.5A1.5 1.5 0 012.5 10h3A1.5 1.5 0 017 11.5v3A1.5 1.5 0 015.5 16h-3A1.5 1.5 0 011 14.5v-3zm1.5-.5a.5.5 0 00-.5.5v3a.5.5 0 00.5.5h3a.5.5 0 00.5-.5v-3a.5.5 0 00-.5-.5h-3zm9-1A1.5 1.5 0 0010 11.5v3A1.5 1.5 0 0011.5 16h3a1.5 1.5 0 001.5-1.5v-3A1.5 1.5 0 0014.5 10h-3zm.5 1.5a.5.5 0 01.5-.5h3a.5.5 0 01.5.5v3a.5.5 0 01-.5.5h-3a.5.5 0 01-.5-.5v-3z" />
-              </svg>
-              {product.salesCount} sold
-            </span>
           )}
         </div>
       )}
 
-      <div
-        className={`inline-flex w-fit items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ${
-          inStock
-            ? "bg-green-50 text-green-700"
-            : "bg-red-50 text-red-600"
+      {!hasRating && product.salesCount != null && product.salesCount > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="inline-flex items-center gap-1.5 font-medium text-green-700">
+            <svg
+              className="h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              aria-hidden="true"
+            >
+              <path d="M6 6h15l-1.5 9h-12z" />
+              <circle cx="9" cy="20" r="1" />
+              <circle cx="18" cy="20" r="1" />
+              <path d="M2 2h3l1 4" />
+            </svg>
+            {product.salesCount} sold
+          </span>
+        </div>
+      )}
+
+      <p
+        className={`inline-flex items-center gap-2 text-sm font-medium ${
+          inStock ? "text-green-600" : "text-red-600"
         }`}
       >
-        <span
-          className={`h-2 w-2 rounded-full ${
-            inStock ? "bg-green-600" : "bg-red-500"
-          }`}
-          aria-hidden="true"
-        />
+        {inStock ? (
+          <svg
+            className="h-4.5 w-4.5 shrink-0"
+            viewBox="0 0 20 21"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            <path
+              d="M18.3333 10.4999C18.3333 5.89754 14.6024 2.16658 10 2.16658C5.39763 2.16658 1.66667 5.89754 1.66667 10.4999C1.66667 15.1023 5.39763 18.8333 10 18.8333C14.6024 18.8333 18.3333 15.1023 18.3333 10.4999Z"
+              stroke="currentColor"
+              strokeWidth="1.5"
+            />
+            <path
+              d="M6.66667 10.9167L8.75 13L13.3333 8"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        ) : (
+          <svg
+            className="h-4.5 w-4.5 shrink-0"
+            viewBox="0 0 20 21"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            <path
+              d="M18.3333 10.4999C18.3333 5.89754 14.6024 2.16658 10 2.16658C5.39763 2.16658 1.66667 5.89754 1.66667 10.4999C1.66667 15.1023 5.39763 18.8333 10 18.8333C14.6024 18.8333 18.3333 15.1023 18.3333 10.4999Z"
+              stroke="currentColor"
+              strokeWidth="1.5"
+            />
+            <path
+              d="M7.5 7.5L12.5 12.5M12.5 7.5L7.5 12.5"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+          </svg>
+        )}
         {inStock
-          ? `In stock${
-              variant?.stockQuantity
-                ? ` (${variant.stockQuantity} available)`
-                : ""
-            }`
+          ? "In stock"
           : "Out of stock"}
-      </div>
+      </p>
     </div>
   );
 }

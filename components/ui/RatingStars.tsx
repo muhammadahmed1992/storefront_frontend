@@ -58,7 +58,9 @@ export default function RatingStars({
           />
         );
       })}
-      {value && <span className="ml-1 text-orange-400">{value}</span>}
+      {value && (
+        <span className="ml-0.5 font-medium text-orange-600">{value}</span>
+      )}
     </span>
   );
 }
