@@ -1,5 +1,6 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { rootReducer } from "@/store/rootReducer";
+import { guestCartMiddleware } from "@/store/guestCartMiddleware";
 
 /**
  * Store factory — App Router renders per request on the server,
@@ -10,7 +11,8 @@ export function makeStore() {
     reducer: rootReducer,
     // Redux DevTools are enabled automatically outside production.
     devTools: process.env.NODE_ENV !== "production",
-    middleware: (getDefaultMiddleware) => getDefaultMiddleware(),
+    middleware: (getDefaultMiddleware) =>
+      getDefaultMiddleware().concat(guestCartMiddleware),
   });
 }
 

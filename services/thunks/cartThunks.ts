@@ -8,6 +8,12 @@ import {
 } from "@/services/helpers";
 import type { CartResponse, OrderItemInput, OrderPreview } from "@/lib/api-types";
 import { previewOrder } from "@/services/orders";
+import {
+  clearGuestCart,
+  mergeGuestLinesIntoBackend,
+  readGuestCart,
+  writeGuestCart,
+} from "@/lib/guest-cart";
 
 function normalizeCartResponse(raw: Record<string, unknown>): CartResponse {
   const itemsRaw = Array.isArray(raw.items) ? raw.items : [];
@@ -128,6 +134,42 @@ export const clearCartApi = createAsyncThunk<void, void, { rejectValue: string }
     }
   }
 );
+
+/**
+ * Merge localStorage guest cart into the backend cart (guest → auth transition).
+ * Failed items remain in localStorage; successful items rely on backend merge rules.
+ */
+export const mergeGuestCart = createAsyncThunk<
+  CartResponse,
+  void,
+  { rejectValue: string }
+>("cart/mergeGuest", async (_, { dispatch, rejectWithValue }) => {
+  const guestLines = readGuestCart();
+
+  if (Object.keys(guestLines).length === 0) {
+    try {
+      return await dispatch(fetchCart()).unwrap();
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error));
+    }
+  }
+
+  const failed = await mergeGuestLinesIntoBackend(guestLines, async (item) => {
+    await apiClient.post(ENDPOINTS.CART_ITEMS, item);
+  });
+
+  if (Object.keys(failed).length === 0) {
+    clearGuestCart();
+  } else {
+    writeGuestCart(failed);
+  }
+
+  try {
+    return await dispatch(fetchCart()).unwrap();
+  } catch (error) {
+    return rejectWithValue(getErrorMessage(error));
+  }
+});
 
 export const previewCart = createAsyncThunk<
   OrderPreview | null,

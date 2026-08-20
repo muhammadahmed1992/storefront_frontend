@@ -10,7 +10,7 @@ import {
   removeCartItem,
   updateCartItem,
 } from "@/services/thunks/cartThunks";
-import { fetchCurrentUser, login, logout } from "@/services/thunks/userThunks";
+import { fetchCurrentUser, logout } from "@/services/thunks/userThunks";
 import {
   initialAsyncState,
   type AsyncState,
@@ -93,6 +93,13 @@ const cartSlice = createSlice({
     setPromoCode(state, action: PayloadAction<string | null>) {
       state.promoCode = action.payload;
     },
+    /** Hydrate guest cart from localStorage on app init. */
+    hydrateGuestCart(
+      state,
+      action: PayloadAction<Record<string, CartLine>>
+    ) {
+      state.lines = action.payload;
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -135,14 +142,6 @@ const cartSlice = createSlice({
         state.preview.error =
           action.payload ?? action.error.message ?? "Request failed";
       })
-      .addCase(login.fulfilled, (state) => {
-        state.lines = {};
-        state.preview = initialAsyncState<OrderPreview | null>(null);
-      })
-      .addCase(fetchCurrentUser.fulfilled, (state) => {
-        state.lines = {};
-        state.preview = initialAsyncState<OrderPreview | null>(null);
-      })
       .addCase(logout.fulfilled, (state) => {
         state.lines = {};
         state.promoCode = null;
@@ -158,6 +157,7 @@ export const {
   setQuantity,
   clearCart,
   setPromoCode,
+  hydrateGuestCart,
 } = cartSlice.actions;
 export default cartSlice.reducer;
 

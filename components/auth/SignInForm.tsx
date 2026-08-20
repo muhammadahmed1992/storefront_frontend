@@ -9,7 +9,7 @@ import {
   fetchWishlistCount,
   fetchWishlistProductIds,
 } from "@/services/thunks/wishlistThunks";
-import { fetchCart } from "@/services/thunks/cartThunks";
+import { mergeGuestCart } from "@/services/thunks/cartThunks";
 
 export default function SignInForm() {
   const dispatch = useAppDispatch();
@@ -37,7 +37,7 @@ export default function SignInForm() {
     if (login.fulfilled.match(result)) {
       dispatch(fetchWishlistProductIds());
       dispatch(fetchWishlistCount());
-      dispatch(fetchCart());
+      dispatch(mergeGuestCart());
       router.push("/");
     } else {
       setSubmitting(false);

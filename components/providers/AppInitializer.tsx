@@ -11,7 +11,9 @@ import {
   fetchWishlistCount,
   fetchWishlistProductIds,
 } from "@/services/thunks/wishlistThunks";
-import { fetchCart } from "@/services/thunks/cartThunks";
+import { fetchCart, mergeGuestCart } from "@/services/thunks/cartThunks";
+import { hydrateGuestCart } from "@/store/slices/cartSlice";
+import { hasGuestCart, readGuestCart } from "@/lib/guest-cart";
 import { setCurrency } from "@/store/slices/userSlice";
 
 interface AppInitializerProps {
@@ -37,7 +39,17 @@ export default function AppInitializer({
       if (fetchCurrentUser.fulfilled.match(result)) {
         dispatch(fetchWishlistProductIds());
         dispatch(fetchWishlistCount());
-        dispatch(fetchCart());
+        if (hasGuestCart()) {
+          dispatch(mergeGuestCart());
+        } else {
+          dispatch(fetchCart());
+        }
+        return;
+      }
+
+      const guestLines = readGuestCart();
+      if (Object.keys(guestLines).length > 0) {
+        dispatch(hydrateGuestCart(guestLines));
       }
     });
   }, [dispatch, initialCurrency]);
