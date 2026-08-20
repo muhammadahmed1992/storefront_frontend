@@ -9,22 +9,20 @@ import QuantityStepper from "@/components/ui/QuantityStepper";
 import PromoCodeBox from "@/components/cart/PromoCodeBox";
 import { CartIcon, TrashIcon } from "@/components/ui/icons";
 import { useCartPreview } from "@/hooks/useCartPreview";
+import { useCartActions } from "@/hooks/useCartActions";
 import { cartLinesToOrderItems, findPreviewLineItem } from "@/lib/cart";
 import { formatMoney } from "@/lib/format";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { useAppSelector } from "@/store/hooks";
 import {
-  clearCart,
-  removeFromCart,
   selectCartLines,
   selectCartSubtotal,
   selectCartTotal,
   selectCurrency,
-  setQuantity,
 } from "@/store/slices";
 
 /** Cart page body: /cart — lines synced with POST /orders/preview for pricing. */
 export default function CartView() {
-  const dispatch = useAppDispatch();
+  const { changeQuantity, removeItem, clearAll } = useCartActions();
   const lines = useAppSelector(selectCartLines);
   const subtotal = useAppSelector(selectCartSubtotal);
   const total = useAppSelector(selectCartTotal);
@@ -122,9 +120,7 @@ export default function CartView() {
                     </div>
                     <QuantityStepper
                       value={line.quantity}
-                      onChange={(value) =>
-                        dispatch(setQuantity({ id: line.id, quantity: value }))
-                      }
+                      onChange={(value) => changeQuantity(line, value)}
                       label={`quantity of ${displayName}`}
                     />
                     <strong className="w-24 text-right">
@@ -136,7 +132,7 @@ export default function CartView() {
                     </strong>
                     <IconButton
                       label={`Remove ${displayName} from cart`}
-                      onClick={() => dispatch(removeFromCart(line.id))}
+                      onClick={() => removeItem(line)}
                     >
                       <TrashIcon />
                     </IconButton>
@@ -147,7 +143,7 @@ export default function CartView() {
               <div className="flex justify-end p-4">
                 <button
                   type="button"
-                  onClick={() => dispatch(clearCart())}
+                  onClick={() => clearAll()}
                   className="btn btn-default"
                 >
                   <TrashIcon />

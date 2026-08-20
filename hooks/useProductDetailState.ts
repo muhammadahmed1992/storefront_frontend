@@ -23,7 +23,7 @@ import {
 } from "@/lib/product-display";
 import type { ProductDetailItem, ProductVariant } from "@/lib/api-types";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { addToCart, selectFeatureEnabled } from "@/store/slices";
+import { useCartActions } from "@/hooks/useCartActions";
 import {
   selectCurrency,
   selectIsAuthenticated,
@@ -36,7 +36,7 @@ import {
   checkWishlistApi,
   toggleWishlistApi,
 } from "@/services/thunks/wishlistThunks";
-import { selectReviewStats } from "@/store/slices";
+import { selectReviewStats, selectFeatureEnabled } from "@/store/slices";
 
 export function useProductDetailState(
   product: ProductDetailItem,
@@ -44,6 +44,7 @@ export function useProductDetailState(
 ) {
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const { addItem } = useCartActions();
   const currencyCode = useAppSelector(selectCurrency);
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const showDiscounts = useAppSelector(selectFeatureEnabled("discounts"));
@@ -161,11 +162,9 @@ export function useProductDetailState(
   const addLineToCart = useCallback(
     (qty = quantity) => {
       if (!variant) return;
-      dispatch(
-        addToCart({ ...toCartRef(product, currencyCode, variant), quantity: qty })
-      );
+      addItem({ ...toCartRef(product, currencyCode, variant), quantity: qty });
     },
-    [dispatch, product, currencyCode, variant, quantity]
+    [addItem, product, currencyCode, variant, quantity]
   );
 
   const toggleWishlist = useCallback(() => {

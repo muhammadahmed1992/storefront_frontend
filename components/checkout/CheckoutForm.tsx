@@ -11,9 +11,9 @@ import { formatMoney } from "@/lib/format";
 import { getErrorMessage } from "@/services/helpers";
 import { createOrder, previewOrder } from "@/services/orders";
 import type { OrderItemInput, OrderPreview } from "@/lib/api-types";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { useCartActions } from "@/hooks/useCartActions";
+import { useAppSelector } from "@/store/hooks";
 import {
-  clearCart,
   selectCartLines,
   selectCurrency,
   selectPromoCode,
@@ -65,7 +65,7 @@ function TotalsRow({
  * POST /orders with the previewed total as expectedTotal. COD only.
  */
 export default function CheckoutForm() {
-  const dispatch = useAppDispatch();
+  const { clearAll } = useCartActions();
   const router = useRouter();
   const lines = useAppSelector(selectCartLines);
   const currencyCode = useAppSelector(selectCurrency);
@@ -148,7 +148,7 @@ export default function CheckoutForm() {
         paymentMethod: "cod",
         expectedTotal: preview.total,
       });
-      dispatch(clearCart());
+      clearAll();
       const reference = order.orderNumber ?? String(order.id);
       router.push(`/checkout/success?order=${encodeURIComponent(reference)}`);
     } catch (error) {

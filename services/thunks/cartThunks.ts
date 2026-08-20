@@ -1,7 +1,133 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
-import { getErrorMessage } from "@/services/helpers";
+import { apiClient } from "@/services/apiClient";
+import { ENDPOINTS } from "@/services/endpoints";
+import {
+  getErrorMessage,
+  unwrap,
+  type ApiEnvelope,
+} from "@/services/helpers";
+import type { CartResponse, OrderItemInput, OrderPreview } from "@/lib/api-types";
 import { previewOrder } from "@/services/orders";
-import type { OrderItemInput, OrderPreview } from "@/lib/api-types";
+
+function normalizeCartResponse(raw: Record<string, unknown>): CartResponse {
+  const itemsRaw = Array.isArray(raw.items) ? raw.items : [];
+  const items = itemsRaw.map((entry) => {
+    const item = entry as Record<string, unknown>;
+    const product =
+      item.product && typeof item.product === "object"
+        ? (item.product as Record<string, unknown>)
+        : {};
+    const variant =
+      item.variant && typeof item.variant === "object"
+        ? (item.variant as Record<string, unknown>)
+        : {};
+
+    return {
+      id: Number(item.id),
+      productId: Number(item.productId ?? item.product_id),
+      variantId: Number(item.variantId ?? item.variant_id),
+      quantity: Number(item.quantity),
+      product: {
+        id: Number(product.id ?? item.productId ?? item.product_id),
+        name: String(product.name ?? ""),
+        slug: (product.slug as string | null | undefined) ?? null,
+        brandSlug:
+          (product.brandSlug as string | null | undefined) ??
+          (product.brand_slug as string | null | undefined) ??
+          null,
+      },
+      variant: {
+        id: Number(variant.id ?? item.variantId ?? item.variant_id),
+        sku: String(variant.sku ?? ""),
+      },
+      image: (item.image as string | null | undefined) ?? null,
+    };
+  });
+
+  return {
+    items,
+    itemCount: Number(raw.itemCount ?? raw.item_count ?? 0),
+  };
+}
+
+/** Hydrate cart from GET /cart — authenticated users only. */
+export const fetchCart = createAsyncThunk<
+  CartResponse,
+  void,
+  { rejectValue: string }
+>("cart/fetch", async (_, { rejectWithValue }) => {
+  try {
+    const response = await apiClient.get<ApiEnvelope<Record<string, unknown>>>(
+      ENDPOINTS.CART
+    );
+    return normalizeCartResponse(unwrap(response));
+  } catch (error) {
+    return rejectWithValue(getErrorMessage(error));
+  }
+});
+
+export const addCartItem = createAsyncThunk<
+  CartResponse,
+  { productId: number; variantId?: number; quantity?: number },
+  { rejectValue: string }
+>("cart/addItem", async (body, { rejectWithValue }) => {
+  try {
+    const response = await apiClient.post<ApiEnvelope<Record<string, unknown>>>(
+      ENDPOINTS.CART_ITEMS,
+      {
+        productId: body.productId,
+        variantId: body.variantId,
+        quantity: body.quantity ?? 1,
+      }
+    );
+    return normalizeCartResponse(unwrap(response));
+  } catch (error) {
+    return rejectWithValue(getErrorMessage(error));
+  }
+});
+
+export const updateCartItem = createAsyncThunk<
+  CartResponse,
+  { cartItemId: number; quantity: number },
+  { rejectValue: string }
+>("cart/updateItem", async ({ cartItemId, quantity }, { rejectWithValue }) => {
+  try {
+    const response = await apiClient.patch<ApiEnvelope<Record<string, unknown>>>(
+      ENDPOINTS.CART_ITEM(cartItemId),
+      { quantity }
+    );
+    return normalizeCartResponse(unwrap(response));
+  } catch (error) {
+    return rejectWithValue(getErrorMessage(error));
+  }
+});
+
+export const removeCartItem = createAsyncThunk<
+  CartResponse,
+  number,
+  { rejectValue: string }
+>("cart/removeItem", async (cartItemId, { rejectWithValue }) => {
+  try {
+    const response = await apiClient.delete<ApiEnvelope<Record<string, unknown>>>(
+      ENDPOINTS.CART_ITEM(cartItemId)
+    );
+    return normalizeCartResponse(unwrap(response));
+  } catch (error) {
+    return rejectWithValue(getErrorMessage(error));
+  }
+});
+
+/** Clear server cart — DELETE /cart. */
+export const clearCartApi = createAsyncThunk<void, void, { rejectValue: string }>(
+  "cart/clearApi",
+  async (_, { rejectWithValue }) => {
+    try {
+      await apiClient.delete(ENDPOINTS.CART);
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error));
+    }
+  }
+);
 
 export const previewCart = createAsyncThunk<
   OrderPreview | null,

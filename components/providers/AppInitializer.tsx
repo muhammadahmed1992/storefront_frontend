@@ -11,6 +11,7 @@ import {
   fetchWishlistCount,
   fetchWishlistProductIds,
 } from "@/services/thunks/wishlistThunks";
+import { fetchCart } from "@/services/thunks/cartThunks";
 import { setCurrency } from "@/store/slices/userSlice";
 
 interface AppInitializerProps {
@@ -36,6 +37,7 @@ export default function AppInitializer({
       if (fetchCurrentUser.fulfilled.match(result)) {
         dispatch(fetchWishlistProductIds());
         dispatch(fetchWishlistCount());
+        dispatch(fetchCart());
       }
     });
   }, [dispatch, initialCurrency]);

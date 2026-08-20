@@ -45,4 +45,7 @@ export const ENDPOINTS = {
   WISHLIST_CHECK: (productId: number | string) =>
     `/wishlist/check/${productId}`,
   WISHLIST_REMOVE: (productId: number | string) => `/wishlist/${productId}`,
+  CART: "/cart",
+  CART_ITEMS: "/cart/items",
+  CART_ITEM: (id: number | string) => `/cart/items/${id}`,
 } as const;

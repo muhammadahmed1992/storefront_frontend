@@ -1,8 +1,16 @@
 import { createSelector, createSlice, type PayloadAction } from "@reduxjs/toolkit";
-import { cartLineKey, cartLinesToOrderItems } from "@/lib/cart";
+import { cartLineKey, cartLinesToOrderItems, cartResponseToLines } from "@/lib/cart";
 import type { ProductRef } from "@/lib/catalog";
 import { parsePrice } from "@/lib/product-display";
-import { previewCart } from "@/services/thunks/cartThunks";
+import {
+  addCartItem,
+  clearCartApi,
+  fetchCart,
+  previewCart,
+  removeCartItem,
+  updateCartItem,
+} from "@/services/thunks/cartThunks";
+import { fetchCurrentUser, login, logout } from "@/services/thunks/userThunks";
 import {
   initialAsyncState,
   type AsyncState,
@@ -11,29 +19,43 @@ import type { OrderPreview } from "@/lib/api-types";
 import type { RootState } from "@/store";
 
 export interface CartLine extends ProductRef {
+  /** Backend cart_items.id — present for authenticated server-backed lines. */
+  cartItemId?: number;
   quantity: number;
+  productSlug?: string;
+  brandSlug?: string;
 }
 
 interface CartState {
-  /** Lines keyed by productId-variantId for O(1) lookups and updates. */
+  /** Lines keyed by cart item id (auth) or product-variant key (guest). */
   lines: Record<string, CartLine>;
   /** Promo code validated via POST /promotions/validate; sent with preview/checkout. */
   promoCode: string | null;
   /** Authoritative totals from POST /orders/preview. */
   preview: AsyncState<OrderPreview | null>;
+  /** Server cart hydration status. */
+  sync: AsyncState<null>;
 }
 
 const initialState: CartState = {
   lines: {},
   promoCode: null,
   preview: initialAsyncState<OrderPreview | null>(null),
+  sync: initialAsyncState<null>(null),
 };
+
+function applyServerCart(
+  state: CartState,
+  items: Parameters<typeof cartResponseToLines>[0]
+) {
+  state.lines = cartResponseToLines(items);
+}
 
 const cartSlice = createSlice({
   name: "cart",
   initialState,
   reducers: {
-    /** Adds the product (default: one unit), creating the line if needed. */
+    /** Guest-only: adds the product (default one unit), creating the line if needed. */
     addToCart(
       state,
       action: PayloadAction<ProductRef & { quantity?: number }>
@@ -74,6 +96,32 @@ const cartSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      .addCase(fetchCart.pending, (state) => {
+        state.sync.status = "loading";
+        state.sync.error = null;
+      })
+      .addCase(fetchCart.fulfilled, (state, action) => {
+        state.sync.status = "succeeded";
+        applyServerCart(state, action.payload.items);
+      })
+      .addCase(fetchCart.rejected, (state, action) => {
+        state.sync.status = "failed";
+        state.sync.error =
+          action.payload ?? action.error.message ?? "Request failed";
+      })
+      .addCase(addCartItem.fulfilled, (state, action) => {
+        applyServerCart(state, action.payload.items);
+      })
+      .addCase(updateCartItem.fulfilled, (state, action) => {
+        applyServerCart(state, action.payload.items);
+      })
+      .addCase(removeCartItem.fulfilled, (state, action) => {
+        applyServerCart(state, action.payload.items);
+      })
+      .addCase(clearCartApi.fulfilled, (state) => {
+        state.lines = {};
+        state.preview = initialAsyncState<OrderPreview | null>(null);
+      })
       .addCase(previewCart.pending, (state) => {
         state.preview.status = "loading";
         state.preview.error = null;
@@ -86,6 +134,20 @@ const cartSlice = createSlice({
         state.preview.status = "failed";
         state.preview.error =
           action.payload ?? action.error.message ?? "Request failed";
+      })
+      .addCase(login.fulfilled, (state) => {
+        state.lines = {};
+        state.preview = initialAsyncState<OrderPreview | null>(null);
+      })
+      .addCase(fetchCurrentUser.fulfilled, (state) => {
+        state.lines = {};
+        state.preview = initialAsyncState<OrderPreview | null>(null);
+      })
+      .addCase(logout.fulfilled, (state) => {
+        state.lines = {};
+        state.promoCode = null;
+        state.preview = initialAsyncState<OrderPreview | null>(null);
+        state.sync = initialAsyncState<null>(null);
       });
   },
 });
@@ -112,12 +174,22 @@ export const selectCartCount = createSelector([selectCartLineMap], (lines) =>
 );
 
 export const selectIsInCart =
-  (productId: number, variantId?: number | null) => (state: RootState) =>
-    Boolean(state.cart.lines[cartLineKey(productId, variantId)]);
+  (productId: number, variantId?: number | null) => (state: RootState) => {
+    const key = cartLineKey(productId, variantId);
+    if (state.cart.lines[key]) return true;
+
+    return Object.values(state.cart.lines).some(
+      (line) =>
+        line.productId === productId &&
+        (variantId == null || line.variantId === variantId)
+    );
+  };
 
 export const selectPromoCode = (state: RootState) => state.cart.promoCode;
 
 export const selectCartPreview = (state: RootState) => state.cart.preview;
+
+export const selectCartSync = (state: RootState) => state.cart.sync;
 
 /** Changes when cart lines or promo change — drives preview refetch. */
 export const selectCartPreviewKey = createSelector(

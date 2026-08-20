@@ -1,7 +1,7 @@
 "use client";
 
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { addToCart } from "@/store/slices";
+import { useCartActions } from "@/hooks/useCartActions";
 import {
   selectCurrency,
   selectFeatureEnabled,
@@ -35,6 +35,7 @@ export function useProductCardState({
   currencyCode: currencyOverride,
 }: UseProductCardStateOptions) {
   const dispatch = useAppDispatch();
+  const { addItem } = useCartActions();
   const storeCurrency = useAppSelector(selectCurrency);
   const currencyCode = currencyOverride ?? storeCurrency;
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
@@ -61,9 +62,7 @@ export function useProductCardState({
 
   const handleAddToCartClick = () => {
     if (!canPurchase) return;
-    dispatch(
-      addToCart({ ...toCartRef(product, currencyCode, variant), quantity: 1 })
-    );
+    addItem({ ...toCartRef(product, currencyCode, variant), quantity: 1 });
   };
 
   return {

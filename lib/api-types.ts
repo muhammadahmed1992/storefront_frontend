@@ -237,6 +237,31 @@ export interface AddToWishlistResult {
   message: string;
 }
 
+/** Row from GET /cart — matches backend CartItemResponse. */
+export interface CartItemResponse {
+  id: number;
+  productId: number;
+  variantId: number;
+  quantity: number;
+  product: {
+    id: number;
+    name: string;
+    slug: string | null;
+    brandSlug: string | null;
+  };
+  variant: {
+    id: number;
+    sku: string;
+  };
+  image: string | null;
+}
+
+/** Response from GET /cart and cart mutations that return the full cart. */
+export interface CartResponse {
+  items: CartItemResponse[];
+  itemCount: number;
+}
+
 export interface OrderItemInput {
   productId: number;
   variantId?: number;

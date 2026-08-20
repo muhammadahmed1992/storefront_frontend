@@ -5,11 +5,11 @@ import Link from "next/link";
 import IconButton from "@/components/ui/IconButton";
 import { CartIcon, CloseIcon } from "@/components/ui/icons";
 import { useCartPreview } from "@/hooks/useCartPreview";
+import { useCartActions } from "@/hooks/useCartActions";
 import { findPreviewLineItem } from "@/lib/cart";
 import { formatMoney } from "@/lib/format";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { useAppSelector } from "@/store/hooks";
 import {
-  removeFromCart,
   selectCartLines,
   selectCartSubtotal,
   selectCurrency,
@@ -20,7 +20,7 @@ import {
  * otherwise cart lines with backend-synced subtotal from POST /orders/preview.
  */
 export default function CartDropdown() {
-  const dispatch = useAppDispatch();
+  const { removeItem } = useCartActions();
   const lines = useAppSelector(selectCartLines);
   const subtotal = useAppSelector(selectCartSubtotal);
   const currencyCode = useAppSelector(selectCurrency);
@@ -71,7 +71,7 @@ export default function CartDropdown() {
                   </span>
                   <IconButton
                     label={`Remove ${displayName} from cart`}
-                    onClick={() => dispatch(removeFromCart(line.id))}
+                    onClick={() => removeItem(line)}
                     className="h-8 w-8"
                   >
                     <CloseIcon />
