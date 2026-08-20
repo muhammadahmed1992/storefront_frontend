@@ -350,10 +350,12 @@ function MyReviewForm({
   productId,
   review,
   compact = false,
+  onCancel,
 }: {
   productId: number;
   review: ReviewItem | null;
   compact?: boolean;
+  onCancel?: () => void;
 }) {
   const dispatch = useAppDispatch();
   const mutation = useAppSelector(selectReviewMutation);
@@ -380,7 +382,7 @@ function MyReviewForm({
       className={`grid gap-3.5 ${compact ? "rounded-lg border border-neutral-200 bg-neutral-50 p-4" : ""}`}
     >
       <h3 className="text-base font-semibold text-neutral-900">
-        {isEditing ? "Your review" : "Add a review"}
+        {isEditing ? "Edit your review" : "Add a review"}
       </h3>
       <div>
         <label className="mb-1.5 block text-xs font-semibold text-neutral-700">
@@ -428,19 +430,88 @@ function MyReviewForm({
               ? "Update review"
               : "Submit review"}
         </button>
-        {isEditing && review && (
+        {onCancel && (
           <button
             type="button"
-            onClick={() => dispatch(deleteReview(review.id))}
+            onClick={onCancel}
             disabled={mutation.status === "loading"}
-            className="btn btn-ghost btn-sm w-full text-red-600 hover:bg-red-50"
+            className="btn btn-ghost btn-sm w-full"
           >
-            <TrashIcon />
-            Delete review
+            Cancel
           </button>
         )}
       </div>
     </form>
+  );
+}
+
+function MyReviewDisplay({
+  review,
+  onEdit,
+  compact = false,
+}: {
+  review: ReviewItem;
+  onEdit: () => void;
+  compact?: boolean;
+}) {
+  const dispatch = useAppDispatch();
+  const mutation = useAppSelector(selectReviewMutation);
+  const name = reviewerName(review);
+
+  return (
+    <article
+      className={`rounded-lg border border-neutral-200 bg-neutral-50 p-4 ${compact ? "" : ""}`.trim()}
+    >
+      <div className="mb-3 flex items-start justify-between gap-3">
+        <h3 className="text-base font-semibold text-neutral-900">Your review</h3>
+        <button
+          type="button"
+          onClick={onEdit}
+          className="btn btn-ghost btn-sm shrink-0 gap-1.5 text-neutral-700"
+        >
+          <PencilIcon aria-hidden className="h-3.5 w-3.5" />
+          Edit
+        </button>
+      </div>
+
+      <div className="mb-3 flex items-start gap-3">
+        <span
+          aria-hidden
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-sm font-semibold text-neutral-600"
+        >
+          {reviewerInitials(name)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <RatingStars
+            rating={review.rating}
+            value={review.rating.toFixed(1)}
+            className="[&_svg]:h-3.5 [&_svg]:w-3.5"
+          />
+          {review.verifiedPurchase && (
+            <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-green-600">
+              Verified buyer
+            </span>
+          )}
+        </div>
+      </div>
+
+      {review.comment && (
+        <p className="text-sm leading-relaxed text-neutral-600">{review.comment}</p>
+      )}
+      {review.createdAt && (
+        <p className="mt-2 text-xs text-secondary">{formatDate(review.createdAt)}</p>
+      )}
+
+      <button
+        type="button"
+        onClick={() => dispatch(deleteReview(review.id))}
+        disabled={mutation.status === "loading"}
+        className="btn btn-ghost btn-sm mt-3 w-full text-red-600 hover:bg-red-50"
+      >
+        <TrashIcon />
+        Delete review
+      </button>
+    </article>
   );
 }
 
@@ -452,6 +523,20 @@ function MyReviewSection({
   compact?: boolean;
 }) {
   const { data: context, status } = useAppSelector(selectMyReview);
+  const mutation = useAppSelector(selectReviewMutation);
+  const [isEditing, setIsEditing] = useState(false);
+
+  useEffect(() => {
+    if (mutation.status === "succeeded") {
+      setIsEditing(false);
+    }
+  }, [mutation.status]);
+
+  useEffect(() => {
+    if (!context?.review) {
+      setIsEditing(false);
+    }
+  }, [context?.review]);
 
   if (status === "loading" || status === "idle") {
     return (
@@ -475,12 +560,23 @@ function MyReviewSection({
     );
   }
 
+  if (context.review && !isEditing) {
+    return (
+      <MyReviewDisplay
+        review={context.review}
+        onEdit={() => setIsEditing(true)}
+        compact={compact}
+      />
+    );
+  }
+
   return (
     <MyReviewForm
       key={context.review?.id ?? "new"}
       productId={productId}
       review={context.review}
       compact={compact}
+      onCancel={context.review ? () => setIsEditing(false) : undefined}
     />
   );
 }
