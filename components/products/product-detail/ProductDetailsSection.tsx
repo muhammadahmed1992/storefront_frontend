@@ -42,18 +42,24 @@ export default function ProductDetailsSection({
       )}
 
       {specifications.length > 0 && (
-        <dl className="mb-8 border-t border-neutral-200">
-          {specifications.map((row, index) => (
-            <div
-              key={`${row.name}-${index}`}
-              className="grid grid-cols-[minmax(0,180px)_minmax(0,1fr)] gap-4 border-b border-neutral-200 py-3.5 text-sm sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)]"
-            >
-              <dt className="font-semibold text-neutral-900">{row.name}</dt>
-              <dd className="text-neutral-700">{row.value}</dd>
-            </div>
-          ))}
-        </dl>
+        <div className="mb-8">
+          <h3 className="mb-3 text-lg font-bold text-neutral-900">
+            Specifications
+          </h3>
+          <dl className="border-t border-neutral-200">
+            {specifications.map((row, index) => (
+              <div
+                key={`${row.name}-${index}`}
+                className="grid grid-cols-[minmax(0,180px)_minmax(0,1fr)] gap-4 border-b border-neutral-200 py-3.5 text-sm sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)]"
+              >
+                <dt className="font-semibold text-neutral-900">{row.name}</dt>
+                <dd className="text-neutral-700">{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       )}
+ 
 
       {hasIngredients && (
         <div>
