@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -22,6 +22,7 @@ import {
   selectCartLines,
   selectCurrency,
   selectIsAuthenticated,
+  selectIsCartHydrating,
   selectPromoCode,
 } from "@/store/slices";
 
@@ -57,6 +58,7 @@ export default function CheckoutForm() {
   const currencyCode = useAppSelector(selectCurrency);
   const promoCode = useAppSelector(selectPromoCode);
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
+  const isCartHydrating = useAppSelector(selectIsCartHydrating);
   const previewState = useCartPreview();
   const preview = previewState.data;
 
@@ -111,6 +113,21 @@ export default function CheckoutForm() {
       setPlacing(false);
     }
   };
+
+  if (isCartHydrating) {
+    return (
+      <section className="my-5">
+        <Container>
+          <header className="mb-6">
+            <h3>Checkout</h3>
+            <p className="text-secondary" aria-busy="true">
+              Loading cart…
+            </p>
+          </header>
+        </Container>
+      </section>
+    );
+  }
 
   if (lines.length === 0) {
     return (

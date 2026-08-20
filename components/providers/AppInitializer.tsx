@@ -12,7 +12,10 @@ import {
   fetchWishlistProductIds,
 } from "@/services/thunks/wishlistThunks";
 import { fetchCart, mergeGuestCart } from "@/services/thunks/cartThunks";
-import { hydrateGuestCart } from "@/store/slices/cartSlice";
+import {
+  completeCartHydration,
+  hydrateGuestCart,
+} from "@/store/slices/cartSlice";
 import { hasGuestCart, readGuestCart } from "@/lib/guest-cart";
 import { setCurrency } from "@/store/slices/userSlice";
 
@@ -50,6 +53,8 @@ export default function AppInitializer({
       const guestLines = readGuestCart();
       if (Object.keys(guestLines).length > 0) {
         dispatch(hydrateGuestCart(guestLines));
+      } else {
+        dispatch(completeCartHydration());
       }
     });
   }, [dispatch, initialCurrency]);

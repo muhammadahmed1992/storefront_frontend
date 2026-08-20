@@ -17,6 +17,7 @@ import { useAppSelector } from "@/store/hooks";
 import {
   selectCartLines,
   selectCurrency,
+  selectIsCartHydrating,
 } from "@/store/slices";
 
 /** Cart page body: /cart — lines synced with POST /orders/preview for pricing. */
@@ -24,6 +25,7 @@ export default function CartView() {
   const { changeQuantity, removeItem, clearAll } = useCartActions();
   const lines = useAppSelector(selectCartLines);
   const currencyCode = useAppSelector(selectCurrency);
+  const isCartHydrating = useAppSelector(selectIsCartHydrating);
   const previewState = useCartPreview();
   const preview = previewState.data;
 
@@ -38,13 +40,19 @@ export default function CartView() {
         <header className="mb-6">
           <h3>Shopping cart</h3>
           <p className="text-secondary">
-            {lines.length === 0
-              ? "Nothing here yet"
-              : `${lines.length} ${lines.length === 1 ? "product" : "products"} in your cart`}
+            {isCartHydrating
+              ? "Loading cart…"
+              : lines.length === 0
+                ? "Nothing here yet"
+                : `${lines.length} ${lines.length === 1 ? "product" : "products"} in your cart`}
           </p>
         </header>
 
-        {lines.length === 0 ? (
+        {isCartHydrating ? (
+          <div aria-busy="true" className="card p-8 text-center text-secondary">
+            Loading your cart…
+          </div>
+        ) : lines.length === 0 ? (
           <EmptyState
             icon={<CartIcon />}
             title="Your cart is empty"

@@ -1,5 +1,6 @@
 import { createSelector, createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import { cartLineKey, cartLinesToOrderItems, cartResponseToLines } from "@/lib/cart";
+import { isCartHydrating } from "@/lib/cart-hydration";
 import type { ProductRef } from "@/lib/catalog";
 import { parsePrice } from "@/lib/product-display";
 import {
@@ -42,7 +43,7 @@ const initialState: CartState = {
   lines: {},
   promoCode: null,
   preview: initialAsyncState<OrderPreview | null>(null),
-  sync: initialAsyncState<null>(null),
+  sync: { data: null, status: "loading", error: null },
 };
 
 function applyServerCart(
@@ -100,6 +101,13 @@ const cartSlice = createSlice({
       action: PayloadAction<Record<string, CartLine>>
     ) {
       state.lines = action.payload;
+      state.sync.status = "succeeded";
+      state.sync.error = null;
+    },
+    /** Mark guest cart hydration complete when localStorage has no items. */
+    completeCartHydration(state) {
+      state.sync.status = "succeeded";
+      state.sync.error = null;
     },
   },
   extraReducers: (builder) => {
@@ -163,7 +171,7 @@ const cartSlice = createSlice({
         state.lines = {};
         state.promoCode = null;
         state.preview = initialAsyncState<OrderPreview | null>(null);
-        state.sync = initialAsyncState<null>(null);
+        state.sync = { data: null, status: "succeeded", error: null };
       });
   },
 });
@@ -175,6 +183,7 @@ export const {
   clearCart,
   setPromoCode,
   hydrateGuestCart,
+  completeCartHydration,
 } = cartSlice.actions;
 export default cartSlice.reducer;
 
@@ -207,6 +216,11 @@ export const selectPromoCode = (state: RootState) => state.cart.promoCode;
 export const selectCartPreview = (state: RootState) => state.cart.preview;
 
 export const selectCartSync = (state: RootState) => state.cart.sync;
+
+export const selectIsCartHydrating = createSelector(
+  [selectCartSync, selectCartLineMap],
+  (sync, lines) => isCartHydrating(sync.status, Object.keys(lines).length)
+);
 
 /** Changes when cart lines or promo change — drives preview refetch. */
 export const selectCartPreviewKey = createSelector(

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { CloseIcon } from "@/components/ui/icons";
 import { applyPromoCode } from "@/services/thunks/cartThunks";
 import type { OrderItemInput } from "@/lib/api-types";
@@ -18,7 +18,7 @@ interface PromoCodeBoxProps {
 
 /**
  * Promo code entry — validated through POST /orders/preview with the code.
- * The accepted code is kept in the cart slice and sent with preview/create.
+ * Uses a div + button (not a nested form) so it works inside checkout forms.
  */
 export default function PromoCodeBox({ items }: PromoCodeBoxProps) {
   const dispatch = useAppDispatch();
@@ -30,8 +30,7 @@ export default function PromoCodeBox({ items }: PromoCodeBoxProps) {
 
   if (!promotionsEnabled) return null;
 
-  const apply = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const apply = async () => {
     const promoCode = code.trim();
     if (!promoCode || items.length === 0) return;
 
@@ -46,6 +45,13 @@ export default function PromoCodeBox({ items }: PromoCodeBoxProps) {
     }
 
     setChecking(false);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      void apply();
+    }
   };
 
   if (appliedCode) {
@@ -67,25 +73,27 @@ export default function PromoCodeBox({ items }: PromoCodeBoxProps) {
   }
 
   return (
-    <form onSubmit={apply} className="grid gap-1">
+    <div className="grid gap-1">
       <div className="flex gap-2">
         <input
           type="text"
           value={code}
           onChange={(event) => setCode(event.target.value)}
+          onKeyDown={handleKeyDown}
           placeholder="Promo code"
           aria-label="Promo code"
           className="form-control flex-1"
         />
         <button
-          type="submit"
+          type="button"
           disabled={checking || !code.trim() || items.length === 0}
+          onClick={() => void apply()}
           className="btn btn-default disabled:opacity-50"
         >
           {checking ? "Checking…" : "Apply"}
         </button>
       </div>
       {error && <p className="text-sm text-red-600">{error}</p>}
-    </form>
+    </div>
   );
 }
