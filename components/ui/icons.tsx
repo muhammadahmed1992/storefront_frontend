@@ -26,6 +26,7 @@ export {
   Minus as MinusIcon,
   Plus as PlusIcon,
   Trash2 as TrashIcon,
+  PencilLine as PencilIcon,
   CircleCheck as CheckCircleIcon,
   Zap as DealIcon,
   Coins as CoinsIcon,

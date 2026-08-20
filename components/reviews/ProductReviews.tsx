@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import RatingStars from "@/components/ui/RatingStars";
-import { StarIcon, TrashIcon } from "@/components/ui/icons";
-import type { ReviewItem } from "@/lib/api-types";
+import { PencilIcon, StarIcon, TrashIcon } from "@/components/ui/icons";
+import type { ReviewItem, ReviewStats } from "@/lib/api-types";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   clearReviews,
@@ -83,6 +83,179 @@ function reviewerName(review: ReviewItem): string {
     review.displayName?.trim() ||
     review.userName?.trim() ||
     "Verified customer"
+  );
+}
+
+function getRatingDistribution(stats: ReviewStats) {
+  if (stats.ratingDistribution?.length) {
+    return stats.ratingDistribution;
+  }
+
+  return [5, 4, 3, 2, 1].map((rating) => {
+    const count = Number(stats.distribution?.[String(rating)] ?? 0);
+    return {
+      rating,
+      count,
+      percentage:
+        stats.totalReviews > 0
+          ? Math.round((count / stats.totalReviews) * 100)
+          : 0,
+    };
+  });
+}
+
+function ReviewStatsSummary({
+  stats,
+  onWriteReview,
+  className = "",
+}: {
+  stats: ReviewStats;
+  onWriteReview?: () => void;
+  className?: string;
+}) {
+  const distribution = getRatingDistribution(stats);
+
+  return (
+    <div
+      className={`rounded-lg border border-neutral-200 bg-white p-4 ${className}`.trim()}
+    >
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <RatingStars
+          rating={stats.averageRating}
+          className="[&_svg]:h-5 [&_svg]:w-5"
+        />
+        <span className="text-sm font-medium text-neutral-900">
+          {stats.averageRating.toFixed(1)} out of 5
+        </span>
+      </div>
+      <p className="mt-1.5 text-xs text-neutral-600">
+        {stats.totalReviews}{" "}
+        {stats.totalReviews === 1 ? "rating" : "ratings"}
+      </p>
+
+      <div className="mt-4 grid gap-1.5" aria-label="Rating breakdown">
+        {distribution.map((row) => (
+          <div
+            key={row.rating}
+            className="grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-2"
+          >
+            <span className="flex items-center gap-0.5 text-xs text-neutral-700">
+              {row.rating}
+              <StarIcon
+                aria-hidden
+                className="h-3 w-3 fill-orange-400 text-orange-400"
+              />
+            </span>
+            <div
+              className="h-2.5 overflow-hidden rounded-sm bg-neutral-200"
+              role="presentation"
+            >
+              <div
+                className="h-full rounded-sm bg-orange-400"
+                style={{ width: `${row.percentage}%` }}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {onWriteReview && (
+        <button
+          type="button"
+          onClick={onWriteReview}
+          className="btn btn-default mt-4 w-full gap-2 rounded-lg border-neutral-300 bg-white text-sm font-medium text-neutral-900 hover:bg-neutral-50"
+        >
+          <PencilIcon aria-hidden className="h-4 w-4" />
+          Write a review
+        </button>
+      )}
+    </div>
+  );
+}
+
+function ReviewStatsSkeleton({ className = "" }: { className?: string }) {
+  return (
+    <div
+      aria-busy
+      className={`animate-pulse rounded-lg border border-neutral-200 bg-white p-4 ${className}`.trim()}
+    >
+      <div className="h-5 w-36 rounded bg-neutral-200" />
+      <div className="mt-2 h-3 w-24 rounded bg-neutral-200" />
+      <div className="mt-4 grid gap-2">
+        {Array.from({ length: 5 }, (_, index) => (
+          <div key={index} className="h-2.5 rounded bg-neutral-200" />
+        ))}
+      </div>
+      <div className="mt-4 h-10 rounded-lg bg-neutral-200" />
+    </div>
+  );
+}
+
+function ReviewFormSection({
+  productId,
+  compact = false,
+}: {
+  productId: number;
+  compact?: boolean;
+}) {
+  const isAuthenticated = useAppSelector(selectIsAuthenticated);
+
+  return (
+    <div id="product-review-form">
+      {isAuthenticated ? (
+        <MyReviewSection productId={productId} compact={compact} />
+      ) : (
+        <SignInReviewPrompt prominent={!compact} />
+      )}
+    </div>
+  );
+}
+
+function NoReviewsPrompt({ compact = false }: { compact?: boolean }) {
+  return (
+    <div
+      className={`flex flex-col items-center text-center ${
+        compact ? "px-4 py-6" : "rounded-lg border border-neutral-200 bg-neutral-50 px-6 py-10 lg:items-start lg:text-left"
+      }`}
+    >
+      <span
+        aria-hidden
+        className={`mb-4 flex items-center justify-center rounded-full bg-orange-100 ${
+          compact ? "h-12 w-12" : "h-14 w-14"
+        }`}
+      >
+        <StarIcon
+          className={`text-orange-400 fill-orange-400 ${
+            compact ? "h-6 w-6" : "h-7 w-7"
+          }`}
+        />
+      </span>
+      <h3 className={`font-bold text-neutral-900 ${compact ? "text-base" : "text-lg"}`}>
+        No reviews yet
+      </h3>
+      <p className="mt-2 max-w-sm text-sm leading-relaxed text-neutral-600">
+        Be the first to share your experience with this product.
+      </p>
+    </div>
+  );
+}
+
+function SignInReviewPrompt({ prominent = false }: { prominent?: boolean }) {
+  return (
+    <div className={prominent ? "" : "rounded-lg border border-neutral-200 bg-white p-4 text-center"}>
+      <h3 className={`font-semibold text-neutral-900 ${prominent ? "text-base" : "text-sm"}`}>
+        {prominent ? "Write the first review" : "Have you used this product?"}
+      </h3>
+      <p className="mt-1.5 text-sm text-neutral-600">
+        Sign in to tell others what you think.
+      </p>
+      <Link
+        href="/signin"
+        className={`btn btn-primary mt-4 w-full ${prominent ? "" : "btn-sm"}`}
+      >
+        Sign in to write a review
+      </Link>
+    </div>
   );
 }
 
@@ -290,8 +463,11 @@ function MyReviewSection({
 
   if (!context.review && !context.canReview) {
     return (
-      <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4 text-center">
-        <p className="text-sm text-secondary">
+      <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-5 text-center">
+        <p className="text-sm font-medium text-neutral-900">
+          Verified buyers only
+        </p>
+        <p className="mt-1.5 text-sm leading-relaxed text-neutral-600">
           Only verified buyers who have received this product can leave a
           review.
         </p>
@@ -310,11 +486,14 @@ function MyReviewSection({
 }
 
 function ProductReviewsSidebar({ productId }: { productId: number }) {
-  const dispatch = useAppDispatch();
-  const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const { data: reviews, status, error } = useAppSelector(selectProductReviews);
-  const { data: stats } = useAppSelector(selectReviewStats);
+  const { data: stats, status: statsStatus } = useAppSelector(selectReviewStats);
   const [showAll, setShowAll] = useState(false);
+  const formRef = useRef<HTMLDivElement>(null);
+
+  const scrollToForm = () => {
+    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const visibleReviews = showAll
     ? reviews
@@ -325,6 +504,16 @@ function ProductReviewsSidebar({ productId }: { productId: number }) {
   return (
     <section aria-label="Customer reviews">
       <h2 className="mb-4 text-sm font-medium text-secondary">Reviews</h2>
+
+      {statsStatus === "loading" || statsStatus === "idle" ? (
+        <ReviewStatsSkeleton className="mb-4" />
+      ) : stats && stats.totalReviews > 0 ? (
+        <ReviewStatsSummary
+          stats={stats}
+          onWriteReview={scrollToForm}
+          className="mb-4"
+        />
+      ) : null}
 
       {status === "loading" || status === "idle" ? (
         <div aria-busy className="grid gap-3">
@@ -338,11 +527,7 @@ function ProductReviewsSidebar({ productId }: { productId: number }) {
       ) : status === "failed" ? (
         <p className="text-sm text-secondary">Could not load reviews: {error}</p>
       ) : reviews.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-neutral-300 bg-neutral-50 p-6 text-center">
-          <p className="text-sm text-secondary">
-            No reviews yet — be the first to share your experience.
-          </p>
-        </div>
+        <NoReviewsPrompt compact />
       ) : (
         <div className="grid gap-3">
           {visibleReviews.map((review) => (
@@ -361,19 +546,102 @@ function ProductReviewsSidebar({ productId }: { productId: number }) {
         </div>
       )}
 
-      <div className="mt-5">
-        {isAuthenticated ? (
-          <MyReviewSection productId={productId} compact />
-        ) : (
-          <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4 text-center">
-            <p className="mb-2 text-sm text-secondary">
-              Have you used this product?
+      <div ref={formRef} className="mt-5">
+        <ReviewFormSection productId={productId} compact />
+      </div>
+    </section>
+  );
+}
+
+function ProductReviewsWide({ productId }: { productId: number }) {
+  const { data: reviews, status, error } = useAppSelector(selectProductReviews);
+  const { data: stats, status: statsStatus } = useAppSelector(selectReviewStats);
+  const [showAll, setShowAll] = useState(false);
+  const formRef = useRef<HTMLDivElement>(null);
+
+  const scrollToForm = () => {
+    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const visibleReviews = showAll
+    ? reviews
+    : reviews.slice(0, SIDEBAR_PREVIEW_COUNT);
+  const totalReviews = stats?.totalReviews ?? reviews.length;
+  const hasMore = reviews.length > SIDEBAR_PREVIEW_COUNT;
+
+  return (
+    <section aria-label="Customer reviews" className="card p-6 lg:p-8">
+      <h2 className="mb-6 text-xl font-bold text-neutral-900">Reviews</h2>
+
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,280px)_minmax(0,1fr)]">
+        {statsStatus === "loading" || statsStatus === "idle" ? (
+          <ReviewStatsSkeleton />
+        ) : stats && stats.totalReviews > 0 ? (
+          <ReviewStatsSummary stats={stats} onWriteReview={scrollToForm} />
+        ) : null}
+
+        <div className="min-w-0">
+          {status === "loading" || status === "idle" ? (
+            <div aria-busy className="grid gap-3">
+              {Array.from({ length: 2 }, (_, index) => (
+                <div
+                  key={index}
+                  className="h-28 animate-pulse rounded-lg bg-neutral-100"
+                />
+              ))}
+            </div>
+          ) : status === "failed" ? (
+            <p className="text-sm text-secondary">
+              Could not load reviews: {error}
             </p>
-            <Link href="/signin" className="btn btn-primary btn-sm w-full">
-              Sign in to write a review
-            </Link>
+          ) : (
+            <div className="grid gap-3">
+              {visibleReviews.map((review) => (
+                <SidebarReviewCard key={review.id} review={review} />
+              ))}
+              {hasMore && !showAll && (
+                <button
+                  type="button"
+                  onClick={() => setShowAll(true)}
+                  className="btn btn-default w-full rounded-lg bg-neutral-100 text-neutral-700 hover:bg-neutral-200"
+                >
+                  View all {totalReviews}{" "}
+                  {totalReviews === 1 ? "review" : "reviews"}
+                </button>
+              )}
+            </div>
+          )}
+
+          <div ref={formRef} className="mt-6">
+            <ReviewFormSection productId={productId} />
           </div>
-        )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ProductReviewsProminent({ productId }: { productId: number }) {
+  const { status } = useAppSelector(selectProductReviews);
+
+  return (
+    <section aria-label="Customer reviews">
+      <div className="card overflow-hidden">
+        <div className="border-b border-neutral-200 px-6 py-5 lg:px-8">
+          <h2 className="text-xl font-bold text-neutral-900">Reviews</h2>
+        </div>
+        <div className="grid gap-6 p-6 lg:grid-cols-2 lg:items-stretch lg:gap-8 lg:p-8">
+          {status === "loading" || status === "idle" ? (
+            <div aria-busy className="h-40 animate-pulse rounded-lg bg-neutral-100 lg:col-span-2" />
+          ) : (
+            <>
+              <NoReviewsPrompt />
+              <aside className="rounded-lg border border-neutral-200 bg-white p-5 lg:p-6">
+                <ReviewFormSection productId={productId} compact />
+              </aside>
+            </>
+          )}
+        </div>
       </div>
     </section>
   );
@@ -418,11 +686,7 @@ function ProductReviewsFull({ productId }: { productId: number }) {
               Could not load reviews: {error}
             </p>
           ) : reviews.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-neutral-300 bg-neutral-50 p-8 text-center">
-              <p className="text-sm text-secondary">
-                No reviews yet — be the first to share your experience.
-              </p>
-            </div>
+            <NoReviewsPrompt />
           ) : (
             <ul className="rounded-lg border divide-y">
               {reviews.map((review) => (
@@ -436,14 +700,7 @@ function ProductReviewsFull({ productId }: { productId: number }) {
           {isAuthenticated ? (
             <MyReviewSection productId={productId} />
           ) : (
-            <div className="text-center">
-              <p className="mb-2 text-sm text-secondary">
-                Have you used this product?
-              </p>
-              <Link href="/signin" className="btn btn-primary btn-sm w-full">
-                Sign in to write a review
-              </Link>
-            </div>
+            <SignInReviewPrompt prominent />
           )}
         </aside>
       </div>
@@ -453,7 +710,7 @@ function ProductReviewsFull({ productId }: { productId: number }) {
 
 interface ProductReviewsProps {
   productId: number;
-  layout?: "sidebar" | "full";
+  layout?: "sidebar" | "wide" | "full" | "prominent";
 }
 
 export default function ProductReviews({
@@ -477,6 +734,14 @@ export default function ProductReviews({
 
   if (layout === "sidebar") {
     return <ProductReviewsSidebar productId={productId} />;
+  }
+
+  if (layout === "wide") {
+    return <ProductReviewsWide productId={productId} />;
+  }
+
+  if (layout === "prominent") {
+    return <ProductReviewsProminent productId={productId} />;
   }
 
   return <ProductReviewsFull productId={productId} />;

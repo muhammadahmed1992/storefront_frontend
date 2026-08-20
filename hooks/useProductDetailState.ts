@@ -36,7 +36,6 @@ import {
   checkWishlistApi,
   toggleWishlistApi,
 } from "@/services/thunks/wishlistThunks";
-import { fetchReviewStats } from "@/services/thunks/reviewThunks";
 import { selectReviewStats } from "@/store/slices";
 
 export function useProductDetailState(
@@ -120,10 +119,6 @@ export function useProductDetailState(
   useEffect(() => {
     if (isAuthenticated) dispatch(checkWishlistApi(product.id));
   }, [dispatch, isAuthenticated, product.id]);
-
-  useEffect(() => {
-    dispatch(fetchReviewStats(product.id));
-  }, [dispatch, product.id]);
 
   const applyVariant = useCallback(
     (entry: ProductVariant) => {

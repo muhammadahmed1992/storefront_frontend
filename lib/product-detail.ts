@@ -463,3 +463,15 @@ export function productDescriptionText(
 ): string | null {
   return product.description?.trim() || null;
 }
+
+/** True when the PDP has description, specifications, or ingredients to show. */
+export function hasProductDetailsContent(
+  product: ProductDetailItem,
+  variant?: ProductVariant
+): boolean {
+  return (
+    Boolean(productDescriptionText(product)) ||
+    buildSpecificationRows(product.attributes, variant).length > 0 ||
+    (product.ingredients?.length ?? 0) > 0
+  );
+}

@@ -190,10 +190,17 @@ export interface ReviewItem {
   updatedAt?: string;
 }
 
+export interface ReviewRatingDistribution {
+  rating: number;
+  count: number;
+  percentage: number;
+}
+
 export interface ReviewStats {
   averageRating: number;
   totalReviews: number;
-  /** Count per star value, keyed "1"–"5". */
+  ratingDistribution?: ReviewRatingDistribution[];
+  /** @deprecated Prefer ratingDistribution from the API. */
   distribution?: Record<string, number>;
 }
 

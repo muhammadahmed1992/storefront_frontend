@@ -39,7 +39,7 @@ export default function ProductPurchasePanel({
     <div className="card border-2 border-primary p-6 shadow-lg lg:sticky lg:top-4">
       <div className="mb-5 border-b pb-5">
         <div className="mb-2">
-          <strong className="text-3xl font-bold text-primary">
+          <strong className="text-3xl font-bold text-primary block">
             {pricing.price}
           </strong>
           {pricing.oldPrice && (

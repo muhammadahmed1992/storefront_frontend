@@ -57,16 +57,46 @@ export const fetchProductReviews = createAsyncThunk<
   }
 });
 
+function normalizeReviewStats(raw: Record<string, unknown>): ReviewStats {
+  const totalReviews = Number(raw.totalReviews ?? raw.total_reviews ?? 0);
+  const averageRating = Number(raw.averageRating ?? raw.average_rating ?? 0);
+
+  let ratingDistribution: ReviewStats["ratingDistribution"];
+  if (Array.isArray(raw.ratingDistribution)) {
+    ratingDistribution = raw.ratingDistribution.map((entry) => {
+      const row = entry as Record<string, unknown>;
+      return {
+        rating: Number(row.rating),
+        count: Number(row.count ?? 0),
+        percentage: Number(row.percentage ?? 0),
+      };
+    });
+  } else if (raw.distribution && typeof raw.distribution === "object") {
+    const distribution = raw.distribution as Record<string, number>;
+    ratingDistribution = [5, 4, 3, 2, 1].map((rating) => {
+      const count = Number(distribution[String(rating)] ?? 0);
+      return {
+        rating,
+        count,
+        percentage:
+          totalReviews > 0 ? Math.round((count / totalReviews) * 100) : 0,
+      };
+    });
+  }
+
+  return { averageRating, totalReviews, ratingDistribution };
+}
+
 export const fetchReviewStats = createAsyncThunk<
   ReviewStats,
   number | string,
   { rejectValue: string }
 >("reviews/fetchStats", async (productId, { rejectWithValue }) => {
   try {
-    const response = await apiClient.get<ApiEnvelope<ReviewStats>>(
+    const response = await apiClient.get<ApiEnvelope<Record<string, unknown>>>(
       ENDPOINTS.REVIEWS_STATS(productId)
     );
-    return unwrap(response);
+    return normalizeReviewStats(unwrap(response));
   } catch (error) {
     return rejectWithValue(getErrorMessage(error));
   }

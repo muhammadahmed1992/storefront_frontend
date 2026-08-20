@@ -11,6 +11,9 @@ import ProductPurchasePanel from "@/components/products/product-detail/ProductPu
 import ProductDetailsSection from "@/components/products/product-detail/ProductDetailsSection";
 import ProductRelated from "@/components/products/product-detail/ProductRelated";
 import { useProductDetailState } from "@/hooks/useProductDetailState";
+import { hasProductDetailsContent } from "@/lib/product-detail";
+import { useAppSelector } from "@/store/hooks";
+import { selectProductReviews, selectReviewStats } from "@/store/slices";
 import type { ProductDetailItem, ProductListItem } from "@/lib/api-types";
 
 /**
@@ -20,7 +23,7 @@ import type { ProductDetailItem, ProductListItem } from "@/lib/api-types";
  * - All sections render conditionally based on available data
  * - Specifications: from product.attributes (generic attribute system)
  * - Ingredients: from special "Ingredients" attribute parsed by backend
- * - Reviews: only shown when reviews exist
+ * - Reviews: sidebar when reviews exist; full-width CTA when none
  * - Related products: only shown when available
  * - No hardcoded shipping/warranty/return sections (backend data doesn't exist yet)
  * 
@@ -40,6 +43,21 @@ export default function ProductDetailView({
 }: ProductDetailViewProps) {
   const router = useRouter();
   const state = useProductDetailState(product, initialSku);
+  const reviewStats = useAppSelector(selectReviewStats);
+  const productReviews = useAppSelector(selectProductReviews);
+
+  const totalReviews =
+    reviewStats.data?.totalReviews ??
+    product.reviewCount ??
+    (productReviews.status === "succeeded" ? productReviews.data.length : null);
+  const hasReviews =
+    totalReviews != null ? totalReviews > 0 : (product.reviewCount ?? 0) > 0;
+  const hasDetails = hasProductDetailsContent(product, state.variant);
+  const reviewsLayout = !hasReviews
+    ? "prominent"
+    : hasDetails
+      ? "sidebar"
+      : "wide";
 
   const handleBuyNow = () => {
     state.addLineToCart();
@@ -114,12 +132,26 @@ export default function ProductDetailView({
             </div>
           </div>
 
-          <div className="mt-8 grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
-            <div className="lg:col-span-8">
-              <ProductDetailsSection product={product} variant={state.variant} />
-            </div>
-            <div className="lg:col-span-4">
-              <ProductReviews productId={product.id} layout="sidebar" />
+          <div
+            className={
+              hasDetails && hasReviews
+                ? "mt-8 grid items-start gap-8 lg:grid-cols-12 lg:gap-10"
+                : "mt-8 grid gap-8"
+            }
+          >
+            {hasDetails && (
+              <div className={hasReviews ? "lg:col-span-8" : undefined}>
+                <ProductDetailsSection
+                  product={product}
+                  variant={state.variant}
+                  splitAttributes={!hasReviews}
+                />
+              </div>
+            )}
+            <div
+              className={hasDetails && hasReviews ? "lg:col-span-4" : undefined}
+            >
+              <ProductReviews productId={product.id} layout={reviewsLayout} />
             </div>
           </div>
 
