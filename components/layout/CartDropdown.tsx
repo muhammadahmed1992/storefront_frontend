@@ -4,6 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import IconButton from "@/components/ui/IconButton";
 import { CartIcon, CloseIcon } from "@/components/ui/icons";
+import { useCartPreview } from "@/hooks/useCartPreview";
+import { findPreviewLineItem } from "@/lib/cart";
 import { formatMoney } from "@/lib/format";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
@@ -14,16 +16,16 @@ import {
 } from "@/store/slices";
 
 /**
- * Hover panel under the header cart link (Alibaba-style): empty state
- * when the cart has nothing, otherwise the cart lines with thumbnails,
- * quantity × price, remove buttons, and a subtotal. Shown via CSS
- * group-hover/focus from a `group relative` wrapper in <HeaderActions>.
+ * Hover panel under the header cart link: empty state when the cart has nothing,
+ * otherwise cart lines with backend-synced subtotal from POST /orders/preview.
  */
 export default function CartDropdown() {
   const dispatch = useAppDispatch();
   const lines = useAppSelector(selectCartLines);
   const subtotal = useAppSelector(selectCartSubtotal);
   const currencyCode = useAppSelector(selectCurrency);
+  const previewState = useCartPreview();
+  const preview = previewState.data;
 
   return (
     <div className="dropdown right-0 hidden w-80 p-4 group-hover:block group-focus-within:block">
@@ -37,32 +39,46 @@ export default function CartDropdown() {
       ) : (
         <>
           <ul className="flex max-h-80 flex-col gap-3 overflow-y-auto">
-            {lines.map((line) => (
-              <li key={line.id} className="flex items-center gap-3">
-                <span className="h-12 w-12 shrink-0 overflow-hidden rounded-base border bg-neutral-100">
-                  <Image
-                    src={line.image}
-                    alt={line.name}
-                    width={48}
-                    height={48}
-                    className="h-full w-full object-cover"
-                  />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm">{line.name}</span>
-                  <span className="text-sm text-secondary">
-                    {line.quantity} × <strong>{line.price}</strong>
+            {lines.map((line) => {
+              const previewLine = findPreviewLineItem(
+                line,
+                preview?.lineItems
+              );
+              const unitPrice = previewLine?.unitPrice;
+              const displayName = previewLine?.productName ?? line.name;
+
+              return (
+                <li key={line.id} className="flex items-center gap-3">
+                  <span className="h-12 w-12 shrink-0 overflow-hidden rounded-base border bg-neutral-100">
+                    <Image
+                      src={line.image}
+                      alt={displayName}
+                      width={48}
+                      height={48}
+                      className="h-full w-full object-cover"
+                    />
                   </span>
-                </span>
-                <IconButton
-                  label={`Remove ${line.name} from cart`}
-                  onClick={() => dispatch(removeFromCart(line.id))}
-                  className="h-8 w-8"
-                >
-                  <CloseIcon />
-                </IconButton>
-              </li>
-            ))}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm">{displayName}</span>
+                    <span className="text-sm text-secondary">
+                      {line.quantity} ×{" "}
+                      <strong>
+                        {unitPrice != null
+                          ? formatMoney(unitPrice, currencyCode)
+                          : line.price}
+                      </strong>
+                    </span>
+                  </span>
+                  <IconButton
+                    label={`Remove ${displayName} from cart`}
+                    onClick={() => dispatch(removeFromCart(line.id))}
+                    className="h-8 w-8"
+                  >
+                    <CloseIcon />
+                  </IconButton>
+                </li>
+              );
+            })}
           </ul>
 
           <div className="mt-3 flex items-center justify-between border-t pt-3">

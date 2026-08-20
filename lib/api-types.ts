@@ -204,12 +204,37 @@ export interface ReviewStats {
   distribution?: Record<string, number>;
 }
 
+export interface WishlistProductSummary {
+  name: string;
+  slug: string | null;
+  image: string | null;
+  brandName: string | null;
+  categoryName: string | null;
+  categorySlug: string | null;
+}
+
+export interface WishlistPricing {
+  price: number | null;
+  comparePrice: number | null;
+  discountPercent: number | null;
+}
+
+/** Row from GET /api/wishlist — matches backend WishlistResponse. */
 export interface WishlistEntry {
   id: number;
   productId: number;
   variantId: number | null;
-  createdAt?: string;
-  product?: ProductListItem | null;
+  createdAt?: string | null;
+  product: WishlistProductSummary;
+  pricing: WishlistPricing;
+  stockQuantity: number | null;
+  averageRating: number;
+  isPurchasable: boolean;
+}
+
+export interface AddToWishlistResult {
+  id: number;
+  message: string;
 }
 
 export interface OrderItemInput {
@@ -224,13 +249,32 @@ export interface OrderPreviewPayload {
   deliveryType?: string;
 }
 
-/** Totals computed by POST /orders/preview — rendered as-is, never recomputed. */
+export interface OrderPreviewLineItem {
+  productId: number;
+  variantId: number;
+  quantity: number;
+  unitPrice: number;
+  referencePrice: number;
+  productName: string;
+  sku: string;
+}
+
+/** Totals computed by POST /orders/preview — authoritative for cart/checkout. */
 export interface OrderPreview {
   subtotal: number;
-  discount: number;
-  deliveryFee: number;
+  campaignDiscount: number;
+  promoDiscount: number;
+  shipping: number;
   total: number;
-  currencyCode?: string;
+  appliedPromoCode: string | null;
+  appliedCampaignTitle: string | null;
+  appliedCampaignCode: string | null;
+  discountSource: "promo" | "campaign" | "none";
+  lineItems: OrderPreviewLineItem[];
+  /** Combined discounts for summary UI. */
+  discount: number;
+  /** Alias of shipping for existing checkout UI. */
+  deliveryFee: number;
 }
 
 export interface CreateOrderPayload extends OrderPreviewPayload {

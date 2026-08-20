@@ -14,6 +14,11 @@ import {
   toggleWishlistApi,
 } from "@/services/thunks/wishlistThunks";
 import {
+  fetchCurrentUser,
+  login,
+  logout,
+} from "@/services/thunks/userThunks";
+import {
   initialAsyncState,
   type AsyncState,
 } from "@/store/asyncState";
@@ -56,6 +61,8 @@ const wishlistSlice = createSlice({
       state.items = {};
       state.serverProductIds = [];
       state.serverCount = 0;
+      state.synced = false;
+      state.list = initialAsyncState<WishlistEntry[]>([]);
     },
     setServerWishlistIds(state, action: PayloadAction<number[]>) {
       state.serverProductIds = action.payload;
@@ -106,7 +113,7 @@ const wishlistSlice = createSlice({
           action.payload ?? action.error.message ?? "Request failed";
       })
       .addCase(addToWishlistApi.fulfilled, (state, action) => {
-        const productId = action.payload?.productId ?? action.meta.arg.productId;
+        const productId = action.meta.arg.productId;
         if (!state.serverProductIds.includes(productId)) {
           state.serverProductIds.push(productId);
         }
@@ -132,6 +139,19 @@ const wishlistSlice = createSlice({
           );
         }
         state.serverCount = state.serverProductIds.length;
+      })
+      .addCase(login.fulfilled, (state) => {
+        state.items = {};
+      })
+      .addCase(fetchCurrentUser.fulfilled, (state) => {
+        state.items = {};
+      })
+      .addCase(logout.fulfilled, (state) => {
+        state.items = {};
+        state.serverProductIds = [];
+        state.serverCount = 0;
+        state.synced = false;
+        state.list = initialAsyncState<WishlistEntry[]>([]);
       });
   },
 });

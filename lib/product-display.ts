@@ -1,3 +1,4 @@
+import { cartLineKey } from "@/lib/cart";
 import type { ProductListItem, ProductVariant } from "@/lib/api-types";
 import { resolveMediaUrl } from "@/lib/media";
 
@@ -154,7 +155,7 @@ export function toCartRef(
     currencyCode
   );
   return {
-    id: variant ? `${product.id}-${variant.id}` : String(product.id),
+    id: cartLineKey(product.id, variant?.id),
     productId: product.id,
     variantId: variant?.id,
     sku: variant?.sku,

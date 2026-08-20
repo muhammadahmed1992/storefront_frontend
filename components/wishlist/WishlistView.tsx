@@ -7,17 +7,22 @@ import Container from "@/components/ui/Container";
 import EmptyState from "@/components/ui/EmptyState";
 import ProductCard from "@/components/ui/ProductCard";
 import { CartIcon, HeartIcon } from "@/components/ui/icons";
+import { cartLineKey } from "@/lib/cart";
+import {
+  wishlistEntryToProductListItem,
+} from "@/lib/wishlist-display";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   addToCart,
+  selectCurrency,
   selectIsAuthenticated,
+  selectWishlistCount,
   selectWishlistItems,
   selectWishlistList,
 } from "@/store/slices";
 import { removeFromWishlist } from "@/store/slices/wishlistSlice";
 import {
   fetchWishlist,
-  removeFromWishlistApi,
 } from "@/services/thunks/wishlistThunks";
 
 function WishlistSkeleton() {
@@ -52,6 +57,7 @@ const EMPTY = (
 /** Signed-in wishlist — GET /wishlist, removal via DELETE /wishlist/:productId. */
 function ServerWishlist() {
   const dispatch = useAppDispatch();
+  const currencyCode = useAppSelector(selectCurrency);
   const { data: entries, status, error } = useAppSelector(selectWishlistList);
 
   useEffect(() => {
@@ -81,22 +87,13 @@ function ServerWishlist() {
 
   return (
     <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-      {entries.map((entry) =>
-        entry.product ? (
-          <ProductCard key={entry.id} product={entry.product} />
-        ) : (
-          <div key={entry.id} className="card grid gap-3 p-4">
-            <p className="text-secondary">Product #{entry.productId}</p>
-            <button
-              type="button"
-              onClick={() => dispatch(removeFromWishlistApi(entry.productId))}
-              className="btn btn-default"
-            >
-              Remove
-            </button>
-          </div>
-        )
-      )}
+      {entries.map((entry) => (
+        <ProductCard
+          key={entry.id}
+          product={wishlistEntryToProductListItem(entry, currencyCode)}
+          currencyCode={currencyCode}
+        />
+      ))}
     </div>
   );
 }
@@ -135,7 +132,15 @@ function GuestWishlist() {
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => dispatch(addToCart(item))}
+                onClick={() =>
+                  dispatch(
+                    addToCart({
+                      ...item,
+                      id: cartLineKey(item.productId!, item.variantId),
+                      quantity: 1,
+                    })
+                  )
+                }
                 className="btn btn-primary flex-1"
               >
                 <CartIcon />
@@ -160,12 +165,7 @@ function GuestWishlist() {
 /** Wishlist page: /wishlist */
 export default function WishlistView() {
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
-  const serverList = useAppSelector(selectWishlistList);
-  const guestItems = useAppSelector(selectWishlistItems);
-
-  const count = isAuthenticated
-    ? serverList.data.length
-    : guestItems.length;
+  const count = useAppSelector(selectWishlistCount);
 
   return (
     <section className="my-5">

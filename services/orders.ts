@@ -1,6 +1,7 @@
 import { apiClient } from "@/services/apiClient";
 import { ENDPOINTS } from "@/services/endpoints";
 import { unwrap, type ApiEnvelope } from "@/services/helpers";
+import { normalizeOrderPreview } from "@/lib/order-preview";
 import type {
   CreateOrderPayload,
   OrderCreated,
@@ -12,17 +13,16 @@ import type {
 /**
  * Checkout flow: POST /orders/preview for backend-computed totals, then
  * POST /orders with the previewed total as expectedTotal (COD only).
- * One-shot calls — checkout keeps local state, no Redux slice needed.
  */
 
 export async function previewOrder(
   payload: OrderPreviewPayload
 ): Promise<OrderPreview> {
-  const response = await apiClient.post<ApiEnvelope<OrderPreview>>(
+  const response = await apiClient.post<ApiEnvelope<Record<string, unknown>>>(
     ENDPOINTS.ORDERS_PREVIEW,
     payload
   );
-  return unwrap(response);
+  return normalizeOrderPreview(unwrap(response));
 }
 
 export async function createOrder(
