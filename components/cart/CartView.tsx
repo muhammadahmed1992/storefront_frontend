@@ -7,6 +7,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import IconButton from "@/components/ui/IconButton";
 import QuantityStepper from "@/components/ui/QuantityStepper";
 import PromoCodeBox from "@/components/cart/PromoCodeBox";
+import OrderPricingSummary from "@/components/cart/OrderPricingSummary";
 import { CartIcon, TrashIcon } from "@/components/ui/icons";
 import { useCartPreview } from "@/hooks/useCartPreview";
 import { useCartActions } from "@/hooks/useCartActions";
@@ -15,8 +16,6 @@ import { formatMoney } from "@/lib/format";
 import { useAppSelector } from "@/store/hooks";
 import {
   selectCartLines,
-  selectCartSubtotal,
-  selectCartTotal,
   selectCurrency,
 } from "@/store/slices";
 
@@ -24,8 +23,6 @@ import {
 export default function CartView() {
   const { changeQuantity, removeItem, clearAll } = useCartActions();
   const lines = useAppSelector(selectCartLines);
-  const subtotal = useAppSelector(selectCartSubtotal);
-  const total = useAppSelector(selectCartTotal);
   const currencyCode = useAppSelector(selectCurrency);
   const previewState = useCartPreview();
   const preview = previewState.data;
@@ -160,31 +157,18 @@ export default function CartView() {
                   Could not refresh cart totals: {previewError}
                 </p>
               )}
-              <dl className="grid gap-2">
-                <div className="flex justify-between">
-                  <dt className="text-secondary">Subtotal</dt>
-                  <dd>
-                    {previewLoading && !preview
-                      ? "…"
-                      : formatMoney(subtotal, currencyCode)}
-                  </dd>
-                </div>
-                {preview && preview.discount > 0 && (
-                  <div className="flex justify-between text-green-600">
-                    <dt>Discount</dt>
-                    <dd>−{formatMoney(preview.discount, currencyCode)}</dd>
-                  </div>
-                )}
-                {preview && (
-                  <div className="flex justify-between">
-                    <dt className="text-secondary">Estimated total</dt>
-                    <dd>{formatMoney(total, currencyCode)}</dd>
-                  </div>
-                )}
-                <p className="text-sm text-secondary">
-                  Final shipping and discounts are confirmed at checkout.
-                </p>
-              </dl>
+              {previewLoading && !preview ? (
+                <p className="text-secondary">Calculating totals…</p>
+              ) : preview ? (
+                <OrderPricingSummary
+                  preview={preview}
+                  currencyCode={currencyCode}
+                  totalLabel="Estimated total"
+                />
+              ) : null}
+              <p className="text-sm text-secondary">
+                Final shipping and discounts are confirmed at checkout.
+              </p>
               <Link href="/checkout" className="btn btn-primary btn-lg w-full">
                 Proceed to checkout
               </Link>

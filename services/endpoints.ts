@@ -21,6 +21,8 @@ export const ENDPOINTS = {
   STOREFRONT_REVIEWS: "/storefront/reviews",
   ORDERS_PREVIEW: "/orders/preview",
   ORDERS: "/orders",
+  ORDER_MINE: (orderNumber: string) =>
+    `/orders/mine/${encodeURIComponent(orderNumber)}`,
   PROMOTIONS_VALIDATE: "/promotions/validate",
   REVIEWS: "/reviews",
   REVIEW_DETAIL: (id: number | string) => `/reviews/${id}`,

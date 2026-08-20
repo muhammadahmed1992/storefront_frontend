@@ -271,7 +271,6 @@ export interface OrderItemInput {
 export interface OrderPreviewPayload {
   items: OrderItemInput[];
   promoCode?: string;
-  deliveryType?: string;
 }
 
 export interface OrderPreviewLineItem {
@@ -302,7 +301,10 @@ export interface OrderPreview {
   deliveryFee: number;
 }
 
-export interface CreateOrderPayload extends OrderPreviewPayload {
+export interface CreateOrderPayload {
+  items: OrderItemInput[];
+  promoCode?: string;
+  deliveryType?: string;
   phone: string;
   address: string;
   city?: string;
@@ -313,20 +315,7 @@ export interface CreateOrderPayload extends OrderPreviewPayload {
   expectedTotal: number;
 }
 
-export interface OrderCreated {
-  id: number;
-  orderNumber?: string;
-  status?: string;
-  total?: number;
-}
-
-export interface PromotionValidation {
-  valid: boolean;
-  promoCode?: string;
-  discount?: number;
-  discountType?: string;
-  message?: string;
-}
+export type OrderCreated = import("@/lib/order-detail").OrderDetail;
 
 export interface AuthUser {
   id: number;

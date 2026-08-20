@@ -2,8 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { CloseIcon } from "@/components/ui/icons";
-import { getErrorMessage } from "@/services/helpers";
-import { validatePromotion } from "@/services/orders";
+import { applyPromoCode } from "@/services/thunks/cartThunks";
 import type { OrderItemInput } from "@/lib/api-types";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
@@ -13,14 +12,13 @@ import {
 } from "@/store/slices";
 
 interface PromoCodeBoxProps {
-  /** Cart contents sent along for validation. */
+  /** Cart contents sent with POST /orders/preview when applying a code. */
   items: OrderItemInput[];
 }
 
 /**
- * Promo code entry — POST /promotions/validate; the accepted code is kept in
- * the cart slice and sent with order preview/create. Hidden when the
- * `promotions` feature is off.
+ * Promo code entry — validated through POST /orders/preview with the code.
+ * The accepted code is kept in the cart slice and sent with preview/create.
  */
 export default function PromoCodeBox({ items }: PromoCodeBoxProps) {
   const dispatch = useAppDispatch();
@@ -35,22 +33,19 @@ export default function PromoCodeBox({ items }: PromoCodeBoxProps) {
   const apply = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const promoCode = code.trim();
-    if (!promoCode) return;
+    if (!promoCode || items.length === 0) return;
+
     setChecking(true);
     setError(null);
-    try {
-      const result = await validatePromotion({ promoCode, items });
-      if (result.valid) {
-        dispatch(setPromoCode(result.promoCode ?? promoCode));
-        setCode("");
-      } else {
-        setError(result.message ?? "This code is not valid.");
-      }
-    } catch (err) {
-      setError(getErrorMessage(err));
-    } finally {
-      setChecking(false);
+
+    const result = await dispatch(applyPromoCode({ items, promoCode }));
+    if (applyPromoCode.fulfilled.match(result)) {
+      setCode("");
+    } else {
+      setError(result.payload ?? "This code is not valid.");
     }
+
+    setChecking(false);
   };
 
   if (appliedCode) {
@@ -84,7 +79,7 @@ export default function PromoCodeBox({ items }: PromoCodeBoxProps) {
         />
         <button
           type="submit"
-          disabled={checking || !code.trim()}
+          disabled={checking || !code.trim() || items.length === 0}
           className="btn btn-default disabled:opacity-50"
         >
           {checking ? "Checking…" : "Apply"}

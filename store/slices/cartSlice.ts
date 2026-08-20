@@ -4,6 +4,7 @@ import type { ProductRef } from "@/lib/catalog";
 import { parsePrice } from "@/lib/product-display";
 import {
   addCartItem,
+  applyPromoCode,
   clearCartApi,
   fetchCart,
   previewCart,
@@ -127,7 +128,23 @@ const cartSlice = createSlice({
       })
       .addCase(clearCartApi.fulfilled, (state) => {
         state.lines = {};
+        state.promoCode = null;
         state.preview = initialAsyncState<OrderPreview | null>(null);
+      })
+      .addCase(applyPromoCode.pending, (state) => {
+        state.preview.status = "loading";
+        state.preview.error = null;
+      })
+      .addCase(applyPromoCode.fulfilled, (state, action) => {
+        state.promoCode = action.meta.arg.promoCode;
+        state.preview.status = "succeeded";
+        state.preview.data = action.payload;
+        state.preview.error = null;
+      })
+      .addCase(applyPromoCode.rejected, (state, action) => {
+        state.preview.status = "failed";
+        state.preview.error =
+          action.payload ?? action.error.message ?? "Request failed";
       })
       .addCase(previewCart.pending, (state) => {
         state.preview.status = "loading";

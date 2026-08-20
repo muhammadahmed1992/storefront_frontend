@@ -135,6 +135,19 @@ export const clearCartApi = createAsyncThunk<void, void, { rejectValue: string }
   }
 );
 
+/** Validate and apply a promo code via POST /orders/preview. */
+export const applyPromoCode = createAsyncThunk<
+  OrderPreview,
+  { items: OrderItemInput[]; promoCode: string },
+  { rejectValue: string }
+>("cart/applyPromo", async ({ items, promoCode }, { rejectWithValue }) => {
+  try {
+    return await previewOrder({ items, promoCode });
+  } catch (error) {
+    return rejectWithValue(getErrorMessage(error));
+  }
+});
+
 /**
  * Merge localStorage guest cart into the backend cart (guest → auth transition).
  * Failed items remain in localStorage; successful items rely on backend merge rules.

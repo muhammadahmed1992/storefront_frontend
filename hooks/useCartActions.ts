@@ -5,6 +5,7 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   clearCart,
   removeFromCart,
+  setPromoCode,
   setQuantity,
 } from "@/store/slices/cartSlice";
 import { selectIsAuthenticated } from "@/store/slices/userSlice";
@@ -61,9 +62,10 @@ export function useCartActions() {
     [dispatch, isAuthenticated]
   );
 
-  const clearAll = useCallback(() => {
+  const clearAll = useCallback(async () => {
     if (isAuthenticated) {
-      dispatch(clearCartApi());
+      await dispatch(clearCartApi());
+      dispatch(setPromoCode(null));
       return;
     }
 
