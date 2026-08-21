@@ -1,12 +1,6 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import AuthShell from "@/components/auth/AuthShell";
 import RegisterForm from "@/components/auth/RegisterForm";
-
-export const metadata: Metadata = {
-  title: "Create account — Brandname",
-  description: "Create your Brandname account",
-};
 
 export default function RegisterPage() {
   return (

@@ -1,13 +1,7 @@
 import { Suspense } from "react";
-import type { Metadata } from "next";
 import Link from "next/link";
 import AuthShell from "@/components/auth/AuthShell";
 import SignInForm from "@/components/auth/SignInForm";
-
-export const metadata: Metadata = {
-  title: "Sign in — Brandname",
-  description: "Sign in to your Brandname account",
-};
 
 export default function SignInPage() {
   return (
