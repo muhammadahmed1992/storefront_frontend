@@ -70,6 +70,11 @@ describe("order confirmation storage", () => {
     expect(readOrderConfirmation("ORD-OTHER")).toBeNull();
   });
 
+  it("reads confirmation snapshots by numeric order id", () => {
+    saveOrderConfirmation(snapshot);
+    expect(readOrderConfirmation("1")).toEqual(snapshot);
+  });
+
   it("returns null for malformed storage", () => {
     storage.set(ORDER_CONFIRMATION_STORAGE_KEY, "{bad-json");
     expect(readOrderConfirmation("ORD-ABC")).toBeNull();

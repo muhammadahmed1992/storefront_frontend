@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { resetPassword } from "@/services/auth";
-import { getErrorMessage } from "@/services/helpers";
+import { getUserFacingErrorMessage } from "@/services/helpers";
 import PasswordInput from "@/components/ui/PasswordInput";
 
 /** Sets a new password with the emailed link token — POST /auth/reset-password. */
@@ -49,7 +49,7 @@ export default function ResetPasswordForm() {
       });
       router.push("/signin?reset=1");
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getUserFacingErrorMessage(err, "Unable to reset your password. Please try again."));
       setSubmitting(false);
     }
   };
@@ -74,15 +74,14 @@ export default function ResetPasswordForm() {
         <label htmlFor="confirm" className="text-sm font-medium">
           Confirm new password
         </label>
-        <input
+        <PasswordInput
           id="confirm"
-          type="password"
-          value={confirm}
-          onChange={(event) => setConfirm(event.target.value)}
+          name="confirm"
           autoComplete="new-password"
           required
           minLength={8}
-          className="form-control"
+          value={confirm}
+          onChange={(event) => setConfirm(event.target.value)}
         />
       </div>
       {error && (

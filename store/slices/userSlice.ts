@@ -12,6 +12,8 @@ import {
 } from "@/services/thunks/userThunks";
 import { AUTH_TOKEN_KEY } from "@/services/apiClient";
 import type { AuthUser } from "@/lib/api-types";
+import type { ApiError } from "@/services/helpers";
+import { getUserFacingErrorMessage } from "@/services/helpers";
 import type { RootState } from "@/store";
 
 interface UserState {
@@ -58,9 +60,16 @@ const userSlice = createSlice({
         state.authResolved = true;
       })
       .addCase(fetchCurrentUser.rejected, (state, action) => {
-        state.profile.status = "failed";
-        state.profile.error =
-          action.payload ?? action.error.message ?? "Request failed";
+        const apiError = action.payload as ApiError | undefined;
+        const isGuestSession = apiError?.status === 401;
+
+        state.profile.status = isGuestSession ? "succeeded" : "failed";
+        state.profile.error = isGuestSession
+          ? null
+          : getUserFacingErrorMessage(
+              apiError,
+              "Unable to restore your session. Please sign in again."
+            );
         state.profile.data = null;
         state.isAuthenticated = false;
         state.authResolved = true;

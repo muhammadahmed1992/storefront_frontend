@@ -32,6 +32,7 @@ import {
   selectIsWishlisted,
   toggleWishlistLocal,
 } from "@/store/slices/wishlistSlice";
+import { toast } from "@/lib/toast";
 import {
   checkWishlistApi,
   toggleWishlistApi,
@@ -174,8 +175,12 @@ export function useProductDetailState(
       );
       return;
     }
+    const wasWishlisted = wishlisted;
     dispatch(toggleWishlistLocal(toWishlistRef(product, currencyCode)));
-  }, [dispatch, isAuthenticated, product, currencyCode, variant?.id]);
+    toast.success(
+      wasWishlisted ? "Removed from wishlist" : "Added to wishlist"
+    );
+  }, [dispatch, isAuthenticated, product, currencyCode, variant?.id, wishlisted]);
 
   const ratingSummary = useMemo(() => {
     const averageFromProduct =

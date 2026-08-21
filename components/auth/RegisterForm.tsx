@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { register } from "@/services/auth";
-import { getErrorMessage } from "@/services/helpers";
+import { getUserFacingErrorMessage } from "@/services/helpers";
 import PasswordInput from "@/components/ui/PasswordInput";
 
 /** Registration via POST /auth/register, then on to email verification. */
@@ -32,7 +32,7 @@ export default function RegisterForm() {
       });
       router.push(`/verify-email?email=${encodeURIComponent(email)}`);
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getUserFacingErrorMessage(err, "Unable to create your account. Please try again."));
       setSubmitting(false);
     }
   };

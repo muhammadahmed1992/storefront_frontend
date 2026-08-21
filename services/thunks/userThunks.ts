@@ -3,8 +3,11 @@ import { apiClient, AUTH_TOKEN_KEY } from "@/services/apiClient";
 import { ENDPOINTS } from "@/services/endpoints";
 import {
   getErrorMessage,
+  getUserFacingErrorMessage,
+  normalizeApiError,
   unwrap,
   type ApiEnvelope,
+  type ApiError,
 } from "@/services/helpers";
 import type {
   AuthUser,
@@ -61,14 +64,14 @@ export const login = createAsyncThunk<
     }
     return payload;
   } catch (error) {
-    return rejectWithValue(getErrorMessage(error));
+    return rejectWithValue(getUserFacingErrorMessage(error, "Sign in failed. Please check your credentials."));
   }
 });
 
 export const fetchCurrentUser = createAsyncThunk<
   AuthUser,
   void,
-  { rejectValue: string }
+  { rejectValue: ApiError }
 >("user/fetchCurrent", async (_, { rejectWithValue }) => {
   try {
     const response = await apiClient.get<ApiEnvelope<AuthUser>>(
@@ -76,7 +79,7 @@ export const fetchCurrentUser = createAsyncThunk<
     );
     return unwrap(response);
   } catch (error) {
-    return rejectWithValue(getErrorMessage(error));
+    return rejectWithValue(normalizeApiError(error));
   }
 });
 

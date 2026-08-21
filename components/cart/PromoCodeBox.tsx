@@ -2,6 +2,7 @@
 
 import { useState, type KeyboardEvent } from "react";
 import { CloseIcon } from "@/components/ui/icons";
+import { toast } from "@/lib/toast";
 import { applyPromoCode } from "@/services/thunks/cartThunks";
 import type { OrderItemInput } from "@/lib/api-types";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -63,7 +64,10 @@ export default function PromoCodeBox({ items }: PromoCodeBoxProps) {
         <button
           type="button"
           aria-label="Remove promo code"
-          onClick={() => dispatch(setPromoCode(null))}
+          onClick={() => {
+            dispatch(setPromoCode(null));
+            toast.info("Promo code removed");
+          }}
           className="btn btn-default btn-icon h-8 w-8"
         >
           <CloseIcon />

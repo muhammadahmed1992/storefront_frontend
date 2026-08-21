@@ -2,7 +2,7 @@ import { createAsyncThunk } from "@reduxjs/toolkit";
 import { apiClient } from "@/services/apiClient";
 import { ENDPOINTS } from "@/services/endpoints";
 import {
-  getErrorMessage,
+  getUserFacingErrorMessage,
   unwrap,
   type ApiEnvelope,
 } from "@/services/helpers";
@@ -68,7 +68,7 @@ export const fetchCart = createAsyncThunk<
     );
     return normalizeCartResponse(unwrap(response));
   } catch (error) {
-    return rejectWithValue(getErrorMessage(error));
+    return rejectWithValue(getUserFacingErrorMessage(error));
   }
 });
 
@@ -88,7 +88,7 @@ export const addCartItem = createAsyncThunk<
     );
     return normalizeCartResponse(unwrap(response));
   } catch (error) {
-    return rejectWithValue(getErrorMessage(error));
+    return rejectWithValue(getUserFacingErrorMessage(error));
   }
 });
 
@@ -104,7 +104,7 @@ export const updateCartItem = createAsyncThunk<
     );
     return normalizeCartResponse(unwrap(response));
   } catch (error) {
-    return rejectWithValue(getErrorMessage(error));
+    return rejectWithValue(getUserFacingErrorMessage(error));
   }
 });
 
@@ -119,7 +119,7 @@ export const removeCartItem = createAsyncThunk<
     );
     return normalizeCartResponse(unwrap(response));
   } catch (error) {
-    return rejectWithValue(getErrorMessage(error));
+    return rejectWithValue(getUserFacingErrorMessage(error));
   }
 });
 
@@ -130,7 +130,7 @@ export const clearCartApi = createAsyncThunk<void, void, { rejectValue: string }
     try {
       await apiClient.delete(ENDPOINTS.CART);
     } catch (error) {
-      return rejectWithValue(getErrorMessage(error));
+      return rejectWithValue(getUserFacingErrorMessage(error));
     }
   }
 );
@@ -144,7 +144,7 @@ export const applyPromoCode = createAsyncThunk<
   try {
     return await previewOrder({ items, promoCode });
   } catch (error) {
-    return rejectWithValue(getErrorMessage(error));
+    return rejectWithValue(getUserFacingErrorMessage(error));
   }
 });
 
@@ -163,7 +163,7 @@ export const mergeGuestCart = createAsyncThunk<
     try {
       return await dispatch(fetchCart()).unwrap();
     } catch (error) {
-      return rejectWithValue(getErrorMessage(error));
+      return rejectWithValue(getUserFacingErrorMessage(error));
     }
   }
 
@@ -180,7 +180,7 @@ export const mergeGuestCart = createAsyncThunk<
   try {
     return await dispatch(fetchCart()).unwrap();
   } catch (error) {
-    return rejectWithValue(getErrorMessage(error));
+    return rejectWithValue(getUserFacingErrorMessage(error));
   }
 });
 
@@ -197,6 +197,6 @@ export const previewCart = createAsyncThunk<
       promoCode: promoCode ?? undefined,
     });
   } catch (error) {
-    return rejectWithValue(getErrorMessage(error));
+    return rejectWithValue(getUserFacingErrorMessage(error));
   }
 });

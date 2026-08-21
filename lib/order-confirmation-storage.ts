@@ -24,7 +24,10 @@ export function readOrderConfirmation(
     const raw = window.sessionStorage.getItem(ORDER_CONFIRMATION_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as OrderConfirmationSnapshot;
-    if (parsed.order.orderNumber !== orderNumber) return null;
+    const reference = orderNumber.trim();
+    const matchesNumber = parsed.order.orderNumber === reference;
+    const matchesId = String(parsed.order.id) === reference;
+    if (!matchesNumber && !matchesId) return null;
     return parsed;
   } catch {
     return null;

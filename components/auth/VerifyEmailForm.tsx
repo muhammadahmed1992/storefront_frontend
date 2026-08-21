@@ -3,7 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { resendVerification, verifyEmail } from "@/services/auth";
-import { getErrorMessage } from "@/services/helpers";
+import { getUserFacingErrorMessage } from "@/services/helpers";
+import { toast } from "@/lib/toast";
 
 /** OTP entry — POST /auth/verify-email, with POST /auth/resend-verification. */
 export default function VerifyEmailForm() {
@@ -25,7 +26,7 @@ export default function VerifyEmailForm() {
       await verifyEmail({ email: email.trim(), otp: otp.trim() });
       router.push("/signin?verified=1");
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getUserFacingErrorMessage(err, "Unable to verify your email. Please check the code and try again."));
       setSubmitting(false);
     }
   };
@@ -41,8 +42,9 @@ export default function VerifyEmailForm() {
     try {
       const result = await resendVerification({ email: email.trim() });
       setNotice(result.message || "A new code is on its way to your inbox.");
+      toast.success("Verification code sent");
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getUserFacingErrorMessage(err, "Unable to verify your email. Please check the code and try again."));
     } finally {
       setResending(false);
     }

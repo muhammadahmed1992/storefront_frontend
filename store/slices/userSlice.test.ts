@@ -69,12 +69,30 @@ describe("userSlice auth session", () => {
     let userState = userReducer(undefined, { type: "@@INIT" });
     userState = userReducer(
       userState,
-      fetchCurrentUser.rejected(new Error("Unauthorized"), "", undefined, "Unauthorized")
+      fetchCurrentUser.rejected(new Error("Unauthorized"), "", undefined, {
+        message: "Unauthorized",
+        status: 401,
+      })
     );
     const state = asRoot(userState);
     expect(selectIsAuthenticated(state)).toBe(false);
     expect(selectAuthResolved(state)).toBe(true);
+    expect(state.user.profile.error).toBeNull();
     expect(storage.get("auth_token")).toBeUndefined();
+  });
+
+  it("stores a user-facing error for non-401 session restore failures", () => {
+    let userState = userReducer(undefined, { type: "@@INIT" });
+    userState = userReducer(
+      userState,
+      fetchCurrentUser.rejected(new Error("Server error"), "", undefined, {
+        message: "Request failed",
+        status: 500,
+      })
+    );
+    const state = asRoot(userState);
+    expect(selectIsAuthenticated(state)).toBe(false);
+    expect(state.user.profile.error).toContain("restore your session");
   });
 
   it("sets authenticated user on login", () => {

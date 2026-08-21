@@ -15,7 +15,7 @@ import { cartLinesToOrderItems, findPreviewLineItem } from "@/lib/cart";
 import { formatMoney } from "@/lib/format";
 import { buildCreateOrderPayload } from "@/lib/order-pricing";
 import { saveOrderConfirmation } from "@/lib/order-confirmation-storage";
-import { getErrorMessage } from "@/services/helpers";
+import { getUserFacingErrorMessage } from "@/services/helpers";
 import { createOrder } from "@/services/orders";
 import { useAppSelector } from "@/store/hooks";
 import {
@@ -109,7 +109,12 @@ export default function CheckoutForm() {
       const reference = order.orderNumber || String(order.id);
       router.push(`/checkout/success?order=${encodeURIComponent(reference)}`);
     } catch (error) {
-      setPlaceError(getErrorMessage(error));
+      setPlaceError(
+        getUserFacingErrorMessage(
+          error,
+          "Unable to place your order. Please review your details and try again."
+        )
+      );
       setPlacing(false);
     }
   };

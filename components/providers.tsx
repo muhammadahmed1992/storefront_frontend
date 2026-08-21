@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { MotionConfig } from "motion/react";
 import StoreProvider from "@/store/StoreProvider";
 import AppInitializer from "@/components/providers/AppInitializer";
+import AppToaster from "@/components/ui/AppToaster";
 import { NavigationProvider } from "@/components/layout/NavigationContext";
 import type {
   BrandListItem,
@@ -38,7 +39,10 @@ export default function Providers({
         currencyCode={currencyCode}
       >
         <AppInitializer initialCurrency={currencyCode}>
-          <MotionConfig reducedMotion="user">{children}</MotionConfig>
+          <MotionConfig reducedMotion="user">
+            {children}
+            <AppToaster />
+          </MotionConfig>
         </AppInitializer>
       </NavigationProvider>
     </StoreProvider>

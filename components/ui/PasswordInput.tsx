@@ -5,27 +5,34 @@ import { Eye as EyeIcon, EyeOff as EyeOffIcon } from "lucide-react";
 
 interface PasswordInputProps {
   name: string;
+  id?: string;
   autoComplete?: string;
   required?: boolean;
   minLength?: number;
   placeholder?: string;
   className?: string;
+  value?: string;
+  onChange?: React.ChangeEventHandler<HTMLInputElement>;
 }
 
 /** Password input with visibility toggle. */
 export default function PasswordInput({
   name,
+  id,
   autoComplete,
   required,
   minLength,
   placeholder,
   className = "form-control",
+  value,
+  onChange,
 }: PasswordInputProps) {
   const [visible, setVisible] = useState(false);
 
   return (
     <div className="relative">
       <input
+        id={id}
         type={visible ? "text" : "password"}
         name={name}
         autoComplete={autoComplete}
@@ -33,6 +40,8 @@ export default function PasswordInput({
         minLength={minLength}
         placeholder={placeholder}
         className={className}
+        value={value}
+        onChange={onChange}
       />
       <button
         type="button"

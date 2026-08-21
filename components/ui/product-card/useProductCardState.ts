@@ -11,6 +11,7 @@ import {
   selectIsWishlisted,
   toggleWishlistLocal,
 } from "@/store/slices/wishlistSlice";
+import { toast } from "@/lib/toast";
 import { toggleWishlistApi } from "@/services/thunks/wishlistThunks";
 import type { ProductListItem } from "@/lib/api-types";
 import { resolveMediaUrl } from "@/lib/media";
@@ -57,7 +58,11 @@ export function useProductCardState({
       dispatch(toggleWishlistApi({ productId: product.id }));
       return;
     }
+    const wasWishlisted = wishlisted;
     dispatch(toggleWishlistLocal(toWishlistRef(product, currencyCode)));
+    toast.success(
+      wasWishlisted ? "Removed from wishlist" : "Added to wishlist"
+    );
   };
 
   const handleAddToCartClick = () => {

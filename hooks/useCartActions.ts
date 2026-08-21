@@ -2,6 +2,7 @@
 
 import { useCallback } from "react";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { toast } from "@/lib/toast";
 import {
   clearCart,
   removeFromCart,
@@ -34,6 +35,7 @@ export function useCartActions() {
       }
 
       dispatch(addToCart(payload));
+      toast.success("Added to cart");
     },
     [dispatch, isAuthenticated]
   );
@@ -58,6 +60,7 @@ export function useCartActions() {
       }
 
       dispatch(removeFromCart(line.id));
+      toast.success("Removed from cart");
     },
     [dispatch, isAuthenticated]
   );

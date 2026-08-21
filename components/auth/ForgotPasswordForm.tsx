@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { CheckCircleIcon } from "@/components/ui/icons";
 import { forgotPassword } from "@/services/auth";
-import { getErrorMessage } from "@/services/helpers";
+import { getUserFacingErrorMessage } from "@/services/helpers";
 
 /** Requests a reset link — POST /auth/forgot-password. */
 export default function ForgotPasswordForm() {
@@ -21,7 +21,7 @@ export default function ForgotPasswordForm() {
       await forgotPassword({ email: email.trim() });
       setSent(true);
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getUserFacingErrorMessage(err, "Unable to send the reset link. Please try again."));
       setSubmitting(false);
     }
   };

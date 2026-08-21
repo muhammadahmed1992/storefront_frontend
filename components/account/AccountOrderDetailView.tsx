@@ -14,7 +14,7 @@ import {
 } from "@/lib/order-detail";
 import { getOrderStatusLabel, getOrderStatusVariant } from "@/lib/order-status";
 import { fetchMyOrder } from "@/services/orders";
-import { getErrorMessage } from "@/services/helpers";
+import { getUserFacingErrorMessage } from "@/services/helpers";
 import { useAppSelector } from "@/store/hooks";
 import { selectCurrency } from "@/store/slices";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
@@ -68,7 +68,12 @@ export default function AccountOrderDetailView({
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(getErrorMessage(err));
+          setError(
+            getUserFacingErrorMessage(
+              err,
+              "Unable to load this order. It may not exist or you may not have access."
+            )
+          );
           setLoading(false);
         }
       });

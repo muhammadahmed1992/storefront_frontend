@@ -2,7 +2,7 @@ import { createAsyncThunk } from "@reduxjs/toolkit";
 import { apiClient } from "@/services/apiClient";
 import { ENDPOINTS } from "@/services/endpoints";
 import {
-  getErrorMessage,
+  getUserFacingErrorMessage,
   unwrap,
   unwrapPaginated,
   type ApiEnvelope,
@@ -81,7 +81,7 @@ export const fetchWishlist = createAsyncThunk<
       normalizeWishlistEntry(item)
     );
   } catch (error) {
-    return rejectWithValue(getErrorMessage(error));
+    return rejectWithValue(getUserFacingErrorMessage(error));
   }
 });
 
@@ -97,7 +97,7 @@ export const fetchWishlistCount = createAsyncThunk<
     const payload = unwrap(response);
     return payload.count;
   } catch (error) {
-    return rejectWithValue(getErrorMessage(error));
+    return rejectWithValue(getUserFacingErrorMessage(error));
   }
 });
 
@@ -113,7 +113,7 @@ export const fetchWishlistProductIds = createAsyncThunk<
     const payload = unwrap(response);
     return payload.productIds ?? [];
   } catch (error) {
-    return rejectWithValue(getErrorMessage(error));
+    return rejectWithValue(getUserFacingErrorMessage(error));
   }
 });
 
@@ -133,7 +133,7 @@ export const addToWishlistApi = createAsyncThunk<
       message: String(payload.message ?? "Added to wishlist"),
     };
   } catch (error) {
-    return rejectWithValue(getErrorMessage(error));
+    return rejectWithValue(getUserFacingErrorMessage(error));
   }
 });
 
@@ -147,7 +147,7 @@ export const removeFromWishlistApi = createAsyncThunk<
     await apiClient.delete(ENDPOINTS.WISHLIST_REMOVE(productId));
     return productId;
   } catch (error) {
-    return rejectWithValue(getErrorMessage(error));
+    return rejectWithValue(getUserFacingErrorMessage(error));
   }
 });
 
@@ -163,7 +163,7 @@ export const checkWishlistApi = createAsyncThunk<
     >(ENDPOINTS.WISHLIST_CHECK(productId));
     return { productId, inWishlist: unwrap(response).inWishlist };
   } catch (error) {
-    return rejectWithValue(getErrorMessage(error));
+    return rejectWithValue(getUserFacingErrorMessage(error));
   }
 });
 
@@ -178,6 +178,6 @@ export const toggleWishlistApi = createAsyncThunk<
     >(ENDPOINTS.WISHLIST_TOGGLE, body);
     return unwrap(response);
   } catch (error) {
-    return rejectWithValue(getErrorMessage(error));
+    return rejectWithValue(getUserFacingErrorMessage(error));
   }
 });
