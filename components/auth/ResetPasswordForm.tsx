@@ -1,20 +1,38 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { resetPassword } from "@/services/auth";
 import { getErrorMessage } from "@/services/helpers";
+import PasswordInput from "@/components/ui/PasswordInput";
 
-/** Sets a new password with the emailed code — POST /auth/reset-password. */
+/** Sets a new password with the emailed link token — POST /auth/reset-password. */
 export default function ResetPasswordForm() {
   const router = useRouter();
-  const emailFromUrl = useSearchParams().get("email") ?? "";
-  const [email, setEmail] = useState(emailFromUrl);
-  const [otp, setOtp] = useState("");
+  const searchParams = useSearchParams();
+  const tokenFromUrl = searchParams.get("token") ?? "";
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  if (!tokenFromUrl) {
+    return (
+      <div className="grid gap-4 text-center">
+        <div className="rounded-base bg-red-50 border border-red-200 p-4 text-sm text-red-700">
+          <p className="font-medium">Invalid or expired reset link</p>
+          <p className="mt-1">
+            This password reset link is invalid or has expired. Please request
+            a new one.
+          </p>
+        </div>
+        <Link href="/forgot-password" className="btn btn-primary btn-lg w-full">
+          Request a new link
+        </Link>
+      </div>
+    );
+  }
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -26,8 +44,7 @@ export default function ResetPasswordForm() {
     setError(null);
     try {
       await resetPassword({
-        email: email.trim(),
-        otp: otp.trim(),
+        token: tokenFromUrl,
         newPassword: password,
       });
       router.push("/signin?reset=1");
@@ -38,62 +55,47 @@ export default function ResetPasswordForm() {
   };
 
   return (
-    <form onSubmit={submit} className="grid gap-4">
-      <label className="grid gap-1">
-        <span className="text-sm text-secondary">Email address</span>
-        <input
-          type="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          autoComplete="email"
-          required
-          className="form-control"
-        />
-      </label>
-      <label className="grid gap-1">
-        <span className="text-sm text-secondary">Reset code</span>
-        <input
-          type="text"
-          value={otp}
-          onChange={(event) => setOtp(event.target.value)}
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          placeholder="Code from your inbox"
-          required
-          className="form-control text-center tracking-[0.3em]"
-        />
-      </label>
-      <label className="grid gap-1">
-        <span className="text-sm text-secondary">New password</span>
-        <input
-          type="password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
+    <form onSubmit={submit} className="grid gap-5">
+      <div className="grid gap-1.5">
+        <label htmlFor="password" className="text-sm font-medium">
+          New password
+        </label>
+        <PasswordInput
+          name="password"
           autoComplete="new-password"
           required
-          minLength={6}
-          className="form-control"
+          minLength={8}
         />
-      </label>
-      <label className="grid gap-1">
-        <span className="text-sm text-secondary">Confirm new password</span>
+        <p className="text-xs text-secondary">
+          Must be at least 8 characters long
+        </p>
+      </div>
+      <div className="grid gap-1.5">
+        <label htmlFor="confirm" className="text-sm font-medium">
+          Confirm new password
+        </label>
         <input
+          id="confirm"
           type="password"
           value={confirm}
           onChange={(event) => setConfirm(event.target.value)}
           autoComplete="new-password"
           required
-          minLength={6}
+          minLength={8}
           className="form-control"
         />
-      </label>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      </div>
+      {error && (
+        <div className="rounded-base bg-red-50 border border-red-200 p-3 text-sm text-red-700">
+          {error}
+        </div>
+      )}
       <button
         type="submit"
         disabled={submitting}
         className="btn btn-primary btn-lg w-full disabled:opacity-60"
       >
-        {submitting ? "Resetting…" : "Reset password"}
+        {submitting ? "Resetting password…" : "Reset password"}
       </button>
     </form>
   );

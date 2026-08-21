@@ -9,6 +9,7 @@ import { useAppSelector } from "@/store/hooks";
 import { selectCartCount } from "@/store/slices";
 import { selectWishlistCount } from "@/store/slices/wishlistSlice";
 import {
+  selectAuthInitializing,
   selectIsAuthenticated,
   selectUserProfile,
 } from "@/store/slices/userSlice";
@@ -17,15 +18,18 @@ import { getDisplayName } from "@/services/thunks/userThunks";
 export function useUserActions() {
   const cartCount = useAppSelector(selectCartCount);
   const wishlistCount = useAppSelector(selectWishlistCount);
+  const authInitializing = useAppSelector(selectAuthInitializing);
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const profile = useAppSelector(selectUserProfile);
 
-  const accountLabel =
-    isAuthenticated && profile.data
+  const accountLabel = authInitializing
+    ? "Account"
+    : isAuthenticated && profile.data
       ? getDisplayName(profile.data).split(" ")[0] ?? "Account"
       : "Sign in";
 
-  const accountHref = isAuthenticated ? "/account" : "/signin";
+  const accountHref =
+    authInitializing || isAuthenticated ? "/account" : "/signin";
 
   return [
     {

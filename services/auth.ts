@@ -61,8 +61,7 @@ export async function forgotPassword(payload: {
 }
 
 export async function resetPassword(payload: {
-  email: string;
-  otp: string;
+  token: string;
   newPassword: string;
 }): Promise<AuthMessage> {
   const response = await apiClient.post<ApiEnvelope<AuthMessage>>(

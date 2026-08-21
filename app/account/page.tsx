@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import AccountLayout from "@/components/account/AccountLayout";
 import AccountView from "@/components/account/AccountView";
 
 export const metadata: Metadata = {
@@ -7,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function AccountPage() {
-  return <AccountView />;
+  return (
+    <AccountLayout>
+      <AccountView />
+    </AccountLayout>
+  );
 }

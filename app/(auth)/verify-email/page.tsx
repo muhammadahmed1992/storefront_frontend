@@ -17,7 +17,7 @@ export default function VerifyEmailPage() {
       footer={
         <>
           Already verified?{" "}
-          <Link href="/signin" className="text-primary">
+          <Link href="/signin" className="text-primary hover:underline">
             Sign in
           </Link>
         </>

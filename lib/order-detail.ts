@@ -10,7 +10,6 @@ export interface OrderLineItem {
   sku: string;
 }
 
-/** Normalized order from POST /orders or GET /orders/mine/:orderNumber. */
 export interface OrderDetail {
   id: number;
   orderNumber: string;
@@ -30,6 +29,32 @@ export interface OrderDetail {
   notes: string | null;
   items: OrderLineItem[];
   createdAt?: string | null;
+}
+
+/** Summary row from GET /orders/mine. */
+export interface OrderListItem {
+  id: number;
+  orderNumber: string;
+  status: string;
+  totalAmount: number;
+  currencyCode: string;
+  createdAt: string | null;
+  itemCount: number;
+}
+
+export function normalizeOrderListItem(raw: Record<string, unknown>): OrderListItem {
+  return {
+    id: Number(raw.id),
+    orderNumber: String(raw.orderNumber ?? raw.order_number ?? raw.id),
+    status: String(raw.status ?? "pending"),
+    totalAmount: Number(raw.totalAmount ?? raw.total_amount ?? 0),
+    currencyCode: String(raw.currencyCode ?? raw.currency_code ?? "PKR"),
+    createdAt:
+      (raw.createdAt as string | null | undefined) ??
+      (raw.created_at as string | null | undefined) ??
+      null,
+    itemCount: Number(raw.itemCount ?? raw.item_count ?? 0),
+  };
 }
 
 function normalizeOrderLineItem(raw: Record<string, unknown>): OrderLineItem {

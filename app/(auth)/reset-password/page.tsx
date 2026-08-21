@@ -13,12 +13,12 @@ export default function ResetPasswordPage() {
   return (
     <AuthShell
       title="Set a new password"
-      subtitle="Enter the code from your inbox and choose a new password"
+      subtitle="Choose a new password for your account"
       footer={
         <>
-          Didn&apos;t get a code?{" "}
-          <Link href="/forgot-password" className="text-primary">
-            Request a new one
+          Need a new link?{" "}
+          <Link href="/forgot-password" className="text-primary hover:underline">
+            Request one
           </Link>
         </>
       }

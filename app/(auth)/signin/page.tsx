@@ -17,7 +17,7 @@ export default function SignInPage() {
       footer={
         <>
           New to Brandname?{" "}
-          <Link href="/register" className="text-primary">
+          <Link href="/register" className="text-primary hover:underline">
             Create an account
           </Link>
         </>

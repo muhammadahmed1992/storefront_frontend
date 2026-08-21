@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { register } from "@/services/auth";
 import { getErrorMessage } from "@/services/helpers";
+import PasswordInput from "@/components/ui/PasswordInput";
 
 /** Registration via POST /auth/register, then on to email verification. */
 export default function RegisterForm() {
@@ -37,62 +38,78 @@ export default function RegisterForm() {
   };
 
   return (
-    <form onSubmit={submit} className="grid gap-4">
+    <form onSubmit={submit} className="grid gap-5">
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="grid gap-1">
-          <span className="text-sm text-secondary">First name</span>
+        <div className="grid gap-1.5">
+          <label htmlFor="firstName" className="text-sm font-medium">
+            First name
+          </label>
           <input
+            id="firstName"
             type="text"
             name="firstName"
             autoComplete="given-name"
             required
             className="form-control"
           />
-        </label>
-        <label className="grid gap-1">
-          <span className="text-sm text-secondary">Last name</span>
+        </div>
+        <div className="grid gap-1.5">
+          <label htmlFor="lastName" className="text-sm font-medium">
+            Last name
+          </label>
           <input
+            id="lastName"
             type="text"
             name="lastName"
             autoComplete="family-name"
             required
             className="form-control"
           />
-        </label>
+        </div>
       </div>
-      <label className="grid gap-1">
-        <span className="text-sm text-secondary">Email address</span>
+      <div className="grid gap-1.5">
+        <label htmlFor="email" className="text-sm font-medium">
+          Email address
+        </label>
         <input
+          id="email"
           type="email"
           name="email"
           autoComplete="email"
           required
           className="form-control"
         />
-      </label>
-      <label className="grid gap-1">
-        <span className="text-sm text-secondary">Password</span>
-        <input
-          type="password"
+      </div>
+      <div className="grid gap-1.5">
+        <label htmlFor="password" className="text-sm font-medium">
+          Password
+        </label>
+        <PasswordInput
           name="password"
           autoComplete="new-password"
           required
           minLength={6}
-          className="form-control"
         />
-      </label>
-      <label className="grid gap-1">
-        <span className="text-sm text-secondary">Confirm password</span>
-        <input
-          type="password"
+        <p className="text-xs text-secondary">
+          Must be at least 6 characters long
+        </p>
+      </div>
+      <div className="grid gap-1.5">
+        <label htmlFor="confirmPassword" className="text-sm font-medium">
+          Confirm password
+        </label>
+        <PasswordInput
           name="confirmPassword"
           autoComplete="new-password"
           required
           minLength={6}
-          className="form-control"
         />
-      </label>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      </div>
+      {error && (
+        <div className="rounded-base bg-red-50 border border-red-200 p-3 text-sm text-red-700">
+          {error}
+        </div>
+      )}
       <button
         type="submit"
         disabled={submitting}
