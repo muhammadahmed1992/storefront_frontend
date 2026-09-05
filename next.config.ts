@@ -49,6 +49,7 @@ function buildApiRemotePatterns(): NonNullable<
 }
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   images: {
     remotePatterns: buildApiRemotePatterns(),
   },
